@@ -41,7 +41,7 @@ In personal portfolio delivery (`R03 §02`), Product/Account Owner (`adjiehf231`
 
 ## 3. Milestones, Phases & Release Gates (`R03 §39`)
 
-Planning workload range in `R03 §39`: **`406–675` engineering hours** across Phases 0–10 (planning estimate only, not a delivery commitment; recalibrate after `G0`/`G1`).
+Planning workload range in `R03 §39`: **`406–675` engineering hours** across Phases 0–10 (planning estimate only, not a delivery commitment; recalibrate after `G0`/`G1`). For the detailed phase breakdown and Mermaid `G0a`–`G10` dependency graph, see [`DELIVERY_ROADMAP.md`](DELIVERY_ROADMAP.md).
 
 | Milestone | Phases | Exit Gates | Core Deliverables | Current Status |
 |---|---|---|---|---|

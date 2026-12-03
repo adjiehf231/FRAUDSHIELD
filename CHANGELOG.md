@@ -6,6 +6,18 @@ All notable specification, governance, verification, and documentation changes a
 
 ## [1.0-spec] — 2026-12-03
 
+### Added (`CR-FS-2026-003` — PRD, Delivery Roadmap, Extended Architecture, API Index, G1 Rubric & Memory Sync)
+- Synchronized living project memory ([`docs/memory/PROJECT_STATE.md`](docs/memory/PROJECT_STATE.md), [`docs/memory/SESSION_HANDOFF.md`](docs/memory/SESSION_HANDOFF.md)) with SHA-256 Git repository history, 33 manual `.agents/rules/` agent definitions, and current `G0a PASS` / `G0b HOLD` / `G1 NOT STARTED` baseline.
+- Extracted remaining canonical `MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md` and `UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md` specification indexes:
+  - [`docs/product/PRD_FRAUDSHIELD_v1.0.md`](docs/product/PRD_FRAUDSHIELD_v1.0.md) (`R03 §03`, `§05`: 6 personas, 18 routes, `P0`/`P1`/`P2` release policy, `PS01`–`PS04`, `FR-P01`)
+  - [`docs/governance/DELIVERY_ROADMAP.md`](docs/governance/DELIVERY_ROADMAP.md) (`R03 §39`: Phases 0–10, Milestones 1–3, `406–675` planning hours disclaimer, `G0a`–`G10` dependency graph)
+  - [`docs/architecture/SYSTEM_ARCHITECTURE_OVERVIEW.md`](docs/architecture/SYSTEM_ARCHITECTURE_OVERVIEW.md) (`R03 §04`, `§16`–`§18`: C4 boundaries, Local Full 9 Kafka topics, Public `Rp0` + GitHub Pages fallback, Tx A/B lease recovery)
+  - [`docs/architecture/SECURITY_AND_THREAT_MODEL.md`](docs/architecture/SECURITY_AND_THREAT_MODEL.md) (`R03 §29`–`§30`: roles `A/R/F/E/V` + `D`, permission matrices, `FSC-01` isolation, 12 core + 9 extended threats)
+  - [`docs/architecture/ML_AND_MLOPS_ARCHITECTURE.md`](docs/architecture/ML_AND_MLOPS_ARCHITECTURE.md) (`R03 §25`–`§28`: 5-stage chronological splits, 3 label domains, `ML-G1`–`ML-G8`, `PSI`, `EL`/`EC`, `SHAP`, `FSC-03`)
+  - [`docs/api/API_CONTRACT_INDEX.md`](docs/api/API_CONTRACT_INDEX.md) (`R03 §23`–`§24`: `/api/v1` endpoints `API-001`–`API-096`, error/retry codes, internal services `IS-01`–`IS-14`)
+  - [`docs/design/G1_REVIEW_RUBRIC_TEMPLATE.md`](docs/design/G1_REVIEW_RUBRIC_TEMPLATE.md) (`UI_UX_MASTER_SPECIFICATION §12`–`§14`: 7-dimension `>= 90/100` scorecard & `UX-T01`–`UX-T05` unexecuted template)
+- Cross-linked new artifacts across `README.md`, `docs/README.md`, `docs/api/README.md`, `docs/product/BRD_FRAUDSHIELD_v1.0.md`, `docs/governance/PROJECT_GOVERNANCE_AND_ROADMAP.md`, and `scripts/verify/verify-docs.js`.
+
 ### Added (`CR-FS-2026-002` — Enterprise Documentation & Antigravity Workspace Integration)
 - Added master documentation navigation map at [`docs/README.md`](docs/README.md) aligning Blueprint `R03 §35` with `ai-orchestrator` 15 mandatory enterprise documents (`sdlc-playbook`).
 - Added formal governance and planning extracts grounded strictly in `MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`:

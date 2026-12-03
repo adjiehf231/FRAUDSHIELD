@@ -55,14 +55,14 @@ FRAUDSHIELD/
 └── docs/
     ├── README.md                         # Master 15+5 enterprise documentation index
     ├── adr/                              # ADR Index & standalone ADRs (ADR-01..ADR-19+)
-    ├── api/                              # OpenAPI contract placeholders
-    ├── architecture/                     # Master Blueprint R03 + Data Dictionary & ERD Index
-    ├── design/                           # UI/UX Spec, NFR Spec & 3 HTML prototypes
-    ├── governance/                       # Project Charter/RACI, CR Register & Risk Register (RK01..RK26)
+    ├── api/                              # API Contract Index (API-001..096) & G2 OpenAPI placeholders
+    ├── architecture/                     # Master Blueprint R03, System Overview, Security/Threat Model, ML/MLOps & ERD Index
+    ├── design/                           # UI/UX Spec, NFR Spec, G1 Review Rubric Template & 3 HTML prototypes
+    ├── governance/                       # Project Charter/RACI, Delivery Roadmap, CR Register & Risk Register (RK01..RK26)
     ├── memory/                           # Indexed living project memory (PROJECT_STATE, DECISIONS, etc.)
     ├── model-cards/                      # Model & dataset card placeholders
     ├── operations/                       # Deployment, Rollback & SOP Runbook placeholders
-    ├── product/                          # Extracted BRD & SRS Index (aligned to R03)
+    ├── product/                          # Extracted BRD, PRD & SRS Index (aligned to R03)
     ├── qa/                               # G0b Master Plan, Master Test Strategy/RTM & Defect Log
     └── reports/                          # Gate, SIT & UAT execution report archive
 ```

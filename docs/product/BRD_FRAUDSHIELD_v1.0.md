@@ -1,6 +1,7 @@
 # Business Requirements Document (BRD) & Product Scope — FRAUDSHIELD v1.0
 
 > **Authoritative Source:** [`MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](../architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) §02 & §03 (`lines 120–164`).
+> **Companion Product Artifacts:** [`PRD_FRAUDSHIELD_v1.0.md`](PRD_FRAUDSHIELD_v1.0.md) (personas, routes, `P0`/`P1`/`P2` release policy, `PS01`–`PS04`, `FR-P01`) & [`SRS/SRS_FRAUDSHIELD_v1.0.md`](SRS/SRS_FRAUDSHIELD_v1.0.md) (module & functional requirements index).
 
 ---
 

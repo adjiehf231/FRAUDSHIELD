@@ -1,0 +1,54 @@
+# Gate `G1` Prototype Selection Rubric Template — FRAUDSHIELD v1.0
+
+> **Authoritative Sources:** [`UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md`](UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md) §12–§14 (`lines 375–429`) & [`MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](../architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) §34.
+> **Gate Status:** **`NOT STARTED`** (blocked until `G0b` reaches `PASS` per `R03 §39`). **All rating fields below must remain blank (`TBD`) until moderated human evaluation occurs.** Never enter projected scores as achieved results.
+
+---
+
+## 1. Candidate Prototypes (`docs/design/prototypes/`)
+
+All 3 prototypes implement `18` screen contracts, `6` role permission previews (`D/F/R/E/A/V`), `EN`/`ID`, Carbon Dark / Porcelain Light themes, canonical state simulation, and pre-`G1` WCAG AA remediation (`DEF-PRE-001` static prototype script defined in `scripts/verify/verify-prototypes.js`):
+
+| Candidate | Design Direction | Primary Strength | File Path |
+|---|---|---|---|
+| `P-01 Carbon Risk Terminal` | Compact vertical nav, dense risk tables, command rail | High-throughput analyst/triage density | [`FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html`](prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) |
+| `P-02 Porcelain Analytics Studio` | Horizontal editorial chapter nav, spacious tables & charts | Executive/reviewer readability & storytelling | [`FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html`](prototypes/FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html) |
+| `P-03 Atlas Intelligence Workspace` | Docked queue/evidence/inspector, resizable split pane (`R03` recommended, unselected) | Deep end-to-end investigation & contextual focus | [`FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html`](prototypes/FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html) |
+
+---
+
+## 2. Weighted Scoring Matrix (`Minimum Pass >= 90/100` & `0` Blocking Issues)
+
+Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight} \times \text{Rating} / 5)$ where each dimension rating is `0–5`.
+
+| Dimension | Weight | Evaluation Criteria | `P-01 Carbon` (0–5) | `P-02 Porcelain` (0–5) | `P-03 Atlas` (0–5) |
+|---|---:|---|---:|---:|---:|
+| 1. Task Usability | `25%` | Completion across `UX-T01`–`UX-T05`, error recovery, efficiency (`PS01`: `>= 4/5` unassisted, median `<= 5 min`) | `TBD` | `TBD` | `TBD` |
+| 2. Visual Hierarchy & Density | `20%` | Signal clarity, KPI scanability, spacing discipline | `TBD` | `TBD` | `TBD` |
+| 3. Custom Identity | `15%` | Precision Finance identity; zero AI-slop templates or emoji icons | `TBD` | `TBD` | `TBD` |
+| 4. Layout & Component Fit | `15%` | Route-specific affordances, valid disabled states, zero fake actions | `TBD` | `TBD` | `TBD` |
+| 5. Accessibility (`WCAG 2.2 AA`) | `10%` | Full keyboard tab order, visible focus (`>= 3:1`), contrast (`>= 4.5:1`), non-color severity cues, `reduced-motion` | `TBD` | `TBD` | `TBD` |
+| 6. Responsive Behavior | `10%` | Verified at `320, 360, 390, 768, 1024, 1280, 1440, 1920` CSS px (`0` body overflow), `200%` text zoom, `400%` reflow | `TBD` | `TBD` | `TBD` |
+| 7. Motion & Interaction | `5%` | Purposeful transitions, zero decorative loops, focus retention | `TBD` | `TBD` | `TBD` |
+| **Total Weighted Score (`0–100`)** | **`100%`** | **Gate Criterion: `>= 90.0` + Zero S1/S2 Functional or A11y Blockers** | **`TBD`** | **`TBD`** | **`TBD`** |
+
+---
+
+## 3. Shared Moderated Task Log (`UX-T01`–`UX-T05` — Fixture `UX-FS-001`)
+
+| Task ID | Task Name | `P-01` Pass / Median (s) | `P-02` Pass / Median (s) | `P-03` Pass / Median (s) | Notes / Open Issues |
+|---|---|---|---|---|---|
+| `UX-T01` | Find high-risk transaction & preserve filter on back | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+| `UX-T02` | Inspect illustrative explanation & distinguish calibrated `p` | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+| `UX-T03` | Assign alert, attach evidence, submit disposition & inspect conflict/reopen | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+| `UX-T04` | Compare baseline vs candidate policy strategy & infeasible `K` state | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+| `UX-T05` | Inspect Model/ML report availability, provenance & static fallback path | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+
+---
+
+## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
+
+- **Selected Concept (`D-UX03`):** `TBD (Unselected)`
+- **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD`
+- **Blocking Accessibility / Functional Findings:** `TBD`
+- **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`
