@@ -1,10 +1,19 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, and documentation changes are recorded chronologically below. Runtime application implementation, model training, and cloud deployments remain **unstarted** (`G0b` `HOLD`, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full application build (`G2`), model training (`G3`–`G4`), and cloud deployments remain **unstarted** (`G0b` overall `HOLD` — local `P0`/`P1` PoC slices passed, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
 
 ---
 
 ## [1.0-spec] — 2026-12-03
+
+### Added (`G0b P0` & `P1` Local Reference Path — `Run FS-G0B-001`)
+- Executed owner-authorized **`G0b P0` (`E01`, `TC-01`–`TC-02`, `Rp0`)** provider meter/billing verification (`Vercel Hobby` `1M` invocations / `100 GB-Hrs` non-Fluid duration ceiling / `4h` Fluid CPU / `100 GB` transfer; `Supabase Free` `Spend cap enabled` / `$0.00` / `11` meters `< 1%`; `GitHub Free` `2,000 Actions min/mo` / Public Pages free) plus local host `initial E02` inventory (`0` cloud provisioning).
+- Implemented local **`G0b P1` (`TC-03`–`TC-07`, `0` model training, `0%` cloud)** representative inference & verification slice:
+  - [`packages/domain/`](packages/domain/fraudshield_domain/scoring.py) (`scoring.py`, `canonical.py` non-circular `FSC-03` hash & CAS guards, `R03 §14` tie-break priority)
+  - [`packages/features/`](packages/features/fraudshield_features/as_of.py) (point-in-time `as-of` count, DST-safe UTC normalization, `float32` bounds & prohibited label quarantine)
+  - [`services/api/`](services/api/fraudshield_serving/runtime.py) (`BundleRuntime`, fail-closed FastAPI [`app.py`](services/api/fraudshield_serving/app.py), locked serving dependencies [`requirements-serving.lock.txt`](services/api/requirements-serving.lock.txt) with `xgboost-cpu==3.2.0` measured at `189.64 MiB` / `198.85 MB` Linux `cp312` wheels)
+  - [`artifacts/manifests/g0b_poc_two_tree_v1/`](artifacts/manifests/g0b_poc_two_tree_v1/manifest.json) (self-authored deterministic two-tree XGBoost JSON artifact without training)
+  - [`scripts/verify/verify-p1-serving.py`](scripts/verify/verify-p1-serving.py), pure-stdlib independent [`tests/ml/oracle_reference.py`](tests/ml/oracle_reference.py), and [`tests/ml/test_g0b_p1_local.py`](tests/ml/test_g0b_p1_local.py) (`26 passed, 0 failed`).
 
 ### Added (`CR-FS-2026-003` — PRD, Delivery Roadmap, Extended Architecture, API Index, G1 Rubric & Memory Sync)
 - Synchronized living project memory ([`docs/memory/PROJECT_STATE.md`](docs/memory/PROJECT_STATE.md), [`docs/memory/SESSION_HANDOFF.md`](docs/memory/SESSION_HANDOFF.md)) with SHA-256 Git repository history, 33 manual `.agents/rules/` agent definitions, and current `G0a PASS` / `G0b HOLD` / `G1 NOT STARTED` baseline.

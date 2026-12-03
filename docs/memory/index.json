@@ -173,6 +173,93 @@
         }
       ],
       "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-003",
+      "type": "anti-pattern",
+      "topic": "float32-overflow-quarantine",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "packages/features",
+          "services/api"
+        ],
+        "tags": [
+          "ml",
+          "validation",
+          "features"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-003 — Large-Integer `OverflowError` & Silent `float32` `Inf` Quantization"
+      },
+      "evidence": [
+        {
+          "path": "packages/features/fraudshield_features/as_of.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-004",
+      "type": "anti-pattern",
+      "topic": "strict-pydantic-and-entry-validation",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "packages/domain",
+          "services/api"
+        ],
+        "tags": [
+          "api",
+          "validation",
+          "backend"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-004 — Lax Pydantic `int` Bool-Coercion & Early-Return Validation Bypass"
+      },
+      "evidence": [
+        {
+          "path": "services/api/fraudshield_serving/app.py"
+        },
+        {
+          "path": "packages/domain/fraudshield_domain/scoring.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-005",
+      "type": "anti-pattern",
+      "topic": "fsc03-positive-actor-cross-binding",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "packages/domain",
+          "services/api"
+        ],
+        "tags": [
+          "security",
+          "mlops",
+          "fsc-03"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-005 — Fail-Open Approval Checks & Partial `FSC-03` Envelope Cross-Bindings"
+      },
+      "evidence": [
+        {
+          "path": "packages/domain/fraudshield_domain/canonical.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
     }
   ]
 }

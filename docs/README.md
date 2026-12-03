@@ -10,7 +10,7 @@
 |---|---|---|
 | `G0a` Specification Review (R03) | **PASS** (specification-only) | [`architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) §43 |
 | `S2` & `D01` Governance Closure | **RECONCILED** (`CR-FS-2026-001`) | [`adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md`](adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md) |
-| `G0b` Technical Feasibility PoC | **HOLD** (`TC-01`–`TC-39` `NOT RUN`) | [`qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md`](qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md) |
+| `G0b` Technical Feasibility PoC | **HOLD** (`P0` `TC-01`–`02` & `P1` `TC-03`–`07` local `PASS`; `TC-08`–`TC-39` `NOT RUN`) | [`qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md`](qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md) |
 | `G1` Design Prototype Selection | **NOT STARTED** (`P-01`/`P-02`/`P-03` ready) | [`design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md`](design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md) |
 | `G2`–`G10` Build, ML & Public Release | **PENDING** | [`governance/PROJECT_GOVERNANCE_AND_ROADMAP.md`](governance/PROJECT_GOVERNANCE_AND_ROADMAP.md) |
 

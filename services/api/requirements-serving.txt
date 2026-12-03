@@ -1,0 +1,9 @@
+# FRAUDSHIELD G0b P1 Serving-Only Dependencies (No training, notebooks, datasets, or heavy ML stacks)
+# Pinned for TC-03 clean build reproducibility; Linux x86_64 target parity checked separately before P3.
+xgboost-cpu==3.2.0
+numpy==2.3.5
+scipy==1.17.0
+fastapi==0.110.0
+pydantic==2.13.4
+pydantic-settings==2.14.2
+uvicorn==0.28.0

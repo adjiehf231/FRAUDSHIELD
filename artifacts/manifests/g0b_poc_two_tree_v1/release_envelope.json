@@ -1,0 +1,15 @@
+{
+  "scope_id": "global-master-local",
+  "bundle_id": "g0b-poc-two-tree-v1",
+  "content_hash": "3c807c757ba5e8cbc7514632e596cdbec1c386df2d2da08bbbe769bba4a3d7c2",
+  "approval_id": "apr-g0b-p1-001",
+  "approval_target_hash": "3c807c757ba5e8cbc7514632e596cdbec1c386df2d2da08bbbe769bba4a3d7c2",
+  "approval_result": "APPROVED",
+  "environment": "local",
+  "dataset_profile": "synthetic-self-authored-g0b",
+  "deployment_ref": "local-p1-verify-1",
+  "artifact_hash": "fbddf8d4b99b9b4ff9af57f3ac3d0d691a1afaec6b8e42c97af2656f772f1a4f",
+  "golden_report_hash": "b3c9c9246f59775f2e9d722bde1607302833e0e54e982f399222c9b1a00662e4",
+  "verified_at": "2026-12-03T08:23:00Z",
+  "release_envelope_hash": "15b9de61309bfe154c9656ba495866f056b3b631b1eaaaec128f9c6789f6a3d2"
+}

@@ -1,5 +1,14 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P0` & `P1` Local Reference Checkpoint (`FS-G0B-001`) — 03 December 2026
+- **Tracked Task ID:** `e65fc1a2-de9e-475a-99f1-8440fdf46d51`
+- **Completed:**
+  - **`G0b P0` (`E01`, `TC-01`–`TC-02`) — `PASS` (`0` cloud provisioning):** Owner `adjiehf231` authorized `P0` + staged continuation (`2026-12-03T14:47+07:00`, `Rp0`). Verified `Vercel Hobby` (`1,000,000` invocations, `100 GB-Hrs` non-Fluid duration ceiling governing over `360 GB-h` planning ref, `4h` Fluid CPU, `100 GB` transfer), `Supabase Free` (`Free Plan`, `Spend cap enabled`, `$0.00`, all `11` meters `< 1%`), and `GitHub Free` (`2,000 Actions min/mo`, `500 MB Packages`, Public repo Pages eligible, `$0.00` Dec usage), plus `initial E02` local host inventory (`16` cores, `30.83 GiB` RAM, `D:/ 70.71 GiB` free). Audited `0/0` blocking/should-fix by `quality-auditor`.
+  - **`G0b P1` (`E02`–`E04`, `TC-03`–`TC-07`) — `PASS` (`0` training, `0%` cloud):** Built isolated serving `.venv` (`services/api/requirements-serving.lock.txt`, `xgboost-cpu==3.2.0` + `scipy==1.17.0` + `numpy==2.3.5` + `fastapi==0.110.0`, `189.64 MiB` / `198.85 MB` Linux `cp312-manylinux` wheels `< 200 MB` `80%` guard, `56.29 MB` RSS, `1039.11 ms` cold import), self-authored two-tree native `model.xgb.json`, `FSC-03` non-circular manifest/approval/envelope bindings, shared `packages/domain` + `packages/features` + `services/api/fraudshield_serving`, independent stdlib oracle `tests/ml/oracle_reference.py`, and hardened `tests/ml/test_g0b_p1_local.py` (`26 passed, 0 failed`, `|Δp| <= 4.94e-8 <= 1e-6`). Approved `0/0/0` by both `code-reviewer` (`APPROVE`) and `quality-auditor` (`APPROVED — P1 PASS`).
+- **Next Authorized Steps (`G0b` overall remains `HOLD`):**
+  1. Confirm local Docker Engine / WSL2 / PostgreSQL availability outside the sandbox and authorize **`P2` (`TC-08`–`TC-28` local security, RLS, idempotency, replay & ledger settlement, `0%` cloud)**.
+  2. Before any `P3` cloud step: run automated `pip-audit`/`Trivy` CVE scan, refresh `E01` (`<= 24h`), inspect Vercel `Payment Method`/`2FA`, confirm Supabase `+ New project` free active-slot headroom, and maintain thin Python serverless endpoints (`~180.7 MiB` Linux ML stack floor).
+
 ## Initial Repository Setup, Orchestrator Binding, Pre-G1 Remediation & Documentation Suite — 03 December 2026
 - **Completed:**
   - Structured repository per `R03 §35` (`apps/`, `services/`, `workers/`, `packages/`, `research/`, `infra/`, `migrations/`, `tests/`, `artifacts/`, `docs/`) and migrated Git object format to `sha256` matching GitHub remote.

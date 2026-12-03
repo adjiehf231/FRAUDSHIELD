@@ -1,0 +1,20 @@
+{
+  "bundle_id": "g0b-poc-two-tree-v1",
+  "version": "1.0.0",
+  "engine": "xgboost",
+  "engine_version": "3.2.0",
+  "artifact_filename": "model.xgb.json",
+  "artifact_hash": "fbddf8d4b99b9b4ff9af57f3ac3d0d691a1afaec6b8e42c97af2656f772f1a4f",
+  "feature_order": [
+    "amount",
+    "prior_count_24h"
+  ],
+  "feature_schema_hash": "cb3553b96f2a55932081f3d4a05bae08e2901797b0384c75f2531f0d38b35144",
+  "preprocess": "identity",
+  "calibrator": "identity",
+  "policy_profile": "g0b_poc_cost_matrix_v1",
+  "origin": "self-authored-no-training-adr019",
+  "training_executed": false,
+  "license": "Apache-2.0",
+  "content_hash": "3c807c757ba5e8cbc7514632e596cdbec1c386df2d2da08bbbe769bba4a3d7c2"
+}

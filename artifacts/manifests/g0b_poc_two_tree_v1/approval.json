@@ -1,0 +1,13 @@
+{
+  "approval_id": "apr-g0b-p1-001",
+  "target_kind": "BUNDLE",
+  "target_hash": "3c807c757ba5e8cbc7514632e596cdbec1c386df2d2da08bbbe769bba4a3d7c2",
+  "target_revision": 1,
+  "maker_actor_id": "engineer-local",
+  "checker_actor_id": "reviewer-local",
+  "checker_actor_type": "HUMAN",
+  "result": "APPROVED",
+  "reason": "Verified self-authored deterministic two-tree artifact for G0b P1",
+  "timestamp": "2026-12-03T08:23:00Z",
+  "simulated": false
+}
