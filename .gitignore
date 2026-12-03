@@ -45,6 +45,8 @@ mlruns/
 
 # AI Orchestrator runtime metadata & local test runs
 .orchestrator/
+.vercel/
+supabase/.temp/
 runs/
 artifacts/private/
 research/datasets/
@@ -58,3 +60,6 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+
+.vercel
+.env*

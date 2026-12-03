@@ -3,6 +3,8 @@
 .github/
 .agents/
 .orchestrator/
+.vercel/
+supabase/
 .pytest_cache/
 __pycache__/
 *.pyc

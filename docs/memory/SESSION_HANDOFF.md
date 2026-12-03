@@ -1,5 +1,15 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P3` Cloud Provisioning & `TC-29` Native Inference (`FS-G0B-001`) — 03 December 2026
+- **Tracked Task ID:** `55b1fc28-0a11-4da6-9f8f-e6b3695b5052`
+- **Completed (`Rp0` Free Plan, `P3 PASS`):**
+  - Refreshed `E01` snapshot (`2026-12-03T16:42:01Z`, `<= 24h`), confirming `1` active + `2` `INACTIVE` Supabase projects (1 free active slot open) and Vercel Hobby + `2FA` readiness.
+  - Created isolated Supabase Free project `fraudshield-g0b-p3` (`ref: fkopaemuwihdvkntjfiu`, `ap-southeast-1` Singapore because `ap-southeast-3` Jakarta is unsupported on Supabase CLI), bootstrapped `fs_api_role` (`NOBYPASSRLS`) & schemas, ran Alembic `0001`–`0004` cleanly on `PostgreSQL 17.12`, and verified `fs_private` denial (`404 PGRST205`) via Supabase PostgREST `anon` API.
+  - Aligned inline [`requirements.txt`](../../requirements.txt) for Vercel Python builder, configured `regions: ["sin1"]` (removing path-rewriting `rewrites`) in [`vercel.json`](../../vercel.json), ignored `.vercel/` in [`.gitignore`](../../.gitignore) & [`.vercelignore`](../../.vercelignore), configured encrypted Vercel server env vars (`FS_API_DSN` pointing to `aws-1-ap-southeast-1.pooler.supabase.com:6543`, `FS_API_JWT_SECRET`, `FS_RUNTIME_MODE=CLOUD_POC`, `FS_DB_POOL_MODE=null`), and deployed SSO-protected preview `dpl_BBbVzhQfEX6P6VDDEE6staLC5aDL` (`fraudshield-g0b-p3-k5kuk6hsx-adjie-hari-fajars-projects.vercel.app`).
+  - **Executed `TC-29` Live Cloud Verification:** Unauthenticated `/health` -> `302` (`vercel.com/sso-api`); bypassed `GET /health` & `/api/v1/system/health` (`x-vercel-id: sin1::sin1::...`) -> `200 ok`; `POST /local/poc/score` golden vectors `V01`–`V04` -> `|Δz|=0.0`, `|Δp| <= 4.94e-8 <= 1e-6`, discrete exact, `422` guards; full live cloud DB lifecycle (`/demo/sessions` -> `/replay/start` -> `/replay/batch` -> `/system/quota` -> `/terminate`) over `pg8000` + `NullPool` + Supavisor `6543`, followed by clean `purge_scope_fk_safe`.
+- **Next Prerequisites (`G0b` Overall Remains `HOLD` Pending `P4`–`P7`):**
+  1. Owner authorization to run **`P4` (`TC-30` bounded cloud security & reliability suite)**, `P5` (`TC-31`–`TC-36`), `P6` (`TC-37` static showcase), and `P7` (`TC-38`–`TC-39` teardown & final `$0.00` verdict).
+
 ## `G0b P3` Local Thin-DB & Linux Bundle Prep (`Opsi A`) — 03 December 2026
 - **Tracked Task ID:** `2591a3c3-0411-4287-832e-f9e8f5129933`
 - **Completed (`0%` Cloud, `Rp0`):**

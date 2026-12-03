@@ -198,3 +198,19 @@ def test_p3_vercel_fail_closed_and_bundle_source_budget(monkeypatch: pytest.Monk
             if fp.is_file() and "__pycache__" not in fp.parts and fp.suffix not in {".pyc", ".pyo"}:
                 src_bytes += fp.stat().st_size
     assert src_bytes < 5 * 1024 * 1024  # < 5 MiB source payload + 207.03 MiB Linux wheels << 250 MB Vercel cap
+
+    root_pkgs = [
+        ln.strip()
+        for ln in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    vercel_pkgs = [
+        ln.strip()
+        for ln in (ROOT / "services" / "api" / "requirements-p3-vercel.txt").read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    assert root_pkgs == vercel_pkgs
+
+    vercel_cfg = (ROOT / "vercel.json").read_text(encoding="utf-8")
+    assert '"sin1"' in vercel_cfg
+    assert '"rewrites"' not in vercel_cfg

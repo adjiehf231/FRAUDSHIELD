@@ -1,17 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/health",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/local/poc/score",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/api/v1/(.*)",
-      "destination": "/api/index"
-    }
-  ]
+  "regions": ["sin1"]
 }

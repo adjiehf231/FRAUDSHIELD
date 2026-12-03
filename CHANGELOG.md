@@ -1,10 +1,15 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and cloud deployments (`P3`–`P7` / `G10`) remain **unstarted** (`G0b` overall `HOLD` — local `P0`–`P2` PoC slices passed, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and remaining cloud phases (`P4`–`P7` / `G10`) remain **pending** (`G0b` overall `HOLD` — `P0`–`P3` PoC slices passed at `Rp0`, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
 
 ---
 
 ## [1.0-spec] — 2026-12-03
+
+### Added (`G0b P3` Cloud Provisioning & `TC-29` Verification — `Run FS-G0B-001`)
+- Refreshed `E01` free-tier meter snapshot and provisioned isolated Supabase Free project `fraudshield-g0b-p3` (`fkopaemuwihdvkntjfiu`, region `ap-southeast-1` Singapore, `Spend cap enabled` `$0`, `PostgreSQL 17.12`), bootstrapped `fs_api_role` (`NOBYPASSRLS`) + schemas, executed Alembic `0001`–`0004`, and verified `404 PGRST205` PostgREST schema isolation.
+- Updated inline [`requirements.txt`](requirements.txt) for Vercel Python builder compatibility, pinned `regions: ["sin1"]` in [`vercel.json`](vercel.json) (removing path-mutating rewrites for FastAPI zero-config routing), added `.vercel/` to [`.gitignore`](.gitignore) & [`.vercelignore`](.vercelignore), and deployed SSO-protected preview `dpl_BBbVzhQfEX6P6VDDEE6staLC5aDL` (`Python 3.12`) with server-side encrypted env vars (`Supavisor :6543` + `pg8000` + `NullPool`).
+- Verified **`TC-29 PASS` (`Rp0`)**: `/health` & `/api/v1/system/health` (`200 ok` in `sin1`), golden vectors `V01`–`V04` (`|Δz|=0.0`, `|Δp| <= 4.94e-8 <= 1e-6`, discrete exact), `422` input guards, and full live DB lifecycle (`/demo/sessions` -> `/replay/start` -> `/replay/batch` -> `/system/quota` -> `/terminate`) followed by `purge_scope_fk_safe`.
 
 ### Added (`G0b P3` Local Thin-DB & Vercel Preview Prep — `Run FS-G0B-001`)
 - Implemented pure-Python `pg8000` + `NullPool` + Supavisor `sslmode` normalization & cross-driver `40001`/`40P01` SQLSTATE extraction in [`db.py`](services/api/fraudshield_api/db.py).
