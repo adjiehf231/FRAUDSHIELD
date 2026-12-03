@@ -6,6 +6,11 @@ All notable specification, governance, verification, PoC, and documentation chan
 
 ## [1.0-spec] — 2026-12-03
 
+### Added (`G0b P3` Local Thin-DB & Vercel Preview Prep — `Run FS-G0B-001`)
+- Implemented pure-Python `pg8000` + `NullPool` + Supavisor `sslmode` normalization & cross-driver `40001`/`40P01` SQLSTATE extraction in [`db.py`](services/api/fraudshield_api/db.py).
+- Added minimal Vercel serverless preview entrypoint & bundle configuration: [`api/index.py`](api/index.py), [`vercel.json`](vercel.json), [`.vercelignore`](.vercelignore), [`requirements.txt`](requirements.txt), and CVE-clean [`requirements-p3-vercel.txt`](services/api/requirements-p3-vercel.txt) (`fastapi==0.165.0`, `starlette==1.10.0`, `pg8000==1.31.7`, `SQLAlchemy==2.0.51`, `xgboost-cpu==3.2.0`).
+- Verified `207.03 MiB` unpacked Linux `cp312` wheels + `332.9 KiB` runtime source (`207.35 MiB` total `< 250 MB` Vercel limit), **`0` CVEs across `26` dependencies** via `pip-audit`, and [`tests/integration/test_g0b_p3_prep.py`](tests/integration/test_g0b_p3_prep.py) passing end-to-end against Docker Postgres 16.
+
 ### Added (`G0b P2` Local Postgres/PostgREST/FastAPI Slice — `Run FS-G0B-001`)
 - Executed owner-authorized **`G0b P2` (`TC-08`–`TC-28`, `0%` cloud, `Rp0`)** against real local Docker **PostgreSQL 16 + PostgREST**:
   - [`infra/local/docker-compose.yml`](infra/local/docker-compose.yml) & [`infra/local/init/01-roles.sql`](infra/local/init/01-roles.sql): loopback Postgres `:5433` (`fs_api_role` `NOBYPASSRLS`) and PostgREST `:5434` (`api_public.health_info` only; `REVOKE ALL` on `fs_private` for browser/public roles).

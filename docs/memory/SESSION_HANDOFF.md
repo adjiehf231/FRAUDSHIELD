@@ -1,5 +1,16 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P3` Local Thin-DB & Linux Bundle Prep (`Opsi A`) — 03 December 2026
+- **Tracked Task ID:** `2591a3c3-0411-4287-832e-f9e8f5129933`
+- **Completed (`0%` Cloud, `Rp0`):**
+  - Added `pg8000==1.31.7` + `NullPool` + Supavisor `sslmode` normalization + cross-driver `_extract_pgcode` (`psycopg2.pgcode` & `pg8000.args[0]['C']`) to [`services/api/fraudshield_api/db.py`](../../services/api/fraudshield_api/db.py).
+  - Created Vercel serverless preview config & minimal entrypoint: [`api/index.py`](../../api/index.py), [`vercel.json`](../../vercel.json), [`.vercelignore`](../../.vercelignore), [`requirements.txt`](../../requirements.txt), and CVE-clean [`services/api/requirements-p3-vercel.txt`](../../services/api/requirements-p3-vercel.txt) (`fastapi==0.165.0`, `starlette==1.10.0`).
+  - **Measured Linux `cp312` Bundle Size:** `207.03 MiB` (`217,088,605` bytes) unpacked wheels + `340,878` bytes runtime source = **`207.35 MiB` (`217.43 MB` decimal)** (`> 31 MiB` below Vercel's `250 MB` ceiling).
+  - **`pip-audit` Result:** Flagged `starlette==0.36.3` in P1 lockfile (`14` CVEs, left isolated inside local P1 `.venv`); **`requirements-p3-vercel.txt` passed with `0` vulnerabilities across all `26` scanned dependencies**.
+  - **Tests:** `tests/integration/test_g0b_p3_prep.py` + `test_g0b_p2_postgres.py` + `test_g0b_p1_local.py` (`50 passed`).
+- **Next Prerequisites to Execute Cloud `P3` (`TC-29`):**
+  1. Enable Vercel `2FA`, authenticate `npx vercel login` & `npx supabase login` (or push to `adjiehf231/FRAUDSHIELD` and link via Vercel/Supabase dashboards), and grant explicit `P3` cloud deploy approval (`Rp0`).
+
 ## `G0b P2` Local Postgres/PostgREST/FastAPI & `P3` Readiness Checkpoint (`FS-G0B-001`) — 03 December 2026
 - **Tracked Task ID:** `567c533c-0ea2-47dd-806f-79210f6a688c`
 - **Completed:**

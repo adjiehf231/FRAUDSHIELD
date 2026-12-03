@@ -1,0 +1,23 @@
+# Keep Vercel serverless bundle strictly below 250 MB unzipped limit (P3/AC02)
+.git/
+.github/
+.agents/
+.orchestrator/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.docx
+*.html
+ai-orchestrator/
+apps/
+docs/
+infra/
+migrations/
+research/
+runs/
+scripts/
+tests/
+workers/
+services/api/.venv/
+services/api/requirements-p2-local.txt
