@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "MEM-STATE-001",
+      "type": "state",
+      "status": "active",
+      "scope": {},
+      "source": {
+        "path": "docs/memory/PROJECT_STATE.md"
+      },
+      "evidence": [
+        {
+          "path": "docs/architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md"
+        },
+        {
+          "path": "docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ADR-FS-019",
+      "type": "decision",
+      "topic": "g0b-s2-d01-reconciliation",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "docs/adr",
+          "docs/qa"
+        ],
+        "tags": [
+          "g0b",
+          "governance"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/DECISIONS.md",
+        "section": "ADR-019 — Penutupan S2, Rekonsiliasi D01 & Integrasi AI Orchestrator (`2026-12-03`)"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md"
+        },
+        {
+          "path": "docs/qa/G0b_TECHNICAL_FEASIBILITY_PLAN_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "OQ-G0B-001",
+      "type": "question",
+      "topic": "g0b-authorization",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "docs/qa"
+        ],
+        "tags": [
+          "g0b",
+          "qa"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/OPEN_QUESTIONS.md",
+        "section": "OQ-G0B-001 — Owner Execution Authorization (`P0`–`P7`) & Provider Account Inspection"
+      },
+      "evidence": [
+        {
+          "path": "docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "OQ-UX-001",
+      "type": "question",
+      "topic": "g1-prototype-selection",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "docs/design"
+        ],
+        "tags": [
+          "ui",
+          "ux"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/OPEN_QUESTIONS.md",
+        "section": "OQ-UX-001 — G1 Prototype Selection (`P-01 Carbon` vs `P-02 Porcelain` vs `P-03 Atlas`)"
+      },
+      "evidence": [
+        {
+          "path": "docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "HEUR-FS-001",
+      "type": "heuristic",
+      "topic": "baseline-governance",
+      "status": "active",
+      "scope": {
+        "project": "FS"
+      },
+      "source": {
+        "path": "docs/memory/HEURISTICS.md",
+        "section": "HEUR-FS-001 — Preserve R03 Baseline & Reconcile via ADR/CR"
+      },
+      "evidence": [
+        {
+          "path": "docs/architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "HEUR-FS-002",
+      "type": "heuristic",
+      "topic": "ui-state-enum-parity",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "docs/design",
+          "apps/web"
+        ],
+        "tags": [
+          "ui",
+          "frontend"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/HEURISTICS.md",
+        "section": "HEUR-FS-002 — Canonical State & Enum Parity Across UI & Backend"
+      },
+      "evidence": [
+        {
+          "path": "docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-001",
+      "type": "anti-pattern",
+      "topic": "anti-ai-slop",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "docs/design",
+          "apps/web"
+        ],
+        "tags": [
+          "ui",
+          "ux"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-001 — AI-Slop & Unverified Metric Fabrication"
+      },
+      "evidence": [
+        {
+          "path": "docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    }
+  ]
+}

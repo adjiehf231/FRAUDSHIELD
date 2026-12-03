@@ -1,0 +1,26 @@
+{
+  "checks": {
+    "docs": {
+      "script": "scripts/verify/verify-docs.js",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "prototypes": {
+      "script": "scripts/verify/verify-prototypes.js",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "orchestrator-sync": {
+      "script": "ai-orchestrator/scripts/sync-adapters.js",
+      "args": [
+        "--check"
+      ],
+      "timeoutMs": 60000
+    },
+    "orchestrator-audit": {
+      "script": "ai-orchestrator/scripts/audit-integrity.js",
+      "args": [],
+      "timeoutMs": 300000
+    }
+  }
+}

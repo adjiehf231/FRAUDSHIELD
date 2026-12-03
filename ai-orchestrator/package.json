@@ -1,0 +1,48 @@
+{
+  "name": "ai-master-orchestrator",
+  "version": "1.0.0",
+  "description": "Universal AI Master Orchestrator & Enterprise Engineering Team",
+  "main": "scripts/sync-adapters.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=4 tests/*.test.js",
+    "test:t1": "node scripts/qa-unit-offline.cjs",
+    "verify:gates": "node scripts/verify-gates.js",
+    "sync": "node scripts/sync-adapters.js",
+    "sync:template": "node scripts/sync-adapters.js --template",
+    "deploy:antigravity": "node scripts/deploy-antigravity.js",
+    "audit": "node scripts/audit-integrity.js",
+    "agent:add": "node scripts/manage-orchestrator.js agent:create",
+    "agent:update": "node scripts/manage-orchestrator.js agent:update",
+    "skill:add": "node scripts/manage-orchestrator.js skill:create",
+    "skill:update": "node scripts/manage-orchestrator.js skill:update",
+    "orchestrator:list": "node scripts/manage-orchestrator.js list",
+    "orchestrator:plan": "node scripts/plan-task.js",
+    "orchestrator:task": "node scripts/task-workflow.js",
+    "orchestrator:memory": "node scripts/memory.js",
+    "orchestrator:context": "node scripts/context.js",
+    "orchestrator:update": "node scripts/update-orchestrator.js",
+    "mcp:context": "node scripts/context-mcp.js",
+    "import:extension": "node scripts/import-extension.js"
+  },
+  "keywords": [
+    "ai",
+    "orchestrator",
+    "agents",
+    "skills",
+    "anti-ai-slop",
+    "enterprise-sdlc",
+    "antigravity",
+    "claude",
+    "cursor"
+  ],
+  "author": "Antigravity Engineering Council",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}
