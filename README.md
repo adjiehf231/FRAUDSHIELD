@@ -13,7 +13,7 @@ Enterprise-oriented personal portfolio • Zero-cost (`Rp0`) engineering • Pre
 |---|---|---|
 | `G0a` Specification Review (R03) | **PASS** (specification-only) | [`docs/architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](docs/architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) |
 | `S2` & `D01` Reconciliation | **RECONCILED** (`ADR-019` / `CR-FS-2026-001`) | [`docs/adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md`](docs/adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md) |
-| `G0b` Technical Feasibility PoC | **HOLD** (`TC-01`–`TC-39` & `AC01`–`AC12` `NOT RUN`) | [`docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md`](docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md) |
+| `G0b` Technical Feasibility PoC | **HOLD** (`P0`–`P2` [`TC-01`–`TC-28`] **PASS** locally, `0%` cloud; `P3`–`P7` [`TC-29`–`TC-39`] `NOT RUN`) | [`docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md`](docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md) |
 | `G1` Design Prototype Selection | **NOT STARTED** (3 HTML prototypes remediated pre-G1) | [`docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md`](docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md) |
 | `G2`–`G10` Build, ML & Release | **PENDING** (no app code, model training, or deploy yet) | [`docs/memory/PROJECT_STATE.md`](docs/memory/PROJECT_STATE.md) |
 | Recurring Service Cost Boundary | **Rp0** (no billable services or auto-upgrades) | `R14` / `ADR-12` / `ADR-16` |

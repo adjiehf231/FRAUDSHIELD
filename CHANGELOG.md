@@ -1,10 +1,18 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full application build (`G2`), model training (`G3`–`G4`), and cloud deployments remain **unstarted** (`G0b` overall `HOLD` — local `P0`/`P1` PoC slices passed, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and cloud deployments (`P3`–`P7` / `G10`) remain **unstarted** (`G0b` overall `HOLD` — local `P0`–`P2` PoC slices passed, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
 
 ---
 
 ## [1.0-spec] — 2026-12-03
+
+### Added (`G0b P2` Local Postgres/PostgREST/FastAPI Slice — `Run FS-G0B-001`)
+- Executed owner-authorized **`G0b P2` (`TC-08`–`TC-28`, `0%` cloud, `Rp0`)** against real local Docker **PostgreSQL 16 + PostgREST**:
+  - [`infra/local/docker-compose.yml`](infra/local/docker-compose.yml) & [`infra/local/init/01-roles.sql`](infra/local/init/01-roles.sql): loopback Postgres `:5433` (`fs_api_role` `NOBYPASSRLS`) and PostgREST `:5434` (`api_public.health_info` only; `REVOKE ALL` on `fs_private` for browser/public roles).
+  - [`migrations/versions/`](migrations/versions/0001_g0b_p2_core_schema.py) (`0001`–`0004`): canonical `fs_private` operational/ledger schema with parameterized `ctx_scope_id()`/`ctx_subject()`/`ctx_purpose()`, RLS policies, `chk_decisions_scored_unscored`, `enforce_human_scope_owner()`, `enforce_role_grant_guard()`, `enforce_approval_actor_guard()`, `enforce_active_pointer_pair()`, append-only immutability triggers (`0004`), seeded RBAC (`0002`), and `count_active_demo_sessions()` (`0003`).
+  - [`services/api/fraudshield_api/`](services/api/fraudshield_api/app.py): `db.py` (`LockClass 1..7`, `set_config(..., true)`, `40001`/`40P01` retry), `security.py` (`API-005` bootstrap, `IS-06` RBAC/IDOR, FK-safe teardown), `accounting.py` (`IS-09`/`FSC-02` overrun/settlement/thresholds), `notifications.py` (`IS-10` revocation & `>=5s` poll guard), `replay_engine.py` (split-phase `API-010`, epoch leasing, `IS-07`/`08`/`14`, `API-008` capacity), and FastAPI [`app.py`](services/api/fraudshield_api/app.py).
+  - [`tests/integration/test_g0b_p2_postgres.py`](tests/integration/test_g0b_p2_postgres.py): verified `47 passed` combined P1 + P2 (`21` P2 integration + `26` P1) after fixing all `security-engineer` (`0/4`) & `code-reviewer` (`6/4`) review findings.
+  - Assessed `P3`–`P7` feasibility locally (`P1` isolated venv `202.58 MiB` + full `P2` deps leaves thin Vercel `< 250 MB` margin -> `P3` requires Linux thin-DB verification; `gh`/`vercel`/`supabase` CLIs missing and cloud accounts need `2FA`/free-slot verification).
 
 ### Added (`G0b P0` & `P1` Local Reference Path — `Run FS-G0B-001`)
 - Executed owner-authorized **`G0b P0` (`E01`, `TC-01`–`TC-02`, `Rp0`)** provider meter/billing verification (`Vercel Hobby` `1M` invocations / `100 GB-Hrs` non-Fluid duration ceiling / `4h` Fluid CPU / `100 GB` transfer; `Supabase Free` `Spend cap enabled` / `$0.00` / `11` meters `< 1%`; `GitHub Free` `2,000 Actions min/mo` / Public Pages free) plus local host `initial E02` inventory (`0` cloud provisioning).

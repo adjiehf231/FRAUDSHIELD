@@ -1,0 +1,50 @@
+# Local G0b P2 infrastructure topology (0% cloud, Rp0).
+# Ports bound strictly to loopback (127.0.0.1) to prevent LAN exposure and host collisions.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fraudshield-p2-postgres
+    environment:
+      POSTGRES_USER: ${FS_PG_MIGRATOR_USER:-fs_migrator}
+      POSTGRES_PASSWORD: ${FS_PG_MIGRATOR_PASSWORD:-fs_local_migrator_pw_dev}
+      POSTGRES_DB: ${FS_PG_DB:-fraudshield_p2}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${FS_PG_PORT:-5433}:5432"
+    volumes:
+      - fs_p2_pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    command:
+      - postgres
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - timezone=UTC
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${FS_PG_MIGRATOR_USER:-fs_migrator} -d ${FS_PG_DB:-fraudshield_p2}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+
+  postgrest:
+    image: public.ecr.aws/supabase/postgrest:v16.1
+    container_name: fraudshield-p2-postgrest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://${FS_PGRST_USER:-fs_authenticator}:${FS_PGRST_PASSWORD:-fs_local_pgrst_pw_dev}@postgres:5432/${FS_PG_DB:-fraudshield_p2}
+      PGRST_DB_SCHEMAS: api_public
+      PGRST_DB_ANON_ROLE: fs_browser_anon
+      PGRST_JWT_SECRET: ${FS_PGRST_JWT_SECRET:-local-g0b-p2-test-jwt-secret-min-32-chars}
+      PGRST_SERVER_PORT: "3000"
+    ports:
+      - "127.0.0.1:${FS_PGRST_PORT:-5434}:3000"
+
+volumes:
+  fs_p2_pgdata:
+    name: fraudshield_p2_pgdata

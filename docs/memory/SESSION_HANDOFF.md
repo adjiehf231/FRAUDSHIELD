@@ -1,5 +1,16 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P2` Local Postgres/PostgREST/FastAPI & `P3` Readiness Checkpoint (`FS-G0B-001`) — 03 December 2026
+- **Tracked Task ID:** `567c533c-0ea2-47dd-806f-79210f6a688c`
+- **Completed:**
+  - **`G0b P2` (`E05`–`E07`, `TC-08`–`TC-28`) — `PASS` (`0%` cloud, `Rp0`):** Stood up loopback Docker PostgreSQL 16 (`:5433`, `fs_api_role` `NOBYPASSRLS`) + PostgREST (`:5434`, `api_public.health_info` only) (`infra/local/`), executed Alembic `0001`–`0004` migrations (`upgrade/downgrade/upgrade` verified), and built `services/api/fraudshield_api/` (`db.py`, `errors.py`, `security.py`, `accounting.py`, `notifications.py`, `replay_engine.py`, `app.py`) reusing verified `P1` modules (`fraudshield_domain`, `fraudshield_features`, `fraudshield_serving`) without altering `services/api/.venv` or `MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`.
+  - **Independent Review & Regression Hardening:** Resolved all findings from `security-engineer` (`0 blocking / 4 should-fix`) and `code-reviewer` (`6 blocking / 4 should-fix`), including `0004_append_only_hardening` immutability triggers (`approvals`, `usage_metrics`, `system_events`), strict RBAC permissions (`demo.read`, `demo.control`, `transactions.detail`), §36 lock-ordering fix (`Class 4` before `Class 5`) in `approve_governance_target`, lease-epoch finalization fencing, `API-008` idempotency, state-transition guards, `StrictInt`/`AwareDatetime` FastAPI schemas, and self-FK bounded loop termination (`purge_scope_fk_safe(batch_limit=1)`).
+  - **Executed Verification:** `tests/integration/test_g0b_p2_postgres.py` + `tests/ml/test_g0b_p1_local.py` -> **`47 passed in 20.06s`** (`21/21` P2 integration + `26/26` P1); `verify-p1-serving.py` passed (`17` distributions, `57.18 MB` peak RSS).
+  - **Feasibility Assessment (`E08`, `P3`–`P7`):** Measured host package footprint (`202.58 MiB` `P1` serving venv + `35.05 MiB` `P2` packages = `237.63 MiB`, too tight for Vercel `250 MB` without thin-DB `pg8000` / stdlib JWT split), confirmed `apps/web/` contains only `README.md` (`P6`), and confirmed local `gh`, `vercel`, and `supabase` CLIs are `MISSING`.
+- **Next Prerequisites Before `P3`–`P7` Cloud Execution (`G0b` Overall Remains `HOLD`):**
+  1. Install and authenticate `vercel`, `supabase`, and `gh` CLIs (or provide explicit tokenless/CI deployment approval); enable Vercel `2FA` and verify `Payment Method` & Supabase `+ New project` free active-slot headroom (`<= 24h` fresh `E01`).
+  2. Build and measure the Linux `P3` thin-DB Python wheel bundle in `python:3.12-slim` proving `< 238 MiB` (`< 250 MB` Vercel unzipped ceiling) before any cloud deploy (`pip-audit`/CVE check + `<= 300` daily demo event cap).
+
 ## `G0b P0` & `P1` Local Reference Checkpoint (`FS-G0B-001`) — 03 December 2026
 - **Tracked Task ID:** `e65fc1a2-de9e-475a-99f1-8440fdf46d51`
 - **Completed:**

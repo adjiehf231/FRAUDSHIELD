@@ -260,6 +260,90 @@
         }
       ],
       "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-006",
+      "type": "anti-pattern",
+      "topic": "self-fk-batched-deletion-loop",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "services/api"
+        ],
+        "tags": [
+          "database",
+          "cleanup",
+          "postgres"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-006 — Self-FK Batched Deletion Early-Break Trap"
+      },
+      "evidence": [
+        {
+          "path": "services/api/fraudshield_api/security.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-007",
+      "type": "anti-pattern",
+      "topic": "lock-order-class4-class5-inversion",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "services/api"
+        ],
+        "tags": [
+          "concurrency",
+          "locking",
+          "postgres"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-007 — Phantom Lock-Tracker Acquisition & Lock-Class Inversion"
+      },
+      "evidence": [
+        {
+          "path": "services/api/fraudshield_api/replay_engine.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
+    },
+    {
+      "id": "ANTI-FS-008",
+      "type": "anti-pattern",
+      "topic": "terminal-state-idempotency-guards",
+      "status": "active",
+      "scope": {
+        "project": "FS",
+        "paths": [
+          "services/api"
+        ],
+        "tags": [
+          "api",
+          "idempotency",
+          "state-machine"
+        ]
+      },
+      "source": {
+        "path": "docs/memory/ANTI_PATTERNS.md",
+        "section": "ANTI-FS-008 — Terminal-State-Blind Approval & Idempotency Mutations"
+      },
+      "evidence": [
+        {
+          "path": "services/api/fraudshield_api/replay_engine.py"
+        },
+        {
+          "path": "services/api/fraudshield_api/security.py"
+        }
+      ],
+      "verifiedOn": "2026-12-03"
     }
   ]
 }
