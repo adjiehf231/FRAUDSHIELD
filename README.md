@@ -51,14 +51,20 @@ FRAUDSHIELD/
 ├── tests/                                # Planned unit, integration, e2e, data, ml, load suites
 ├── artifacts/manifests/                  # Planned release bundle & fixture manifests
 ├── scripts/verify/                       # Deterministic doc & prototype verification scripts
+├── CHANGELOG.md                          # Specification & release changelog
 └── docs/
-    ├── architecture/                     # Master Blueprint R03 (.md & .docx)
-    ├── adr/                              # Architecture Decision Records (ADR-019+)
+    ├── README.md                         # Master 15+5 enterprise documentation index
+    ├── adr/                              # ADR Index & standalone ADRs (ADR-01..ADR-19+)
     ├── api/                              # OpenAPI contract placeholders
-    ├── design/                           # UI/UX Specification + 3 HTML prototypes
+    ├── architecture/                     # Master Blueprint R03 + Data Dictionary & ERD Index
+    ├── design/                           # UI/UX Spec, NFR Spec & 3 HTML prototypes
+    ├── governance/                       # Project Charter/RACI, CR Register & Risk Register (RK01..RK26)
     ├── memory/                           # Indexed living project memory (PROJECT_STATE, DECISIONS, etc.)
     ├── model-cards/                      # Model & dataset card placeholders
-    └── qa/                               # G0b Execution Master Plan & Reconciled Plan
+    ├── operations/                       # Deployment, Rollback & SOP Runbook placeholders
+    ├── product/                          # Extracted BRD & SRS Index (aligned to R03)
+    ├── qa/                               # G0b Master Plan, Master Test Strategy/RTM & Defect Log
+    └── reports/                          # Gate, SIT & UAT execution report archive
 ```
 
 ---

@@ -19,16 +19,49 @@ assert(fs.existsSync(r03Path), 'Missing R03 Master Blueprint');
 const actualR03Sha = crypto.createHash('sha256').update(fs.readFileSync(r03Path)).digest('hex');
 assert(actualR03Sha === expectedR03Sha, `R03 Blueprint SHA-256 drifted: ${actualR03Sha}`);
 
-for (const rel of [
+const requiredFiles = [
+  'README.md',
+  'CHANGELOG.md',
+  'docs/README.md',
+  'docs/governance/PROJECT_GOVERNANCE_AND_ROADMAP.md',
+  'docs/governance/CHANGE_REQUEST_REGISTER.md',
+  'docs/governance/RISK_REGISTER.md',
+  'docs/adr/README.md',
+  'docs/adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md',
+  'docs/product/BRD_FRAUDSHIELD_v1.0.md',
+  'docs/product/SRS/SRS_FRAUDSHIELD_v1.0.md',
+  'docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md',
+  'docs/design/NFR/NFR_SPECIFICATION_v1.0.md',
+  'docs/architecture/DATA_DICTIONARY_AND_ERD_OVERVIEW.md',
   'docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md',
   'docs/qa/G0b_TECHNICAL_FEASIBILITY_PLAN_FRAUDSHIELD_v1.0.md',
-  'docs/adr/ADR-019-S2-CLOSURE-AND-D01-RECONCILIATION.md',
-  'docs/design/UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md',
+  'docs/qa/MASTER_TEST_STRATEGY_AND_RTM.md',
+  'docs/qa/DEFECT_LOG.md',
+  'docs/reports/README.md',
+  'docs/operations/README.md',
   'AGENTS.md',
   '.agents/skills/implement-feature/SKILL.md',
   'ai-orchestrator/PROJECT_CONTEXT.md'
-]) {
+];
+
+for (const rel of requiredFiles) {
   assert(fs.existsSync(path.join(root, rel)), `Missing required project file: ${rel}`);
+}
+
+const linkCheckedDocs = requiredFiles.filter(
+  rel => rel.endsWith('.md') && !rel.startsWith('ai-orchestrator/') && !rel.startsWith('.agents/') && rel !== 'AGENTS.md'
+);
+for (const rel of linkCheckedDocs) {
+  const fullPath = path.join(root, rel);
+  const markdown = fs.readFileSync(fullPath, 'utf8').replace(/```[\s\S]*?```/g, '');
+  const baseDir = path.dirname(fullPath);
+  for (const match of markdown.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+    const rawTarget = match[1].trim();
+    if (!rawTarget || /^(?:https?:|mailto:|file:|#)/i.test(rawTarget)) continue;
+    const cleanTarget = rawTarget.split('#')[0];
+    const resolved = path.resolve(baseDir, cleanTarget || '.');
+    assert(fs.existsSync(resolved), `Broken relative link in ${rel}: ${rawTarget}`);
+  }
 }
 
 const g0b = fs.readFileSync(path.join(root, 'docs/qa/G0b_EXECUTION_MASTER_PLAN_FRAUDSHIELD_v1.0.md'), 'utf8');
