@@ -1,10 +1,15 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and final `G0b` sign-off (`TC-31` formal CSV, live GitHub Pages toggle, final `P7` resource deletion) remain **pending** (`G0b` overall `HOLD` — `P0`–`P4` `PASS` at `Rp0`, `P5`–`P7` staged).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and final `G0b` sign-off (live GitHub Pages push verification, explicit Vercel `fraudshield-g0b-p3` project deletion confirmation, and final `$0.00` billing dashboard check) remain **pending** (`G0b` overall `HOLD` — `P0`–`P5` `PASS` at `Rp0`, `P6` workflow fixed awaiting push, `P7` Supabase deleted).
 
 ---
 
 ## [1.0-spec] — 2026-12-03 / 2026-12-04
+
+### Added (`G0b P5` `TC-31 PASS`, Pages SHA-256 Fix & Partial `P7` Teardown — `Run FS-G0B-001`)
+- Executed owner-approved **`TC-31` (`30 × 5 = 150` warm batches, `150/150` committed, `0` failed)** on `dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno` (`sin1`) under `R03` `<= 1,000/day` hard cap (`409/1,000`): `min = 1530.83 ms`, `p50 = 1730.69 ms`, **`p95 = 1895.0 ms <= 2000.0 ms` (`PASS`)**, `max = 1910.46 ms`, saved in `E09/tc31-warm-30x5.csv` & `E09/raw-performance-resource.csv`; post-run DB cleanup confirmed `0` residual scopes/transactions and `AC04 PASS` in `E12`.
+- Diagnosed GitHub Pages Actions failure (`#47286126918`: `actions/checkout@v4` unsupported on SHA-256 Git repos) and updated [`.github/workflows/pages-showcase.yml`](.github/workflows/pages-showcase.yml) to fetch [`docs/showcase/index.html`](docs/showcase/index.html) directly via `curl` into `_site/`.
+- Executed partial `P7` teardown (`E13`): permanently deleted Supabase Free project `fkopaemuwihdvkntjfiu` (`SUPA_DEL_EXIT=0`, verified absent in `supabase projects list -o json`) and removed `.vercel/` + temporary local secret artifact; Vercel `fraudshield-g0b-p3` deletion awaits explicit human confirmation (`--confirm-name`).
 
 ### Added (`G0b P5`–`P7` Probes, Meter Reconciliation & Static Showcase — `Run FS-G0B-001`)
 - Executed `TC-32`, `TC-33` (`>= 3x` cloud probes across all enabled ops: `POC-SCORE` `110.58 ms` `p50`, `API-010-5EV` `1772.62 ms` `p50`, `2525.37 ms` cloud cold, `0.872 ms` local inference `p95`, `503 DB_NOT_CONFIGURED` degraded check), `TC-34` envelope reconciliation (`14.77 MB` Supabase DB, `10.15 KB` / `<= 7.74 s` journey), and recorded `TC-35`/`TC-36` (`AC-D1`/`AC-D2`) deferrals in `E09`–`E10`; held `TC-31` `30×5` CSV re-run cleanly at `259 / 300` PLAN daily PoC events.

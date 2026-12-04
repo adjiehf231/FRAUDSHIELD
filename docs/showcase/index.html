@@ -98,7 +98,7 @@
     <h1>FRAUDSHIELD v1.0 — Gate G0b Technical Feasibility Evidence</h1>
     <p class="meta">
       Run ID: <code>FS-G0B-001</code> &middot;
-      Snapshot UTC: <time datetime="2026-12-04T07:00:00Z">2026-12-04T07:00:00Z</time> &middot;
+      Snapshot UTC: <time datetime="2026-12-04T07:45:00Z">2026-12-04T07:45:00Z</time> &middot;
       Authoritative Blueprint: <code>R03 SHA-256 1336cc4c19cb</code> &middot;
       Cost Boundary: <strong>Rp0 (Free Tier Only)</strong>
     </p>
@@ -166,14 +166,20 @@
         <tr>
           <td><strong>P5</strong></td>
           <td><code>TC-31</code>–<code>TC-36</code> (<code>E09</code>–<code>E10</code>)</td>
-          <td><code>TC-32</code> local (<code>0.872ms</code> inf p95) &amp; cloud cold (<code>2525.37ms</code>) + <code>TC-33</code> probes (<code>API-010-5EV</code> <code>1772.62ms</code> p50, <code>0</code> residual rows) &amp; <code>TC-34</code> recorded; <code>TC-35/36</code> deferred; <code>TC-31</code> formal CSV sample pending fresh daily quota.</td>
-          <td><span class="badge hold">PARTIAL / HOLD</span></td>
+          <td><code>TC-31</code> warm <code>30&times;5</code> (<code>150/150</code> committed, <code>p50=1730.69ms</code>, <code>p95=1895.0ms &le; 2000ms</code>), <code>TC-32</code> cloud cold (<code>2525.37ms</code>) &amp; local (<code>0.872ms</code> inf p95), <code>TC-33</code> probes &amp; <code>TC-34</code> recorded (<code>0</code> residual rows); <code>TC-35/36</code> deferred.</td>
+          <td><span class="badge pass">PASS</span></td>
         </tr>
         <tr>
           <td><strong>P6</strong></td>
           <td><code>TC-37</code> (<code>E11</code>)</td>
-          <td>Independent static artifact with zero external network calls, zero live endpoints, and sanitized actual evidence only.</td>
+          <td>Independent static artifact with zero external network calls, zero live endpoints, and sanitized actual evidence only (GitHub Pages SHA-256 workflow fix prepared for push).</td>
           <td><span class="badge pass">VERIFIED STATIC</span></td>
+        </tr>
+        <tr>
+          <td><strong>P7</strong></td>
+          <td><code>TC-38</code>–<code>TC-39</code> (<code>E12</code>–<code>E13</code>)</td>
+          <td>Supabase PoC DB permanently deleted (<code>0</code> residual rows); temporary Vercel preview deletion awaiting explicit CLI confirmation &amp; final <code>$0.00</code> dashboard check.</td>
+          <td><span class="badge hold">PARTIAL / HOLD</span></td>
         </tr>
       </tbody>
     </table>

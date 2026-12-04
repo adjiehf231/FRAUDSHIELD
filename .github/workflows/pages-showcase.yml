@@ -24,14 +24,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Fetch static showcase artifact (SHA-256 safe, no git checkout needed)
+        run: |
+          mkdir -p _site
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/docs/showcase/index.html" -o _site/index.html
+          test -s _site/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static showcase artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/showcase
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

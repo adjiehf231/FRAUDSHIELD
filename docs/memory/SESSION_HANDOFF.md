@@ -1,5 +1,15 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P5` (`TC-31` `PASS`), Pages SHA-256 Workflow Fix & Partial `P7` Teardown (`FS-G0B-001`) — 04 December 2026
+- **Tracked Task ID:** `8d651179-1809-494e-8e07-b6c6baf26605`
+- **Completed (`Rp0` Free Plan, `Opsi A`):**
+  - **`TC-31` Clean `30 × 5` Warm Latency Benchmark (`PASS`):** Executed `30 / 30` paced batches (`150 / 150` committed, `0` failed) against Vercel `sin1` (`dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno`) and streamed [`runs/FS-G0B-001/E09/tc31-warm-30x5.csv`](../../runs/FS-G0B-001/E09/tc31-warm-30x5.csv) (`min = 1530.83 ms`, `p50 = 1730.69 ms`, **`p95 (rank 29) = 1895.0 ms <= 2000.0 ms`**, `max = 1910.46 ms`). Reconciled `E09`/`E10` (`409 / 1,000` R03 UTC daily cap) and verified `remaining_scopes = 0`, `remaining_transactions = 0`.
+  - **`P6` (`TC-37`) GitHub Pages Diagnosis & Workflow Fix:** Confirmed `has_pages: True` on `adjiehf231/FRAUDSHIELD`, diagnosed Pages run `#47286126918` failure (`actions/checkout@v4` rejects SHA-256 Git repos), and updated [`.github/workflows/pages-showcase.yml`](../../.github/workflows/pages-showcase.yml) to download `docs/showcase/index.html` cleanly into `_site/` via `curl` without `actions/checkout` (keeping [`docs/showcase/index.html`](../../docs/showcase/index.html) updated and static zero-API clean).
+  - **`P7` (`TC-38`) Cloud Teardown (Supabase Done / Vercel Guarded):** Permanently deleted Supabase Free project `fkopaemuwihdvkntjfiu` (`SUPA_DEL_EXIT=0`, verified absent in `supabase projects list -o json`), removed `.vercel/` & `scratch/p3_secrets.json`, and updated `E12` (`AC04 PASS`, overall `HOLD`) & `E13`. Vercel `npx vercel project rm fraudshield-g0b-p3 --yes` exited `2` (`confirmation_required` — requires explicit human approval of `data.effects` before running `--confirm-name fraudshield-g0b-p3`).
+- **Next User Actions to Close `G0b` (`TC-37`/`38`/`39`):**
+  1. Run `git push origin main` so GitHub Actions deploys `docs/showcase/index.html` cleanly, then verify `https://adjiehf231.github.io/FRAUDSHIELD/` live under primary outage (`TC-37`).
+  2. Explicitly approve/run `vercel project rm fraudshield-g0b-p3 --confirm-name fraudshield-g0b-p3` (permanently deletes `fraudshield-g0b-p3` and all its deployments) and confirm final `$0.00` Vercel/Supabase billing dashboards (`E13`) for `E12` sign-off.
+
 ## `G0b P5`–`P7` Benchmark, Static Showcase & Pre-Teardown (`FS-G0B-001`) — 04 December 2026
 - **Tracked Task ID:** `ec2437fa-4753-44c7-88a1-4bdc8c1a97da`
 - **Completed (`Rp0` Free Plan):**
