@@ -1,5 +1,15 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G1` Pre-Selection `S2`/`S3` Prototype Remediation (`DEF-UX-001`..`016`) — 05 December 2026
+- **Tracked Task ID:** `27e2998e-e9dd-48d8-9a3e-77f6651774dc`
+- **Completed (`Rp0`):**
+  - Audited all 3 `G1` prototypes (`P-01 Carbon`, `P-02 Porcelain`, `P-03 Atlas`) independently via `ux-engineer` (`8` `S2` + `4` `S3` + `1` `S4` findings). Live `browser` subagent check blocked on missing Chrome `DevToolsActivePort`.
+  - Under owner-approved **Opsi 1**, remediated `DEF-UX-001`–`DEF-UX-012` + round-1 CSS regressions `DEF-UX-014`/`DEF-UX-015` + polish `DEF-UX-016` across all 3 HTML files identically (`diff_lines=[1, 19]`): role-gating + maker-checker + Command Palette filter, inline `role="alert"`/`aria-invalid`/`aria-describedby` errors, mobile drawer DOM/dialog/Tab trap + `.sidebar-head` selector alignment, `>=24×24` desktop & `44px` mobile targets, Atlas short-viewport `.navscroll` scroll + clamped `--flytop`, Porcelain `1440px` main padding + `focusin` dropdown close, `.strategy-split` `<=900px` collapse, Carbon `/overview` `Review desk`, `staleOps` lock, `WIRE` `0`-denom cohort, single `<h1>`/`<main>`, Indonesian translations, and unique table `aria-label`s.
+  - Extended [`scripts/verify/verify-prototypes.js`](../../scripts/verify/verify-prototypes.js) with VM & CSS regression checks and obtained **`ux-engineer` Round-2 confirmation: `0` open `S1`/`S2` static code or CSS defects** (G1 rubric scores remain honestly `TBD` until human evaluation).
+- **Next Steps to Close `G1`:**
+  1. *(Optional)* Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) to run automated `320–1920px` overflow/zoom/`UX-T01`–`UX-T05` checks across the remediated HTML files.
+  2. Review the 3 prototypes in your browser, score `G1_REVIEW_RUBRIC_TEMPLATE.md` (`>= 90/100`), and select the winning concept (`P-01 Carbon`, `P-02 Porcelain`, or `P-03 Atlas`) before `G2`.
+
 ## `G0b` Technical Feasibility Gate Closed — `PASS` at `Rp0` (`FS-G0B-001`) — 04 December 2026
 - **Tracked Task ID:** `8d651179-1809-494e-8e07-b6c6baf26605`
 - **Closed (`Rp0` / `$0.00`, `G0b PASS`):**
