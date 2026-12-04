@@ -1,5 +1,16 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P4` Bounded Cloud Security & Reliability (`TC-30`, `FS-G0B-001`) — 04 December 2026
+- **Tracked Task ID:** `514afb64-0b94-4f26-984e-35f15f35de75`
+- **Completed (`Rp0` Free Plan, `P4 PASS`):**
+  - **Real `pg8000` Extended-Protocol Bug Fixed (`app.py`):** Cloud `P4` uncovered `SQLSTATE 42P18` (`could not determine data type of parameter $2`) on `(:rid IS NULL OR t.replay_id = CAST(:rid AS uuid))` in [`services/api/fraudshield_api/app.py`](../../services/api/fraudshield_api/app.py); fixed by building `AND t.replay_id = CAST(:rid AS uuid)` conditionally when `run_id is not None`, added regression check in [`tests/integration/test_g0b_p3_prep.py`](../../tests/integration/test_g0b_p3_prep.py), and redeployed Vercel `sin1` preview **`dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno`** (`70.86 MB` Python `3.12` lambda).
+  - **Executed `TC-30` Bounded Cloud Suite (`6 / 20` HTTP batches, `13 / 100` offered events, `3` synthetic scopes):**
+    - Verified `TC-08` (idempotent bootstrap replay `200`, mismatch `409 IDEMPOTENCY_CONFLICT`, 2nd session `409 ACTIVE_SESSION_EXISTS`), `TC-11` (PostgREST `/rest/v1/roles` `404 PGRST205` + `Accept-Profile: fs_private` `406`, `Cache-Control: private, no-store`), `TC-12` (cross-scope IDOR `404`, direct Supavisor `6543` unscoped RLS `0` rows), `TC-13` (case create `200`, self-approve `403`, simulated bundle `403`, PG17 `SYSTEM` scope trigger block), `TC-14`/`TC-20` (warm-worker polling `200 -> 429 Retry-After: 5`; terminate -> `410 SESSION_EXPIRED`), `TC-15`/`TC-16` (bounded 2-way race `[200, 409]`, contiguous `[11..15]` filtered & unfiltered), `TC-21`/`TC-22` (`F-C01` `PAUSED_CAPACITY`, direct `APPLY_CAPACITY_EXTENSION` `403`, self-approve `403`, sandbox checker `200`).
+    - Executed authorized `PG17` (`Supavisor 6543` + `pg8000` + `NullPool`) fault & ledger checks (no public HTTP fault hooks): `TC-17` crash/active-lease/stale-epoch fencing + `reconcile_ledger` (`balanced=True`, `8` items), `TC-23` (`audit_logs` append-only SQL trigger), `TC-24` (overrun/late/duplicate settlement), `TC-27` (2-thread `REPEATABLE READ` `SQLSTATE 40001` collision & retry `attempts=2`), and `TC-28` clean FK-safe purge (`0` residual scopes/transactions in Supabase).
+  - **Updated Evidence:** `E05`, `E06`, `E07`, and `E08` under `runs/FS-G0B-001/`.
+- **Next Prerequisites (`G0b` Overall Remains `HOLD` Pending `P5`–`P7`):**
+  1. Owner authorization to run **`P5` (`TC-31`–`TC-34` warm latency `30x5`, cold probes, and provider meter reconciliation)**, `P6` (`TC-37` static showcase), and `P7` (`TC-38`–`TC-39` teardown & final `$0.00` verdict).
+
 ## `G0b P3` Cloud Provisioning & `TC-29` Native Inference (`FS-G0B-001`) — 03 December 2026
 - **Tracked Task ID:** `55b1fc28-0a11-4da6-9f8f-e6b3695b5052`
 - **Completed (`Rp0` Free Plan, `P3 PASS`):**

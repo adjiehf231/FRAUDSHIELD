@@ -1,10 +1,14 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and remaining cloud phases (`P4`–`P7` / `G10`) remain **pending** (`G0b` overall `HOLD` — `P0`–`P3` PoC slices passed at `Rp0`, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and remaining cloud phases (`P5`–`P7` / `G10`) remain **pending** (`G0b` overall `HOLD` — `P0`–`P4` PoC slices passed at `Rp0`, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
 
 ---
 
-## [1.0-spec] — 2026-12-03
+## [1.0-spec] — 2026-12-03 / 2026-12-04
+
+### Added (`G0b P4` Bounded Cloud Security & Reliability Suite `TC-30` — `Run FS-G0B-001`)
+- Fixed `pg8000` extended-query `SQLSTATE 42P18` error on optional `run_id` filter in [`app.py`](services/api/fraudshield_api/app.py) (`GET /api/v1/transactions`), added filtered + unfiltered regression assertions to [`test_g0b_p3_prep.py`](tests/integration/test_g0b_p3_prep.py), and redeployed preview **`dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno`** (`70.86 MB` `[sin1]`).
+- Executed owner-authorized **`G0b P4` (`TC-30`, `Rp0`, `6 / 20` HTTP batches, `13 / 100` offered events)**: verified cloud bootstrap/idempotency/conflicts (`TC-08`), PostgREST schema denial (`404 PGRST205` / `406`, `TC-11`), cross-scope IDOR `404` & Supavisor `6543` unscoped RLS `0` rows (`TC-12`), case/bundle maker-checker & `SYSTEM` DB trigger (`TC-13`), warm-worker `>= 5s` polling `429` & `410 SESSION_EXPIRED` cutoff (`TC-14`/`20`), bounded 2-way cursor race `[200, 409]` & contiguous `[11..15]` (`TC-15`/`16`), `PAUSED_CAPACITY` & sandbox capacity extension (`TC-21`/`22`), PG17 crash/lease fencing & append-only triggers (`TC-17`/`23`), overrun settlement & `REPEATABLE READ` `40001` retry (`TC-24`/`27`), and clean FK-safe purge (`TC-28`, `0` residual scopes/transactions), recorded in `E05`–`E08`.
 
 ### Added (`G0b P3` Cloud Provisioning & `TC-29` Verification — `Run FS-G0B-001`)
 - Refreshed `E01` free-tier meter snapshot and provisioned isolated Supabase Free project `fraudshield-g0b-p3` (`fkopaemuwihdvkntjfiu`, region `ap-southeast-1` Singapore, `Spend cap enabled` `$0`, `PostgreSQL 17.12`), bootstrapped `fs_api_role` (`NOBYPASSRLS`) + schemas, executed Alembic `0001`–`0004`, and verified `404 PGRST205` PostgREST schema isolation.

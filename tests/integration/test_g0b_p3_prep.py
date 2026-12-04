@@ -148,6 +148,18 @@ def test_p3_vercel_entrypoint_full_lifecycle_over_pg8000(p3_pg8000_db: DatabaseM
     assert batch.status_code == 200, batch.text
     assert batch.json()["committed_cursor"] == 13
 
+    # Verify API-013 under pg8000 extended protocol both with and without optional run_id filter (avoid 42P18).
+    tx_filtered = client.get(
+        f"/api/v1/transactions?run_id={run_id}&after_order=0&limit=10",
+        headers={"Authorization": f"Bearer {tok}", "X-Scope-Id": scope_id},
+    )
+    assert tx_filtered.status_code == 200 and len(tx_filtered.json()["items"]) == 3
+    tx_all = client.get(
+        "/api/v1/transactions?after_order=0&limit=10",
+        headers={"Authorization": f"Bearer {tok}", "X-Scope-Id": scope_id},
+    )
+    assert tx_all.status_code == 200 and len(tx_all.json()["items"]) == 3
+
     quota = client.get(
         "/api/v1/system/quota",
         headers={"Authorization": f"Bearer {tok}", "X-Scope-Id": scope_id},

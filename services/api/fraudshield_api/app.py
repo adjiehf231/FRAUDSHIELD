@@ -411,28 +411,32 @@ def create_app(
             requested_scope_id=requested_scope,
         )
         with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            params: dict[str, Any] = {
+                "sid": str(ctx.scope_id),
+                "after_ord": after_order,
+                "lim": limit,
+            }
+            run_filter = ""
+            if run_id is not None:
+                run_filter = "AND t.replay_id = CAST(:rid AS uuid)"
+                params["rid"] = str(run_id)
             rows = (
                 conn.execute(
                     text(
-                        """
+                        f"""
                         SELECT t.id, t.replay_id, t.source_tx_id, t.source_order,
                                t.amount, t.unit, d.status AS decision_status, d.action, d.p AS prob
                           FROM fs_private.transactions t
                           LEFT JOIN fs_private.decisions d
                             ON d.scope_id = t.scope_id AND d.transaction_id = t.id
                          WHERE t.scope_id = :sid
-                           AND (:rid IS NULL OR t.replay_id = CAST(:rid AS uuid))
+                           {run_filter}
                            AND t.source_order > :after_ord
                          ORDER BY t.source_order ASC
                          LIMIT :lim
                         """
                     ),
-                    {
-                        "sid": str(ctx.scope_id),
-                        "rid": str(run_id) if run_id is not None else None,
-                        "after_ord": after_order,
-                        "lim": limit,
-                    },
+                    params,
                 )
                 .mappings()
                 .all()
