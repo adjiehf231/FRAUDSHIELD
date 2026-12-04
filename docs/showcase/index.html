@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FRAUDSHIELD G0b Static PoC Evidence Showcase (TC-37)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --ok-bg: #064e3b;
+      --ok-text: #a7f3d0;
+      --warn-bg: #78350f;
+      --warn-text: #fde68a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+    }
+    main { max-width: 980px; margin: 0 auto; }
+    .banner {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid #d97706;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 1.75rem; margin: 0 0 8px; }
+    h2 { font-size: 1.2rem; margin: 28px 0 12px; color: var(--accent); }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .card .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pass { background: var(--ok-bg); color: var(--ok-text); }
+    .hold { background: var(--warn-bg); color: var(--warn-text); }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    code { background: var(--surface-alt); padding: 2px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="banner" role="status" data-static-mode="true">
+      STATIC EVIDENCE SNAPSHOT (G0b P6 / TC-37) — NO LIVE API, NO LIVE INFERENCE, ZERO PRIMARY NETWORK DEPENDENCY
+    </div>
+
+    <h1>FRAUDSHIELD v1.0 — Gate G0b Technical Feasibility Evidence</h1>
+    <p class="meta">
+      Run ID: <code>FS-G0B-001</code> &middot;
+      Snapshot UTC: <time datetime="2026-12-04T07:00:00Z">2026-12-04T07:00:00Z</time> &middot;
+      Authoritative Blueprint: <code>R03 SHA-256 1336cc4c19cb</code> &middot;
+      Cost Boundary: <strong>Rp0 (Free Tier Only)</strong>
+    </p>
+
+    <section aria-label="Sanitized Key Metrics" class="grid">
+      <div class="card">
+        <div class="label">Cloud Inference Latency</div>
+        <div class="val">110.58 ms <span style="font-size:0.85rem;font-weight:400">(p50, sin1)</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Golden Vector Parity</div>
+        <div class="val">|&Delta;p| &le; 4.94e-8</div>
+      </div>
+      <div class="card">
+        <div class="label">Vercel Compressed Bundle</div>
+        <div class="val">70.86 MB <span style="font-size:0.85rem;font-weight:400">/ 250 MB</span></div>
+      </div>
+      <div class="card">
+        <div class="label">P3 CVE Audit</div>
+        <div class="val">0 CVEs <span style="font-size:0.85rem;font-weight:400">(26 deps)</span></div>
+      </div>
+    </section>
+
+    <h2>Phase Execution Ledger (Sanitized Actual Results)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Scope &amp; Test Cases</th>
+          <th>Observed Sanitized Result</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>P0</strong></td>
+          <td><code>TC-01</code>, <code>TC-02</code> (<code>E01</code>)</td>
+          <td>Vercel Hobby + Supabase Free (<code>Spend cap enabled</code>) + GitHub Free verified at Rp0; <code>100 GB-Hrs</code> smaller Vercel cap governs.</td>
+          <td><span class="badge pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>P1</strong></td>
+          <td><code>TC-03</code>–<code>TC-07</code> (<code>E02</code>–<code>E04</code>)</td>
+          <td>Local <code>xgboost-cpu==3.2.0</code> two-tree artifact (<code>training_executed=false</code>), <code>V01</code>–<code>V04</code> parity <code>&le; 4.94e-8</code>, <code>T01</code> DST &amp; <code>FSC-03</code> tamper checks passed (<code>26/26</code>).</td>
+          <td><span class="badge pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>P2</strong></td>
+          <td><code>TC-08</code>–<code>TC-28</code> (<code>E05</code>–<code>E07</code>)</td>
+          <td>Local Postgres 16 + PostgREST + FastAPI RLS, <code>20-way</code> race, lease fencing, capacity pause, overrun settlement &amp; <code>40001</code> retry passed (<code>47/47</code>).</td>
+          <td><span class="badge pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>P3</strong></td>
+          <td><code>TC-29</code> (<code>E04</code>, <code>E08</code>)</td>
+          <td>Vercel <code>sin1</code> + Supabase <code>ap-southeast-1</code> (PG <code>17.12</code>, <code>pg8000</code> + <code>NullPool</code>): SSO restricted URL (<code>302</code>), native <code>V01</code>–<code>V04</code> <code>|&Delta;p| &le; 4.94e-8</code>, PostgREST <code>404 PGRST205</code>.</td>
+          <td><span class="badge pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>P4</strong></td>
+          <td><code>TC-30</code> (<code>E05</code>–<code>E07</code>)</td>
+          <td>Bounded cloud security &amp; reliability (<code>6/20</code> HTTP batches, <code>13/100</code> events): IDOR <code>404</code>, 2-way race <code>[200,409]</code>, <code>PAUSED_CAPACITY</code>, PG17 <code>40001</code> retry, <code>0</code> residual rows.</td>
+          <td><span class="badge pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>P5</strong></td>
+          <td><code>TC-31</code>–<code>TC-36</code> (<code>E09</code>–<code>E10</code>)</td>
+          <td><code>TC-32</code> local (<code>0.872ms</code> inf p95) &amp; cloud cold (<code>2525.37ms</code>) + <code>TC-33</code> probes (<code>API-010-5EV</code> <code>1772.62ms</code> p50, <code>0</code> residual rows) &amp; <code>TC-34</code> recorded; <code>TC-35/36</code> deferred; <code>TC-31</code> formal CSV sample pending fresh daily quota.</td>
+          <td><span class="badge hold">PARTIAL / HOLD</span></td>
+        </tr>
+        <tr>
+          <td><strong>P6</strong></td>
+          <td><code>TC-37</code> (<code>E11</code>)</td>
+          <td>Independent static artifact with zero external network calls, zero live endpoints, and sanitized actual evidence only.</td>
+          <td><span class="badge pass">VERIFIED STATIC</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <footer>
+      <p>
+        <strong>Honest Scope Notice:</strong> This static showcase is generated purely from verified Gate <code>G0b</code> feasibility artifacts.
+        It contains no customer data, no model training claim (deferred to <code>G3</code>–<code>G4</code>), and no live telemetry calls.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

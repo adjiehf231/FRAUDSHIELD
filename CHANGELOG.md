@@ -1,10 +1,14 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and remaining cloud phases (`P5`–`P7` / `G10`) remain **pending** (`G0b` overall `HOLD` — `P0`–`P4` PoC slices passed at `Rp0`, `G1` `NOT STARTED`, `G2`–`G10` `PENDING`).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and final `G0b` sign-off (`TC-31` formal CSV, live GitHub Pages toggle, final `P7` resource deletion) remain **pending** (`G0b` overall `HOLD` — `P0`–`P4` `PASS` at `Rp0`, `P5`–`P7` staged).
 
 ---
 
 ## [1.0-spec] — 2026-12-03 / 2026-12-04
+
+### Added (`G0b P5`–`P7` Probes, Meter Reconciliation & Static Showcase — `Run FS-G0B-001`)
+- Executed `TC-32`, `TC-33` (`>= 3x` cloud probes across all enabled ops: `POC-SCORE` `110.58 ms` `p50`, `API-010-5EV` `1772.62 ms` `p50`, `2525.37 ms` cloud cold, `0.872 ms` local inference `p95`, `503 DB_NOT_CONFIGURED` degraded check), `TC-34` envelope reconciliation (`14.77 MB` Supabase DB, `10.15 KB` / `<= 7.74 s` journey), and recorded `TC-35`/`TC-36` (`AC-D1`/`AC-D2`) deferrals in `E09`–`E10`; held `TC-31` `30×5` CSV re-run cleanly at `259 / 300` PLAN daily PoC events.
+- Added zero-API, sanitized static PoC showcase [`docs/showcase/index.html`](docs/showcase/index.html) (`7,930` bytes) and GitHub Pages deployment workflow [`.github/workflows/pages-showcase.yml`](.github/workflows/pages-showcase.yml) (`TC-37` / `E11`), plus pre-teardown `E13` (`0` residual scopes/transactions) and draft `E12` gate summary.
 
 ### Added (`G0b P4` Bounded Cloud Security & Reliability Suite `TC-30` — `Run FS-G0B-001`)
 - Fixed `pg8000` extended-query `SQLSTATE 42P18` error on optional `run_id` filter in [`app.py`](services/api/fraudshield_api/app.py) (`GET /api/v1/transactions`), added filtered + unfiltered regression assertions to [`test_g0b_p3_prep.py`](tests/integration/test_g0b_p3_prep.py), and redeployed preview **`dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno`** (`70.86 MB` `[sin1]`).

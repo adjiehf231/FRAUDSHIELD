@@ -1,8 +1,8 @@
 # Open Questions & Pending Authorizations — FRAUDSHIELD
 
 ## OQ-G0B-001 — Owner Execution Authorization (`P0`–`P7`) & Provider Account Inspection
-- **Status:** Partially Authorized (`P0`–`P4` `PASS` at `Rp0`; `P5`–`P7` Cloud Execution Staged; Overall `G0b` Remains `HOLD`)
-- **Context:** Owner `adjiehf231` authorized `G0b P0`, `P1`, `P2-Dst`, `Opsi A`, `GO P3 Cloud`, and `GO P4 Cloud` (`Rp0`). Completed `P3` (`TC-29`) & `P4` (`TC-30`): bounded `6 / 20` cloud HTTP batches (`13 / 100` offered events) passed across Vercel Hobby (`dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno`, `70.86 MB` `[sin1]`) and Supabase Free (`fkopaemuwihdvkntjfiu`, `ap-southeast-1`), with `0` residual scopes/transactions after FK-safe cleanup. Remaining: owner authorization for `P5` (`TC-31`–`TC-34` latency & meter reconciliation), `P6` (`TC-37` static showcase), and `P7` (`TC-38`–`TC-39` teardown).
+- **Status:** Partially Complete (`P0`–`P4` `PASS`; `P5` `TC-32`/`33`/`34` Verified, `TC-31` Held at `259/300` Daily Events; `P6` Static Artifact Ready; `P7` Held Pending `TC-31` & Pages Toggle)
+- **Context:** On `2026-12-04` UTC (`259 / 300` PLAN daily PoC events used), `TC-32` (`2525.37 ms` cloud cold / `0.872 ms` local inf `p95`), `TC-33` (`>= 3x` probes across all `11` enabled ops, `API-010-5EV` `1772.62 ms` `p50`), `TC-34` (`7.74 s` / `10.15 KB` journey), `TC-35/36` deferrals, and `P6` static showcase ([`docs/showcase/index.html`](../../docs/showcase/index.html)) completed cleanly with `0` residual DB scopes/txs. Remaining before permanent `P7` deletion (`TC-38`/`39`): (1) owner decision to run `TC-31` (`30×5 = 150` CSV sample) either today under `R03 1,000/day` (`409/1,000`, `Rp0`) or after `2026-12-05T00:00Z` (`<= 300/day`); (2) owner enabling GitHub **Settings -> Pages -> Source: GitHub Actions** (`adjiehf231/FRAUDSHIELD`) + push; (3) permanent `P7` deletion of temporary `fraudshield-g0b-p3` & final billing screenshots.
 
 ## OQ-G0B-002 — Free-Tier Python Native Package & Realtime Revocation Feasibility (`D09`, `Q32`, `Q36`)
 - **Status:** Verified in Cloud `P3` & `P4` (`TC-29`/`TC-30 PASS`; In-Process Polling Caveat Documented for Multi-Instance `G2+`)

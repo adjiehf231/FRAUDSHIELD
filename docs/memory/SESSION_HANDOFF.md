@@ -1,5 +1,20 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b P5`–`P7` Benchmark, Static Showcase & Pre-Teardown (`FS-G0B-001`) — 04 December 2026
+- **Tracked Task ID:** `ec2437fa-4753-44c7-88a1-4bdc8c1a97da`
+- **Completed (`Rp0` Free Plan):**
+  - **`P5` (`TC-32`, `TC-33`, `TC-34`, `TC-35/36` Deferrals):**
+    - `TC-32`: Captured natural `> 3h` idle cloud cold `/health` (`2525.37 ms` vs `94.61`–`223.92 ms` warm) + `30`-sample local reference (`0.872 ms` inference `p95`, `25.943 ms` ASGI e2e `p95`, `503 DB_NOT_CONFIGURED` degraded check).
+    - `TC-33`: Logged `68` raw rows in [`runs/FS-G0B-001/E09/raw-performance-resource.csv`](../../runs/FS-G0B-001/E09/raw-performance-resource.csv) (`>= 3x` per enabled op: `POC-SCORE` `110.58 ms` `p50`, `API-010-5EV` `1772.62 ms` `p50`, `API-005` `590.36 ms` `p50`, `401/404/422` denials).
+    - `TC-34` (`E10`) & `TC-35/36`: Reconciled `1.25x` single-journey envelope (`7.74 s` conservative wall / `10.15 KB` egress / `14.77 MB` Supabase DB -> supports `>= 1` journey/day easily under Free caps) and documented `AC-D1`/`AC-D2` deferrals to `G4`/`G5`.
+    - **Honest `TC-31` Gap:** First `30 × 5` run executed `150` events in DB (`259 / 300` PLAN daily PoC cap today) before crashing on post-step `TC-33` denial assertion prior to CSV flush; held rather than exceeding `300/day` silently.
+  - **`P6` (`TC-37` Static Showcase):** Created zero-API [`docs/showcase/index.html`](../../docs/showcase/index.html) (`7,930` bytes, zero `<script>`/`fetch`/`vercel.app`/`supabase.co`) and [`.github/workflows/pages-showcase.yml`](../../.github/workflows/pages-showcase.yml); recorded `E11`.
+  - **`P7` (`TC-38`/`39` Pre-Teardown & Draft `E12`/`E13`):** Scrubbed all operational tables (`remaining_scopes = 0`, `remaining_transactions = 0`); kept `fraudshield-g0b-p3` & `fkopaemuwihdvkntjfiu` intact (SSO-protected, `0` residual rows) ONLY until `TC-31` CSV is captured before permanent deletion.
+- **Next Steps to Close `G0b` (`P7` Final):**
+  1. Authorize `TC-31` (`30×5` CSV capture) either today under `R03 1,000/day` (`409 / 1,000`, `Rp0`) or after `2026-12-05T00:00Z` (`<= 300/day`).
+  2. Push `main` to GitHub and toggle **Settings -> Pages -> Source: GitHub Actions** to verify live `adjiehf231.github.io/FRAUDSHIELD/` under primary outage (`TC-37`).
+  3. Execute final `P7` deletion of `fraudshield-g0b-p3` & `fkopaemuwihdvkntjfiu`, capture final `$0.00` billing dashboards (`E13`), and sign `E12`.
+
 ## `G0b P4` Bounded Cloud Security & Reliability (`TC-30`, `FS-G0B-001`) — 04 December 2026
 - **Tracked Task ID:** `514afb64-0b94-4f26-984e-35f15f35de75`
 - **Completed (`Rp0` Free Plan, `P4 PASS`):**
