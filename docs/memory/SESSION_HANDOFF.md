@@ -1,14 +1,13 @@
 # Session Handoff — FRAUDSHIELD
 
-## `G1` Pre-Selection `S2`/`S3` Prototype Remediation (`DEF-UX-001`..`016`) — 05 December 2026
+## `G1` Pre-Selection Remediation & Live Chrome DevTools Verification (`DEF-UX-001`..`016`, Lighthouse `100/100`) — 05 December 2026
 - **Tracked Task ID:** `27e2998e-e9dd-48d8-9a3e-77f6651774dc`
 - **Completed (`Rp0`):**
-  - Audited all 3 `G1` prototypes (`P-01 Carbon`, `P-02 Porcelain`, `P-03 Atlas`) independently via `ux-engineer` (`8` `S2` + `4` `S3` + `1` `S4` findings). Live `browser` subagent check blocked on missing Chrome `DevToolsActivePort`.
-  - Under owner-approved **Opsi 1**, remediated `DEF-UX-001`–`DEF-UX-012` + round-1 CSS regressions `DEF-UX-014`/`DEF-UX-015` + polish `DEF-UX-016` across all 3 HTML files identically (`diff_lines=[1, 19]`): role-gating + maker-checker + Command Palette filter, inline `role="alert"`/`aria-invalid`/`aria-describedby` errors, mobile drawer DOM/dialog/Tab trap + `.sidebar-head` selector alignment, `>=24×24` desktop & `44px` mobile targets, Atlas short-viewport `.navscroll` scroll + clamped `--flytop`, Porcelain `1440px` main padding + `focusin` dropdown close, `.strategy-split` `<=900px` collapse, Carbon `/overview` `Review desk`, `staleOps` lock, `WIRE` `0`-denom cohort, single `<h1>`/`<main>`, Indonesian translations, and unique table `aria-label`s.
-  - Extended [`scripts/verify/verify-prototypes.js`](../../scripts/verify/verify-prototypes.js) with VM & CSS regression checks and obtained **`ux-engineer` Round-2 confirmation: `0` open `S1`/`S2` static code or CSS defects** (G1 rubric scores remain honestly `TBD` until human evaluation).
-- **Next Steps to Close `G1`:**
-  1. *(Optional)* Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) to run automated `320–1920px` overflow/zoom/`UX-T01`–`UX-T05` checks across the remediated HTML files.
-  2. Review the 3 prototypes in your browser, score `G1_REVIEW_RUBRIC_TEMPLATE.md` (`>= 90/100`), and select the winning concept (`P-01 Carbon`, `P-02 Porcelain`, or `P-03 Atlas`) before `G2`.
+  - Audited all 3 `G1` prototypes (`P-01 Carbon`, `P-02 Porcelain`, `P-03 Atlas`) via `ux-engineer`, remediated `DEF-UX-001`–`DEF-UX-016` (`85d3afd`), and then executed full **live Google Chrome DevTools verification** (`9d0d2b74`).
+  - Live Chrome testing caught & resolved: unnamed mobile Search button `aria-label` regression, Carbon `.modnum` `3.81:1` contrast (fixed to full `--muted` `opacity:1` + `aria-hidden`), `label-content-name-mismatch` on collapsed `.navlink` buttons (fixed via `.sr-only` `.navtext`), and `#case-assignee` preservation on note append.
+  - **Verified Live Results:** All 3 prototypes passed **`UX-T01`–`UX-T05`**, **`0` console errors**, **`DEF-UX-014`/`015` layout checks**, **`1280×580` Atlas sidebar scroll/flyout**, **`768px` `/strategy` 1-col collapse**, mobile drawer Tab trap + `Escape` focus restore, Porcelain dropdown `focusin` auto-close, `EN/ID × Dark/Light`, and **Lighthouse `Accessibility: 100/100` & `Best Practices: 100/100`** (`0` `color-contrast` / `label-content-name-mismatch` / unnamed controls). *Disclosure:* Windows desktop Chrome clamped narrowest width to `~488 CSS px` and widest to `~1674 CSS px`; native `<390px` mobile & NVDA/VoiceOver AT smoke checks were not natively driven.
+- **Next Step to Close `G1`:**
+  1. Conduct owner review of the 3 verified prototypes, score [G1_REVIEW_RUBRIC_TEMPLATE.md](../design/G1_REVIEW_RUBRIC_TEMPLATE.md) (`>= 90/100`), and select the winning concept (`P-01 Carbon`, `P-02 Porcelain`, or `P-03 Atlas`) before `G2`.
 
 ## `G0b` Technical Feasibility Gate Closed — `PASS` at `Rp0` (`FS-G0B-001`) — 04 December 2026
 - **Tracked Task ID:** `8d651179-1809-494e-8e07-b6c6baf26605`

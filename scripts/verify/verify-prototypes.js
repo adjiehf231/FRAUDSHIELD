@@ -114,6 +114,7 @@ function runSmokeVm(script, name, concept) {
 
   // DEF-UX-003, DEF-UX-009, DEF-UX-010 checks
   v.S.page = 'overview'; v.S.navOpen = false; v.render(true);
+  assert(!appNode.innerHTML.includes('aria-label="<span'), `${name}: malformed HTML inside aria-label`);
   assert(appNode.innerHTML.indexOf('<header class="topbar">') < appNode.innerHTML.indexOf('<aside id="mobile-drawer"'), `${name}: DEF-UX-003 topbar must precede sidebar in DOM order`);
   assert(appNode.innerHTML.includes('nav-backdrop'), `${name}: DEF-UX-003 missing mobile nav-backdrop`);
   if (concept === 'carbon') {
@@ -207,6 +208,8 @@ for (const [name, concept] of files) {
   assert(script.includes('#overlay a[href]') && html.includes('stroke-dasharray:5 2'), `${name}: DEF-UX-012 modal link trap or non-color graph cue missing`);
   assert(!html.includes('.sidebar>.brand') && html.includes('class="row between sidebar-head"') && html.includes('body.porcelain .sidebar.mobile-open .sidebar-head{display:flex}'), `${name}: DEF-UX-014 broken .sidebar>.brand selector or missing .sidebar-head rule`);
   assert(!html.includes('body.porcelain .main{grid-column:1;grid-row:3;width:100%;max-width:1440px;margin:0 auto;padding:32px max(22px,calc((100vw - 1440px)/2))'), `${name}: DEF-UX-015 Porcelain .main double-padding regression`);
+  assert(!html.includes('.navlink .modnum{font:9px var(--mono);margin-left:auto;opacity:.7}'), `${name}: modnum 0.7 opacity contrast regression`);
+  assert(script.includes('aria-hidden="true">${p[6]') && script.includes("aria-label=\"${esc(T('Search modules','Cari modul'))}\""), `${name}: mobile search aria-label or modnum aria-hidden missing`);
   runSmokeVm(script, name, concept);
 }
 
