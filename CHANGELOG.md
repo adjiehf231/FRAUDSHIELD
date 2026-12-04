@@ -1,10 +1,14 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. Full frontend showcase (`apps/web/`), model training (`G3`–`G4`), and final `G0b` sign-off (live GitHub Pages push verification, explicit Vercel `fraudshield-g0b-p3` project deletion confirmation, and final `$0.00` billing dashboard check) remain **pending** (`G0b` overall `HOLD` — `P0`–`P5` `PASS` at `Rp0`, `P6` workflow fixed awaiting push, `P7` Supabase deleted).
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. **`G0a` (`R03`)** and **`G0b` (`FS-G0B-001`, `P0`–`P7`, `$0.00`)** are **PASS**; **`G1` (Human UI Prototype Selection)**, full frontend app (`apps/web/`), and model training (`G3`–`G4`) remain **pending**.
 
 ---
 
 ## [1.0-spec] — 2026-12-03 / 2026-12-04
+
+### Closed (`G0b` Gate `PASS` — `P6` Live Pages `TC-37` & `P7` Cloud Teardown `TC-38`/`TC-39` — `Run FS-G0B-001`)
+- Verified live GitHub Pages deployment run `#47292176315` (`success`, commit `12d1e26`): `https://adjiehf231.github.io/FRAUDSHIELD/` returned HTTP `200` (`FORBIDDEN=[]`, zero external calls) while the deleted Vercel preview returned HTTP `404` (`TC-37` / `AC11 PASS`).
+- Verified permanent deletion of both temporary Supabase `fkopaemuwihdvkntjfiu` and Vercel `fraudshield-g0b-p3` via `supabase projects list` and `vercel projects ls`, `0` residual operational rows, and `$0.00` confirmed on both Supabase (`Free Plan`, `Spend cap is enabled`) and Vercel (`TC-38` / `AC01`–`AC12 PASS`, **`G0b PASS`** at `Rp0`; optional `AC-D1`/`AC-D2` deferred to `G4`/`G5`).
 
 ### Added (`G0b P5` `TC-31 PASS`, Pages SHA-256 Fix & Partial `P7` Teardown — `Run FS-G0B-001`)
 - Executed owner-approved **`TC-31` (`30 × 5 = 150` warm batches, `150/150` committed, `0` failed)** on `dpl_5NdATSnmn6W4HuEiTR61Dk8Dyrno` (`sin1`) under `R03` `<= 1,000/day` hard cap (`409/1,000`): `min = 1530.83 ms`, `p50 = 1730.69 ms`, **`p95 = 1895.0 ms <= 2000.0 ms` (`PASS`)**, `max = 1910.46 ms`, saved in `E09/tc31-warm-30x5.csv` & `E09/raw-performance-resource.csv`; post-run DB cleanup confirmed `0` residual scopes/transactions and `AC04 PASS` in `E12`.

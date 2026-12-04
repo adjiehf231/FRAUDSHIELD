@@ -45,7 +45,7 @@ Planning workload range in `R03 §39`: **`406–675` engineering hours** across 
 
 | Milestone | Phases | Exit Gates | Core Deliverables | Current Status |
 |---|---|---|---|---|
-| **Milestone 1: Core Fraud Intelligence** | `0`–`6` | `G0a`, `G0b`, `G1`, `G2`, `G3`, `G4`, `G5`, `G6` | Baseline, `G0b` no-cost PoC, `G1` prototype selection, RBAC & DB foundation (`G2`), dataset admission (`G3`), champion & parity (`G4`), P0 scoring/replay/UI (`G5`), maker-checker alerts/cases/policies/SHAP (`G6`) | `G0a` **PASS**; `G0b` **HOLD**; `G1` **NOT STARTED**; `G2`–`G6` **PENDING** |
+| **Milestone 1: Core Fraud Intelligence** | `0`–`6` | `G0a`, `G0b`, `G1`, `G2`, `G3`, `G4`, `G5`, `G6` | Baseline, `G0b` no-cost PoC, `G1` prototype selection, RBAC & DB foundation (`G2`), dataset admission (`G3`), champion & parity (`G4`), P0 scoring/replay/UI (`G5`), maker-checker alerts/cases/policies/SHAP (`G6`) | `G0a` **PASS**; `G0b` **PASS (`Rp0`)**; `G1` **NOT STARTED**; `G2`–`G6` **PENDING** |
 | **Milestone 2: Expert Financial Risk Operations** | `7`–`8` | `G7`, `G8` | Network graph, advanced analytics, financial simulator, ML lab (`G7`); MLOps registry, local Kafka recovery, activation rollback & observability (`G8`) | **PENDING** |
 | **Milestone 3: Production-Oriented Portfolio Release** | `9`–`10` | `G9`, `G10` | Full `36` QA + `10` subcases, security, responsive/bilingual parity, defect closure (`G9`); public zero-cost inference, independent GitHub Pages static fallback, case study (`G10`) | **PENDING** |
 

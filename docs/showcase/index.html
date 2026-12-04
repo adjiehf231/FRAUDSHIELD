@@ -98,7 +98,7 @@
     <h1>FRAUDSHIELD v1.0 — Gate G0b Technical Feasibility Evidence</h1>
     <p class="meta">
       Run ID: <code>FS-G0B-001</code> &middot;
-      Snapshot UTC: <time datetime="2026-12-04T07:45:00Z">2026-12-04T07:45:00Z</time> &middot;
+      Snapshot UTC: <time datetime="2026-12-04T07:52:00Z">2026-12-04T07:52:00Z</time> &middot;
       Authoritative Blueprint: <code>R03 SHA-256 1336cc4c19cb</code> &middot;
       Cost Boundary: <strong>Rp0 (Free Tier Only)</strong>
     </p>
@@ -172,14 +172,14 @@
         <tr>
           <td><strong>P6</strong></td>
           <td><code>TC-37</code> (<code>E11</code>)</td>
-          <td>Independent static artifact with zero external network calls, zero live endpoints, and sanitized actual evidence only (GitHub Pages SHA-256 workflow fix prepared for push).</td>
-          <td><span class="badge pass">VERIFIED STATIC</span></td>
+          <td>GitHub Actions <code>#47292176315</code> succeeded; live fallback URL returned HTTP <code>200</code> (<code>8,449</code> bytes verified live, zero external calls) while deleted primary returned <code>404</code>.</td>
+          <td><span class="badge pass">PASS</span></td>
         </tr>
         <tr>
           <td><strong>P7</strong></td>
           <td><code>TC-38</code>–<code>TC-39</code> (<code>E12</code>–<code>E13</code>)</td>
-          <td>Supabase PoC DB permanently deleted (<code>0</code> residual rows); temporary Vercel preview deletion awaiting explicit CLI confirmation &amp; final <code>$0.00</code> dashboard check.</td>
-          <td><span class="badge hold">PARTIAL / HOLD</span></td>
+          <td>Supabase &amp; Vercel PoC resources permanently deleted (<code>0</code> residual rows), Supabase &amp; Vercel verified at <code>$0.00</code>, and Gate <code>FS-G0b</code> closed cleanly (<code>AC01</code>–<code>AC12</code>).</td>
+          <td><span class="badge pass">PASS</span></td>
         </tr>
       </tbody>
     </table>

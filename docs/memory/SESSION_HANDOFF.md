@@ -1,5 +1,13 @@
 # Session Handoff — FRAUDSHIELD
 
+## `G0b` Technical Feasibility Gate Closed — `PASS` at `Rp0` (`FS-G0B-001`) — 04 December 2026
+- **Tracked Task ID:** `8d651179-1809-494e-8e07-b6c6baf26605`
+- **Closed (`Rp0` / `$0.00`, `G0b PASS`):**
+  - **`P6` (`TC-37` — `PASS`):** Commit `12d1e26` triggered GitHub Actions run `#47292176315` (`completed / success`). Verified live static fallback `https://adjiehf231.github.io/FRAUDSHIELD/` returning **HTTP `200`** (`FORBIDDEN= []`, zero `<script>`/`fetch`/`vercel.app`/`supabase.co`/`http://`), while the former Vercel preview endpoint returned **HTTP `404`** (true primary outage).
+  - **`P7` (`TC-38`–`TC-39` — `PASS`):** Confirmed permanent deletion of both temporary Supabase `fkopaemuwihdvkntjfiu` (`supabase projects list -o json` clean) and temporary Vercel `fraudshield-g0b-p3` (`vercel projects ls` clean), `0` residual DB rows, and owner-verified **`$0.00`** across Supabase (`Free Plan`, `Spend cap is enabled`, Past Invoices `$0.00 PAID`) & Vercel. Finalized [`runs/FS-G0B-001/E10`–`E13`](../../runs/FS-G0B-001/E12/gate-assessment-draft.md) with **`AC01`–`AC12` `PASS`** (`AC-D1`/`AC-D2` deferred to `G4`/`G5`).
+- **Next Gate (`G1` — Precision Finance Design Selection):**
+  1. Conduct moderated `G1` review across [`docs/design/prototypes/`](../../docs/design/prototypes/) (`P-01 Carbon`, `P-02 Porcelain`, `P-03 Atlas`) using [`docs/design/G1_REVIEW_RUBRIC_TEMPLATE.md`](../design/G1_REVIEW_RUBRIC_TEMPLATE.md) (`>= 90/100`) before `G2` workspace/DB foundation.
+
 ## `G0b P5` (`TC-31` `PASS`), Pages SHA-256 Workflow Fix & Partial `P7` Teardown (`FS-G0B-001`) — 04 December 2026
 - **Tracked Task ID:** `8d651179-1809-494e-8e07-b6c6baf26605`
 - **Completed (`Rp0` Free Plan, `Opsi A`):**
