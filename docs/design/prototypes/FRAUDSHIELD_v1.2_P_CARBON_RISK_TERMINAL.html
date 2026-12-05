@@ -255,7 +255,7 @@ button:hover:not(:disabled):not(.is-loading),
 }
 button:active:not(:disabled),
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 button:disabled, .btn:disabled,
 button.is-disabled, .btn.is-disabled {
@@ -614,8 +614,12 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
   50% { opacity: 0.88; }
 }
 @keyframes pageEnter {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cardEnter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes chartDraw {
   from { stroke-dashoffset: 100; }
@@ -916,13 +920,66 @@ main:focus { outline: none; }
 .toolbar select { width: auto; max-width: 100%; }
 
 /* Data visualizations, KV, Lists, Queues, Graph */
+.chart-wrap { position: relative; min-width: 0; }
 .chart { width: 100%; display: block; min-width: 0; height: auto; overflow: visible; }
 .chart text { font: 10px var(--sans); fill: var(--muted); }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .axis { stroke: var(--muted); stroke-width: 0.7; }
 .chart .series { fill: none; stroke: var(--link); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .chart .area { fill: var(--accent); opacity: 0.10; }
-.chart .point { fill: var(--link); stroke: var(--surface); stroke-width: 1.7; }
+.chart .point {
+  fill: var(--link);
+  stroke: var(--surface);
+  stroke-width: 1.7;
+  transition: r var(--dur-fast) var(--ease-enter), fill var(--dur-fast) var(--ease-enter);
+}
+.chart .point.is-hot { r: 5.5; fill: var(--accent); }
+.chart .chart-crosshair {
+  stroke: var(--link);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-enter);
+}
+.chart .chart-crosshair.is-visible { opacity: 0.85; }
+.chart .chart-hit { fill: transparent; cursor: crosshair; outline: none; }
+.chart .chart-hit:focus-visible { stroke: var(--link); stroke-width: 1; stroke-dasharray: 2 2; }
+.chart-tip {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--sunken);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  padding: 5px 9px;
+  font-size: var(--fs-xs);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  z-index: 4;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip[hidden] { display: none; }
+.dist-btn {
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  min-height: 0;
+  transition: background-color var(--dur-fast) var(--ease-enter), border-color var(--dur-fast) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+}
+.dist-btn:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--line);
+}
+.dist-btn.is-active {
+  background: var(--selected);
+  border-color: var(--link);
+}
 .legend { display: flex; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); margin-top: 8px; }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .legend .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; flex: none; }
@@ -938,6 +995,14 @@ main:focus { outline: none; }
   stroke-dasharray: 100;
   stroke-dashoffset: 0;
   animation: chartDraw var(--dur-slow) var(--ease-enter) both;
+}
+[data-anim-route="1"] .metricstrip .metric { animation: cardEnter 160ms var(--ease-enter) both; }
+[data-anim-route="1"] .metricstrip .metric:nth-child(2) { animation-delay: 28ms; }
+[data-anim-route="1"] .metricstrip .metric:nth-child(3) { animation-delay: 56ms; }
+[data-anim-route="1"] .metricstrip .metric:nth-child(4) { animation-delay: 84ms; }
+[data-anim-route="1"] .bento > *,
+[data-anim-route="1"] .master-detail > * {
+  animation: cardEnter 180ms var(--ease-enter) 45ms both;
 }
 #workspace-slot.anim-route { animation: pageEnter var(--dur-fast) var(--ease-enter); }
 tr[data-entered="1"] { animation: rowSlideEnter var(--dur-med) var(--ease-enter); }
@@ -1033,8 +1098,23 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
 }
 .graphbox svg { width: 100%; min-height: 280px; display: block; }
 .graphbox svg text { fill: var(--text); font: 11px var(--mono); pointer-events: none; }
-.graphbox svg .edge { stroke: var(--muted); stroke-width: 1.5; opacity: 0.65; }
-.graphbox svg .nodec { fill: var(--surface); stroke: var(--link); stroke-width: 2; }
+.graphbox svg .edge {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease-enter), stroke var(--dur-fast) var(--ease-enter), stroke-width var(--dur-fast) var(--ease-enter);
+}
+.graphbox svg .edge.edge-hot { stroke: var(--link); stroke-width: 2.2; opacity: 0.96; }
+.graphbox svg .edge.edge-dim { opacity: 0.18; }
+.graphbox svg .nodec {
+  fill: var(--surface);
+  stroke: var(--link);
+  stroke-width: 2;
+  transition: transform var(--dur-fast) var(--ease-enter), stroke-width var(--dur-fast) var(--ease-enter), fill var(--dur-fast) var(--ease-enter);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.graphbox svg g[tabindex]:hover .nodec { transform: scale(1.06); }
 .graphbox svg .nodec.chosen { fill: var(--selected); stroke: var(--red); stroke-width: 3; stroke-dasharray: 5 2; }
 .graphbox svg g[tabindex] { cursor: pointer; }
 .graphbox svg g[tabindex]:focus-visible { outline: 2px solid var(--link); }
@@ -1088,7 +1168,8 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
 }
 
 /* Overlays, Drawers, Toasts, Login */
-@keyframes slideIn { from { transform: translateX(18px); opacity: 0.7; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideIn { from { transform: translate3d(18px, 0, 0); opacity: 0.75; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+@keyframes dialogPopIn { from { transform: scale(0.985) translate3d(0, 8px, 0); opacity: 0; } to { transform: scale(1) translate3d(0, 0, 0); opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .overlay {
@@ -1118,7 +1199,7 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
   max-height: 90dvh;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  animation: fadeIn var(--dur-fast) var(--ease-enter);
+  animation: dialogPopIn var(--dur-med) var(--ease-enter);
 }
 .dialoghead {
   padding: 14px 18px;
@@ -2342,14 +2423,19 @@ function trend(arr) {
   const y = v => 180 - v / max * 140;
   const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const hp = hrs.map((v, i) => `${x(i)},${y(v)}`).join(' ');
-  return `<svg class="chart" viewBox="0 0 530 215" role="img" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
+  return `<div class="chart-wrap">`
+    + `<svg class="chart" viewBox="0 0 530 215" role="img" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
     + [0, 1, 2, 3].map(i => `<line class="grid" x1="42" y1="${y(max * i / 3)}" x2="510" y2="${y(max * i / 3)}"/><text x="28" y="${y(max * i / 3) + 4}" text-anchor="end">${num(max * i / 3, 0)}</text>`).join('')
     + `<path class="area" d="M${x(0)} 180 L${pts.replaceAll(' ', ' L')} L${x(5)} 180 Z"/>`
     + `<polyline class="series" pathLength="100" points="${pts}"/>`
     + `<polyline points="${hp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/>`
-    + vals.map((v, i) => `<circle class="point" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
+    + `<line class="chart-crosshair" x1="62" y1="24" x2="62" y2="180" aria-hidden="true"/>`
+    + vals.map((v, i) => `<circle class="point" data-point-idx="${i}" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
+    + vals.map((v, i) => `<rect class="chart-hit" x="${x(i) - 42}" y="20" width="84" height="168" tabindex="0" role="group" aria-label="${esc(T('Orders', 'Order') + ` ${i * 3 + 1}–${i * 3 + 3}: ${v} ` + T('events', 'event') + `, ${hrs[i]} ` + T('high risk', 'risiko tinggi'))}" data-bucket="${i}" data-bx="${x(i)}" data-range="${i * 3 + 1}–${i * 3 + 3}" data-vals="${v}" data-hrs="${hrs[i]}"/>`).join('')
     + `</svg>`
-    + `<div class="legend"><span><i class="dot" style="color:var(--link)"></i>${T('Events', 'Event')}</span><span><i class="dot" style="color:var(--red)"></i>${T('High / critical', 'Tinggi / kritis')}</span><span>${T('Source order buckets', 'Rentang urutan sumber')}</span></div>`
+    + `<div class="chart-tip" hidden></div>`
+    + `</div>`
+    + `<div class="legend"><span><i class="dot" style="color:var(--link)"></i>${T('Events', 'Event')}</span><span><i class="dot" style="color:var(--red)"></i>${T('High / critical', 'Tinggi / kritis')}</span><span>${T('Hover or Tab points to inspect window · Source order buckets', 'Arahkan kursor atau Tab titik untuk rincian')}</span></div>`
     + `<details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body">${table([T('Orders', 'Order'), T('Events', 'Event'), T('High', 'Tinggi')], vals.map((v, i) => [`${i * 3 + 1}–${i * 3 + 3}`, v, hrs[i]]), '', T('Order bucket chart data table', 'Tabel data grafik urutan order'))}</div></details>`;
 }
 
@@ -2357,7 +2443,8 @@ function distribution(arr) {
   const colors = ['var(--green)', 'var(--amber)', 'var(--red)', 'var(--red)', 'var(--muted)'];
   return `<div class="stack">` + bandEn.map((b, i) => {
     const n = arr.filter(x => x.band === b).length;
-    return `<div><div class="row between">${riskTag(b)}<strong>${n} <small>· ${pct(n, arr.length)}</small></strong></div><div class="barline" style="margin-top:6px"><i style="background:${colors[i]};width:${arr.length ? n / arr.length * 100 : 0}%"></i></div></div>`;
+    const isAct = S.filter === b;
+    return `<button type="button" class="dist-btn ${isAct ? 'is-active' : ''}" data-act="quickfilter" data-arg="${isAct ? 'all' : b}" aria-pressed="${isAct ? 'true' : 'false'}"><div class="row between">${riskTag(b)}<strong>${num(n)} <small>· ${pct(n, arr.length)}</small></strong></div><div class="barline" style="margin-top:6px"><i style="background:${colors[i]};width:${arr.length ? n / arr.length * 100 : 0}%"></i></div></button>`;
   }).join('') + `</div>`;
 }
 
@@ -2536,7 +2623,7 @@ function network() {
   const edges = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 4], [0, 4], [3, 5], [4, 5]];
   const nn = d.graphExpand ? 6 : 5;
   const graph = `<div class="graphbox"><svg viewBox="0 0 510 330" role="group" aria-label="${T('Synthetic relationship network', 'Jaringan relasi sintetis')}" style="width:${d.zoom * 100}%">`
-    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge" pathLength="100" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
+    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge ${a === d.selectedEntity || b === d.selectedEntity ? 'edge-hot' : 'edge-dim'}" data-a="${a}" data-b="${b}" pathLength="100" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
     + names.slice(0, nn).map((n, i) => `<g tabindex="${d.selectedEntity === i ? '0' : '-1'}" role="button" aria-label="${esc(n)}${d.selectedEntity === i ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}"><circle class="nodec ${d.selectedEntity === i ? 'chosen' : ''}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i === 0 ? 30 : 21}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle">${i === 0 ? 'C' : (i === 1 || i === 4) ? 'M' : 'E'}</text><text x="${pos[i][0]}" y="${pos[i][1] + 43}" text-anchor="middle">${d.selectedEntity === i ? '* ' : ''}${n}</text></g>`).join('')
     + `</svg></div>`;
   const name = names[d.selectedEntity] || names[0];
@@ -4105,6 +4192,63 @@ if (toastEl && typeof toastEl.addEventListener === 'function') {
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => {
     document.body?.classList?.toggle('tab-hidden', !!document.hidden);
+  });
+
+  const showChartTip = hit => {
+    const wrap = hit?.closest?.('.chart-wrap');
+    if (!wrap) return;
+    const svg = wrap.querySelector('svg.chart');
+    const tip = wrap.querySelector('.chart-tip');
+    const cross = svg?.querySelector('.chart-crosshair');
+    if (!svg || !tip || !cross) return;
+    const bx = Number(hit.dataset.bx || 62);
+    const idx = hit.dataset.bucket;
+    cross.setAttribute('x1', bx);
+    cross.setAttribute('x2', bx);
+    cross.classList.add('is-visible');
+    svg.querySelectorAll('.point').forEach(pt => pt.classList.toggle('is-hot', pt.dataset.pointIdx === idx));
+    tip.innerHTML = `<strong>${esc(T('Order', 'Order'))} ${esc(hit.dataset.range || '')}</strong> · ${esc(hit.dataset.vals || '0')} ${esc(T('events', 'event'))} · <span class="bad">${esc(hit.dataset.hrs || '0')} ${esc(T('high', 'tinggi'))}</span>`;
+    tip.style.left = `${Math.min(78, Math.max(22, (bx / 530) * 100)).toFixed(1)}%`;
+    tip.hidden = false;
+  };
+  const hideChartTip = wrap => {
+    if (!wrap) return;
+    wrap.querySelector('.chart-crosshair')?.classList.remove('is-visible');
+    wrap.querySelectorAll('.point.is-hot').forEach(pt => pt.classList.remove('is-hot'));
+    const tip = wrap.querySelector('.chart-tip');
+    if (tip) tip.hidden = true;
+  };
+  const setGraphFocus = (svg, idxStr) => {
+    if (!svg) return;
+    svg.querySelectorAll('.edge').forEach(ed => {
+      const hot = ed.dataset.a === idxStr || ed.dataset.b === idxStr;
+      ed.classList.toggle('edge-hot', hot);
+      ed.classList.toggle('edge-dim', !hot);
+    });
+  };
+  document.addEventListener('mouseover', e => {
+    const hit = e.target.closest?.('.chart-hit');
+    if (hit) { showChartTip(hit); return; }
+    const gNode = e.target.closest?.('.graphbox svg g[data-act="node"]');
+    if (gNode) setGraphFocus(gNode.closest('svg'), gNode.dataset.arg);
+  });
+  document.addEventListener('mouseout', e => {
+    const hit = e.target.closest?.('.chart-hit');
+    if (hit && !e.relatedTarget?.closest?.('.chart-hit')) hideChartTip(hit.closest('.chart-wrap'));
+    const gNode = e.target.closest?.('.graphbox svg g[data-act="node"]');
+    if (gNode && !e.relatedTarget?.closest?.('g[data-act="node"]')) {
+      setGraphFocus(gNode.closest('svg'), String(D().selectedEntity));
+    }
+  });
+  document.addEventListener('focusin', e => {
+    const hit = e.target.closest?.('.chart-hit');
+    if (hit) showChartTip(hit);
+    const gNode = e.target.closest?.('.graphbox svg g[data-act="node"]');
+    if (gNode) setGraphFocus(gNode.closest('svg'), gNode.dataset.arg);
+  });
+  document.addEventListener('focusout', e => {
+    const hit = e.target.closest?.('.chart-hit');
+    if (hit && !e.relatedTarget?.closest?.('.chart-hit')) hideChartTip(hit.closest('.chart-wrap'));
   });
 }
 
