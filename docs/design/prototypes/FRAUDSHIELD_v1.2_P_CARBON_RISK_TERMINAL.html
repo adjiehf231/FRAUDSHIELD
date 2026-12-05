@@ -552,8 +552,11 @@ td {
 }
 td:first-child, th:first-child { padding-left: var(--pad); }
 td:last-child, th:last-child { padding-right: var(--pad); }
+tr td { transition: background-color var(--dur-micro) var(--ease-enter); }
 tr:hover td { background: var(--raised); }
+tr[data-row-key]:hover td:first-child { box-shadow: inset 3px 0 0 var(--line-strong); }
 tr.active td { background: var(--selected); }
+tr[data-row-key].active td:first-child { box-shadow: inset 3px 0 0 var(--link); }
 td .tag { white-space: nowrap; }
 td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
 .tablefoot {
@@ -1169,6 +1172,7 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
 
 /* Overlays, Drawers, Toasts, Login */
 @keyframes slideIn { from { transform: translate3d(18px, 0, 0); opacity: 0.75; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
+@keyframes slideSheetUp { from { transform: translate3d(0, 24px, 0); opacity: 0.75; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
 @keyframes dialogPopIn { from { transform: scale(0.985) translate3d(0, 8px, 0); opacity: 0; } to { transform: scale(1) translate3d(0, 0, 0); opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -1475,10 +1479,21 @@ tr[data-row-key] { cursor: pointer; }
   .formgrid { grid-template-columns: minmax(0, 1fr); }
   .formgrid .wide { grid-column: auto; }
   .toolbar input { width: 100%; }
+  .toolbar .chipbar { width: 100%; }
+  .toolbar .chipbar .chip { flex: 1 1 auto; justify-content: center; }
   .toolbar .spacer { display: none; }
   .toolbar button, .toolbar select { flex: 1; }
   .panelhead, .panelbody { padding: 12px; }
   .panelbody.flush { padding: 0; }
+  .overlay:not(.center) { align-items: flex-end; }
+  .overlay:not(.center) .dialog {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 12px 12px 0 0;
+    max-height: 88dvh;
+    animation: slideSheetUp var(--dur-med) var(--ease-enter);
+  }
   .dialog { width: 100%; }
   .overlay.center { padding: 8px; }
   .login { display: flex; flex-direction: column; }

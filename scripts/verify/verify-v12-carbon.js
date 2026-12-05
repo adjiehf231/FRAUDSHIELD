@@ -452,9 +452,39 @@ const matrixCount = vm.runInContext(`
     parseHash();
     if (S.filter !== 'all' || S.query !== '') throw new Error('parseHash leaked prior filters on plain #overview');
 
+    // 5. FASE B & C v1.2 checks: default live inspector, toggleinspector, selecttx, Bento overview, interactive charts/network
+    S = defaults(); render(false);
+    if (!S.inspectorOpen) throw new Error('Expected inspectorOpen to default true in v1.2');
+    go('transactions');
+    const txHtml = document.getElementById('workspace-slot').innerHTML;
+    if (!txHtml.includes('inspector-pane') || !txHtml.includes('has-inspector')) throw new Error('Expected Live Side Inspector open on Transactions');
+    action('selecttx', 'TX-A-0101');
+    if (S.selected !== 'TX-A-0101') throw new Error('selecttx failed to update selected transaction');
+    action('toggleinspector', '');
+    if (S.inspectorOpen) throw new Error('toggleinspector failed to collapse inspector');
+    go('alerts');
+    action('toggleinspector', '');
+    const alHtml = document.getElementById('workspace-slot').innerHTML;
+    if (!alHtml.includes('inspector-pane')) throw new Error('Expected Alert Inspector pane when reopened on Alerts');
+    go('overview');
+    const ovHtml = document.getElementById('workspace-slot').innerHTML;
+    if (!ovHtml.includes('bento') || !ovHtml.includes('chart-hit') || !ovHtml.includes('dist-btn') || !ovHtml.includes('metric-bar')) {
+      throw new Error('Missing v1.2 Overview Bento / Interactive Chart / KPI micro-bar elements');
+    }
+    go('network');
+    const netHtml = document.getElementById('workspace-slot').innerHTML;
+    if (!netHtml.includes('edge-hot') || !netHtml.includes('network-view-panel')) {
+      throw new Error('Missing v1.2 Network edge highlight or tabpanel wiring');
+    }
+
     return count;
   })()
 `, b11.ctx);
+
+assert(htmlV11.includes('slideSheetUp'), 'Missing native mobile bottom sheet transition');
+assert(htmlV11.includes('aria-controls="'), 'Missing aria-controls wiring on UI.Tabs');
+assert(htmlV11.includes("removeAttribute('aria-activedescendant')"), 'Missing S4 empty command-query aria-activedescendant cleanup');
+assert(htmlV11.includes('chart-crosshair'), 'Missing interactive chart crosshair SVG element');
 
 assert(htmlV11.includes('data-rows="keyed"'), 'Missing keyed tbody support');
 assert(htmlV11.includes('data-metric-val='), 'Missing metric delta attribute');
