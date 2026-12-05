@@ -1,0 +1,479 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const V10_PATH = path.join(ROOT, 'docs/design/prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html');
+const V11_PATH = path.join(ROOT, 'docs/design/prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html');
+
+const htmlV10 = fs.readFileSync(V10_PATH, 'utf8');
+const htmlV11 = fs.readFileSync(V11_PATH, 'utf8');
+
+function extractScript(html) {
+  const m = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert(m, 'Missing <script> block');
+  return m[1];
+}
+
+function makeFakeDom() {
+  const listeners = {};
+  const els = new Map();
+
+  function parseHtmlInto(parent, htmlStr) {
+    // Lightweight recursive HTML-to-FakeNode parser supporting text & attributes for VM morphing verification
+    parent._childNodes = [];
+    const tokens = String(htmlStr).match(/<[^>]+>|[^<]+/g) || [];
+    const stack = [parent];
+    const voids = new Set(['INPUT', 'HR', 'BR', 'META', 'LINK', 'PATH', 'LINE', 'CIRCLE', 'POLYGON', 'RECT']);
+    for (const tok of tokens) {
+      const top = stack[stack.length - 1];
+      if (!tok.startsWith('<')) {
+        top._childNodes.push({ nodeType: 3, nodeValue: tok, replaceWith(n) { const i = top._childNodes.indexOf(this); if (i >= 0) top._childNodes[i] = n; }, cloneNode() { return { ...this }; }, remove() { const i = top._childNodes.indexOf(this); if (i >= 0) top._childNodes.splice(i, 1); } });
+        continue;
+      }
+      if (tok.startsWith('</')) {
+        if (stack.length > 1) stack.pop();
+        continue;
+      }
+      const m = tok.match(/^<([a-zA-Z0-9-]+)([\s\S]*?)(\/?)>$/);
+      if (!m) continue;
+      const tag = m[1];
+      const attrStr = m[2] || '';
+      const selfClose = !!m[3] || voids.has(tag.toUpperCase());
+      const node = mkEl('', tag);
+      const attrRe = /([a-zA-Z0-9:-]+)(?:="([^"]*)")?/g;
+      let am;
+      while ((am = attrRe.exec(attrStr))) {
+        const k = am[1], v = am[2] ?? '';
+        node.setAttribute(k, v);
+        if (k === 'id' && v) els.set(v, node);
+      }
+      node._parent = top;
+      top._childNodes.push(node);
+      if (!selfClose) stack.push(node);
+    }
+  }
+
+  function walk(node, pred, out = []) {
+    for (const c of node._childNodes || []) {
+      if (c.nodeType === 1) {
+        if (pred(c)) out.push(c);
+        walk(c, pred, out);
+      }
+    }
+    return out;
+  }
+
+  function matchSimple(node, sel) {
+    return sel.split(',').some(part => {
+      const s = part.trim();
+      if (s === '.tablewrap' || s === '.graphbox' || s === '.navscroll' || s === '.metric') {
+        return node.classList.contains(s.slice(1));
+      }
+      if (s === '.metric[data-delta]') return node.classList.contains('metric') && node.hasAttribute('data-delta');
+      if (s === 'strong') return node.tagName === 'STRONG';
+      return false;
+    });
+  }
+
+  function mkEl(id = '', tag = 'div') {
+    let _innerHTML = '';
+    let _textContent = '';
+    const attrs = new Map();
+    const el = {
+      id,
+      nodeType: 1,
+      tagName: tag.toUpperCase(),
+      className: '',
+      hidden: false,
+      disabled: false,
+      inert: false,
+      checked: false,
+      type: '',
+      value: '',
+      _parent: null,
+      _childNodes: [],
+      dataset: new Proxy({}, {
+        get(_, prop) { const k = 'data-' + String(prop).replace(/[A-Z]/g, c => '-' + c.toLowerCase()); return attrs.get(k); },
+        set(_, prop, val) { const k = 'data-' + String(prop).replace(/[A-Z]/g, c => '-' + c.toLowerCase()); el.setAttribute(k, val); return true; }
+      }),
+      style: { setProperty() {}, removeProperty() {} },
+      classList: {
+        add(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.add(x)); el.className = [...s].join(' '); attrs.set('class', el.className); },
+        remove(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.delete(x)); el.className = [...s].join(' '); attrs.set('class', el.className); },
+        toggle(c, f) { const has = el.className.split(/\s+/).includes(c); const on = f === undefined ? !has : !!f; if (on) el.classList.add(c); else el.classList.remove(c); return on; },
+        contains(c) { return el.className.split(/\s+/).includes(c); }
+      },
+      get attributes() { return [...attrs.entries()].map(([name, value]) => ({ name, value })); },
+      hasAttribute(k) { return attrs.has(k); },
+      setAttribute(k, v) {
+        attrs.set(k, String(v));
+        if (k === 'class') el.className = String(v);
+        if (k === 'id') { el.id = String(v); els.set(el.id, el); }
+        if (k === 'value') el.value = String(v);
+        if (k === 'type') el.type = String(v);
+        if (k === 'disabled') el.disabled = true;
+        if (k === 'checked') el.checked = true;
+      },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) {
+        attrs.delete(k);
+        if (k === 'disabled') el.disabled = false;
+        if (k === 'checked') el.checked = false;
+      },
+      closest() { return null; },
+      matches() { return false; },
+      querySelector(sel) { return walk(el, n => matchSimple(n, sel))[0] || null; },
+      querySelectorAll(sel) { return walk(el, n => matchSimple(n, sel)); },
+      focus() {},
+      select() {},
+      click() {},
+      append() {},
+      appendChild(child) { child._parent = el; el._childNodes.push(child); return child; },
+      replaceChildren(...nodes) { el._childNodes = []; nodes.forEach(n => el.appendChild(n)); },
+      replaceWith(nextNode) {
+        if (!el._parent) return;
+        const i = el._parent._childNodes.indexOf(el);
+        if (i >= 0) { nextNode._parent = el._parent; el._parent._childNodes[i] = nextNode; }
+      },
+      remove() {
+        if (!el._parent) return;
+        const i = el._parent._childNodes.indexOf(el);
+        if (i >= 0) el._parent._childNodes.splice(i, 1);
+      },
+      cloneNode(deep = false) {
+        const copy = mkEl('', el.tagName);
+        for (const a of el.attributes) copy.setAttribute(a.name, a.value);
+        if (deep) copy._childNodes = el._childNodes.map(c => { const cc = c.cloneNode(true); cc._parent = copy; return cc; });
+        return copy;
+      },
+      addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+      getBoundingClientRect() { return { top: 100, left: 0, width: 200, height: 40 }; },
+      get childNodes() { return el._childNodes; },
+      get children() { return el._childNodes.filter(c => c.nodeType === 1); },
+      get innerHTML() {
+        if (el._childNodes.length) {
+          return el._childNodes.map(c => c.nodeType === 3 ? c.nodeValue : `<${c.tagName.toLowerCase()}${c.attributes.map(a => ` ${a.name}="${a.value}"`).join('')}>${c.innerHTML}</${c.tagName.toLowerCase()}>`).join('');
+        }
+        return _innerHTML;
+      },
+      set innerHTML(v) {
+        _innerHTML = String(v);
+        parseHtmlInto(el, _innerHTML);
+        const tc = walk(el, n => n.tagName === 'STRONG' || n.nodeType === 1);
+        void tc;
+      },
+      get outerHTML() { return `<${el.tagName.toLowerCase()}${el.attributes.map(a => ` ${a.name}="${a.value}"`).join('')}>${el.innerHTML}</${el.tagName.toLowerCase()}>`; },
+      get textContent() {
+        if (el._childNodes.length) return el._childNodes.map(c => c.nodeType === 3 ? c.nodeValue : c.textContent).join('');
+        return _textContent;
+      },
+      set textContent(v) { _textContent = String(v); el._childNodes = [{ nodeType: 3, nodeValue: _textContent }]; },
+      get isConnected() { return true; },
+      contains() { return true; },
+      scrollTop: 0,
+      scrollLeft: 0
+    };
+    if (el.tagName === 'TEMPLATE') {
+      Object.defineProperty(el, 'content', { get() { return { get childNodes() { return el._childNodes; } }; } });
+    }
+    if (id) els.set(id, el);
+    return el;
+  }
+
+  const app = mkEl('app', 'div');
+  const overlay = mkEl('overlay', 'div');
+  const ctxMenu = mkEl('ctx-menu', 'div');
+  const toast = mkEl('toast', 'div');
+  const replayLive = mkEl('replay-live', 'div');
+  const main = mkEl('main', 'main');
+
+  let rafClock = 0;
+  let rafId = 0;
+  const doc = {
+    documentElement: { lang: 'en', dataset: {}, style: {} },
+    body: { className: 'carbon', style: {}, append() {}, classList: { toggle() {} } },
+    title: '',
+    activeElement: null,
+    hidden: false,
+    getElementById(id) { return els.get(id) || null; },
+    querySelector(sel) {
+      if (sel === '#main') return els.get('main') || null;
+      return null;
+    },
+    querySelectorAll() { return []; },
+    createElement(tag) { return mkEl('', tag); },
+    addEventListener(type, fn) { (listeners[type] ||= []).push(fn); }
+  };
+
+  const sandbox = {
+    document: doc,
+    window: {
+      isSecureContext: false,
+      innerHeight: 900,
+      innerWidth: 1440,
+      scrollY: 0,
+      scrollTo() {},
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      location: { hash: '' }
+    },
+    CSS: { escape: s => String(s).replace(/[^\w-]/g, '\\$&') },
+    Intl,
+    URLSearchParams,
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame: fn => { rafClock += 120; rafId++; if (rafClock <= 1000) fn(rafClock); return rafId; },
+    cancelAnimationFrame() {},
+    console
+  };
+  sandbox.window.document = doc;
+  sandbox.globalThis = sandbox;
+  return { sandbox, doc, app, overlay, toast, ctxMenu, replayLive, els };
+}
+
+function boot(html) {
+  const { sandbox, doc, app, overlay, toast, els } = makeFakeDom();
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(extractScript(html), ctx, { timeout: 5000 });
+  return { ctx, doc, app, overlay, toast, els };
+}
+
+// 1. Static checks
+assert(!/https?:\/\//i.test(htmlV11), 'v1.1 must be strictly offline with zero http(s) URLs');
+assert(!/<link[^>]+rel=["']stylesheet["']/i.test(htmlV11), 'v1.1 must not load external stylesheets');
+assert(!/<script[^>]+src=/i.test(htmlV11), 'v1.1 must not load external scripts');
+assert(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(htmlV11.replace(/[\u2190-\u21FF\u2260-\u22FF]/g, '')),
+  'v1.1 must not contain decorative emoji');
+
+// 2. Contrast check on dark & light CSS tokens
+function parseVars(cssBlock) {
+  const vars = {};
+  const re = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi;
+  let m;
+  while ((m = re.exec(cssBlock))) vars[m[1]] = m[2].trim();
+  return vars;
+}
+function lum(hex) {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const [r, g, b] = full.match(/../g).map(x => {
+    const v = parseInt(x, 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function cr(a, b) {
+  const l1 = lum(a), l2 = lum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+const rootCss = htmlV11.match(/:root\s*\{([\s\S]*?)\}/)?.[1] || '';
+const lightCss = htmlV11.match(/\[data-theme="light"\]\s*\{([\s\S]*?)\}/)?.[1] || '';
+const darkV = parseVars(rootCss);
+const lightV = parseVars(lightCss);
+for (const [name, vars] of [['dark', darkV], ['light', lightV]]) {
+  assert(cr(vars['--text'], vars['--bg']) >= 4.5, `${name} text/bg contrast < 4.5`);
+  assert(cr(vars['--muted'], vars['--surface']) >= 4.5, `${name} muted/surface contrast < 4.5`);
+  assert(cr(vars['--muted'], vars['--raised']) >= 4.5, `${name} muted/raised contrast < 4.5`);
+  assert(cr(vars['--green'], vars['--greenbg']) >= 4.5, `${name} green/greenbg contrast < 4.5`);
+  assert(cr(vars['--amber'], vars['--amberbg']) >= 4.5, `${name} amber/amberbg contrast < 4.5`);
+  assert(cr(vars['--red'], vars['--redbg']) >= 4.5, `${name} red/redbg contrast < 4.5`);
+  assert(cr(vars['--line-strong'], vars['--surface']) >= 3.0, `${name} line-strong/surface UI contrast < 3.0`);
+}
+
+// 3. Boot both v1.0 & v1.1 and compare immutable fixtures & csvCell/esc
+const b10 = boot(htmlV10);
+const b11 = boot(htmlV11);
+const fix10 = JSON.stringify(vm.runInContext('FIX', b10.ctx));
+const fix11 = JSON.stringify(vm.runInContext('FIX', b11.ctx));
+assert.equal(fix11, fix10, 'FIX dataset in v1.1 must stay identical to v1.0 baseline');
+
+assert.equal(vm.runInContext("csvCell('=cmd()')", b11.ctx), '"\'=cmd()"');
+assert.equal(vm.runInContext("esc('<script>alert(1)</script>')", b11.ctx), '&lt;script&gt;alert(1)&lt;/script&gt;');
+
+// 4. Unified UI component checks
+const uiCheck = vm.runInContext(`
+  ({
+    hasAll: ['Button','IconButton','DisabledAction','Tag','Band','Panel','Metric','Field','Select','Tabs','Table','EmptyState','Skeleton','Dialog','Toast'].every(k => k in UI),
+    bandSvg: ['LOW','MEDIUM','HIGH','CRITICAL','UNSCORED'].every(b => UI.Band(b).includes('<svg class="band-glyph"')),
+    emptyHtml: UI.EmptyState({ title: 'T', desc: 'D' }).includes('empty-state'),
+    skelHtml: UI.Skeleton({ kind: 'metrics' }).includes('aria-busy="true"')
+  })
+`, b11.ctx);
+assert(uiCheck.hasAll, 'UI component API missing required primitives');
+assert(uiCheck.bandSvg, 'UI.Band must include non-color SVG glyphs for every band');
+assert(uiCheck.emptyHtml, 'UI.EmptyState missing class');
+assert(uiCheck.skelHtml, 'UI.Skeleton missing aria-busy');
+
+// 5. Matrix test: 18 screens x 6 roles x 4 states x 2 languages
+const matrixCount = vm.runInContext(`
+  (() => {
+    let count = 0;
+    const allPages = pages.map(p => p[0]);
+    const roles = ['D','F','R','E','A','V'];
+    const states = ['normal','loading','error','stale'];
+    const langs = ['en','id'];
+    for (const lang of langs) {
+      for (const role of roles) {
+        for (const viewState of states) {
+          for (const page of allPages) {
+            S.lang = lang;
+            S.role = role;
+            S.viewState = viewState;
+            S.page = page;
+            S.auth = page !== 'login';
+            render(false);
+            const target = page === 'login' ? document.getElementById('app') : (document.getElementById('workspace-slot') || document.getElementById('app'));
+            const html = target.innerHTML;
+            if (!html || html.length < 100) throw new Error('Empty render for ' + [lang, role, viewState, page].join('/'));
+            if (/\\bNaN\\b/.test(html)) throw new Error('NaN leaked in ' + [lang, role, viewState, page].join('/'));
+            count++;
+          }
+        }
+      }
+    }
+    S = defaults();
+    render(false);
+    // Targeted render pipeline invariants
+    const mountsBefore = RENDER_STATS.shellMounts;
+    go('transactions');
+    go('alerts');
+    const skipsBefore = RENDER_STATS.noopSkips;
+    render(false);
+    const skipsAfter = RENDER_STATS.noopSkips;
+    if (RENDER_STATS.shellMounts !== mountsBefore) throw new Error('Shell remounted unnecessarily during navigation');
+    if (skipsAfter <= skipsBefore) throw new Error('Expected noopSkip on identical re-render');
+
+    // FASE 3 checks: Navigation order, Flow 1/2/3 execution, Bulk Ack + Undo, Hash Sync
+    const navOrder = pages.slice(0, 6).map(p => p[0]);
+    if (navOrder.join(',') !== 'overview,transactions,alerts,cases,live,network') {
+      throw new Error('Unexpected nav order: ' + navOrder.join(','));
+    }
+    // Flow 1: alerts -> triage CASE-A-301 -> pick Analyst 01 + quicknote + casequicksubmit -> checker approve
+    S = defaults(); render(false);
+    go('alerts');
+    action('assign', 'TX-A-0104');
+    action('pickassignee', 'Analyst 01');
+    action('quicknote', '');
+    action('casequicksubmit', '');
+    if (ccur().state !== 'PENDING_APPROVAL') throw new Error('Flow 1 failed to reach PENDING_APPROVAL');
+    action('checker', 'approve');
+    if (ccur().state !== 'CLOSED') throw new Error('Flow 1 failed to close case');
+
+    // Flow 2: highview
+    S = defaults(); render(false);
+    action('highview', '');
+    if (S.page !== 'transactions' || S.filter !== 'high') throw new Error('Flow 2 failed highview');
+
+    // Flow 3: live replay auto-start + window + extension + completion
+    S = defaults(); render(false);
+    go('live');
+    action('replay', 'window'); // 12 -> 14
+    action('replay', 'step');   // PAUSED_CAPACITY
+    if (D().run !== 'PAUSED_CAPACITY') throw new Error('Flow 3 failed to reach PAUSED_CAPACITY');
+    action('caprequest', '');
+    action('capapprove', '');
+    action('replay', 'window'); // 14 -> 16 STOPPED
+    if (D().cursor !== 16 || D().run !== 'STOPPED') throw new Error('Flow 3 failed full completion: ' + D().cursor + '/' + D().run);
+
+    // Bulk ack + Undo
+    S = defaults(); render(false);
+    go('alerts');
+    action('alertall', '');
+    action('ackbulk', '');
+    if (D().ack.length === 0) throw new Error('Bulk ack did not acknowledge alerts');
+    action('undo', '');
+    if (D().ack.length !== 0) throw new Error('Undo did not restore prior ack state');
+
+    // FASE 2 DOM morphing & Indonesian locale metric delta coverage
+    S = defaults(); S.lang = 'id'; S.page = 'live'; render(false);
+    const morphs0 = RENDER_STATS.domMorphs;
+    const rows0 = RENDER_STATS.enteredRows;
+    const deltas0 = RENDER_STATS.metricDeltas;
+    action('replay', 'step');
+    if (RENDER_STATS.domMorphs <= morphs0) throw new Error('Expected targeted DOM morph on live step');
+    if (RENDER_STATS.enteredRows <= rows0) throw new Error('Expected keyed enteredRows tracking on new replay row');
+    if (RENDER_STATS.metricDeltas <= deltas0) throw new Error('Expected metricDeltas tracking on live KPI update');
+    const liveHtmlId = document.getElementById('workspace-slot').innerHTML;
+    if (/NaN/.test(liveHtmlId)) throw new Error('NaN leaked after ID metric delta animation');
+
+    // Negative Security & State Guard assertions (Code Review finding-01, finding-02, S2-1)
+    // 1. Stale mode blocks casequicksubmit, ackbulk, undo
+    S = defaults(); render(false);
+    go('alerts');
+    action('alertall', ''); action('ackbulk', '');
+    const ackCountBeforeStale = D().ack.length;
+    S.viewState = 'stale'; render(false);
+    action('undo', '');
+    if (D().ack.length !== ackCountBeforeStale) throw new Error('Stale mode allowed undo');
+    action('assign', 'TX-A-0104');
+    if (S.page !== 'alerts') throw new Error('Stale mode allowed assign navigation');
+    S.viewState = 'normal'; go('cases'); action('pickassignee', 'Analyst 01'); action('quicknote', '');
+    S.viewState = 'stale'; render(false);
+    action('casequicksubmit', '');
+    if (ccur().state === 'PENDING_APPROVAL') throw new Error('Stale mode allowed casequicksubmit');
+
+    // 2. Role V (Auditor) cannot run caprequest, capapprove, undo, and 403 hides restricted content
+    S = defaults(); render(false);
+    go('live'); action('replay', 'window'); action('replay', 'step');
+    S.role = 'V'; render(false);
+    action('caprequest', '');
+    if (D().capacityReq) throw new Error('Auditor role V allowed caprequest');
+    D().capacityReq = true;
+    action('capapprove', '');
+    if (D().extension !== 0) throw new Error('Auditor role V allowed capapprove');
+    S.role = 'D'; go('alerts'); action('ack', 'TX-A-0104');
+    S.role = 'V'; render(false); action('undo', '');
+    if (!D().ack.includes('TX-A-0104')) throw new Error('Auditor role V allowed undo');
+    go('policies');
+    const polV = document.getElementById('workspace-slot').innerHTML;
+    if (!polV.includes('403 Forbidden')) throw new Error('Auditor role V should see 403 Forbidden on rule editor');
+    S.role = 'F'; render(false);
+    const pol403 = document.getElementById('workspace-slot').innerHTML;
+    if (pol403.includes('POL-001')) throw new Error('403 page leaked restricted policy table underneath banner');
+
+    // 3. Maker-Checker self-approval guard under Role R
+    S = defaults(); S.role = 'R'; render(false);
+    go('cases'); action('case', 'CASE-A-301'); action('pickassignee', 'Analyst 01'); action('quicknote', '');
+    action('casequicksubmit', '');
+    action('checker', 'approve');
+    if (ccur().state !== 'PENDING_APPROVAL') throw new Error('Maker-checker failed: role R self-approved case');
+
+    // 4. parseHash filter reset check
+    window.location.hash = '#transactions?filter=high&q=MRC';
+    parseHash();
+    if (S.filter !== 'high' || S.query !== 'MRC') throw new Error('parseHash failed to parse query');
+    window.location.hash = '#overview';
+    parseHash();
+    if (S.filter !== 'all' || S.query !== '') throw new Error('parseHash leaked prior filters on plain #overview');
+
+    return count;
+  })()
+`, b11.ctx);
+
+assert(htmlV11.includes('data-rows="keyed"'), 'Missing keyed tbody support');
+assert(htmlV11.includes('data-metric-val='), 'Missing metric delta attribute');
+assert(htmlV11.includes('@container'), 'Missing container query support');
+assert(htmlV11.includes('mobile-bottom'), 'Missing mobile bottom bar');
+assert(htmlV11.includes('resp-table'), 'Missing responsive card table class');
+assert(htmlV11.includes('pointer: coarse'), 'Missing coarse pointer rules');
+assert(htmlV11.includes('overscroll-behavior'), 'Missing overscroll-behavior native feel');
+assert(htmlV11.includes('safe-area-inset'), 'Missing safe-area insets');
+assert(htmlV11.includes('SCROLL_POS'), 'Missing per-page scroll restoration');
+assert(htmlV11.includes('ctx-menu'), 'Missing context menu');
+assert(htmlV11.includes('id="replay-live"'), 'Missing aria-live polite replay announcement region');
+assert(htmlV11.includes('forced-colors: active'), 'Missing forced-colors support');
+assert(htmlV11.includes('scroll-padding-bottom'), 'Missing bottom sticky scroll padding');
+assert(htmlV11.includes("d.selectedEntity === i ? '0' : '-1'"), 'Missing roving tabindex on network SVG graph');
+assert(htmlV11.includes('startViewTransition'), 'Missing View Transitions API integration');
+assert(htmlV11.includes('animateMetricsInWorkspace'), 'Missing delta metric count-up animation');
+assert(htmlV11.includes('reduced-motion'), 'Missing reduced-motion setting & CSS class');
+assert(htmlV11.includes('tab-hidden'), 'Missing tab-hidden pause guard for live pulse');
+assert(htmlV11.includes('criticalPulse'), 'Missing single-iteration CRITICAL pulse');
+
+console.log(`PASS verify-v12-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);
