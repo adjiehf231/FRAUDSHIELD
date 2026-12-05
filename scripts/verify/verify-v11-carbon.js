@@ -22,71 +22,181 @@ function extractScript(html) {
 function makeFakeDom() {
   const listeners = {};
   const els = new Map();
+
+  function parseHtmlInto(parent, htmlStr) {
+    // Lightweight recursive HTML-to-FakeNode parser supporting text & attributes for VM morphing verification
+    parent._childNodes = [];
+    const tokens = String(htmlStr).match(/<[^>]+>|[^<]+/g) || [];
+    const stack = [parent];
+    const voids = new Set(['INPUT', 'HR', 'BR', 'META', 'LINK', 'PATH', 'LINE', 'CIRCLE', 'POLYGON', 'RECT']);
+    for (const tok of tokens) {
+      const top = stack[stack.length - 1];
+      if (!tok.startsWith('<')) {
+        top._childNodes.push({ nodeType: 3, nodeValue: tok, replaceWith(n) { const i = top._childNodes.indexOf(this); if (i >= 0) top._childNodes[i] = n; }, cloneNode() { return { ...this }; }, remove() { const i = top._childNodes.indexOf(this); if (i >= 0) top._childNodes.splice(i, 1); } });
+        continue;
+      }
+      if (tok.startsWith('</')) {
+        if (stack.length > 1) stack.pop();
+        continue;
+      }
+      const m = tok.match(/^<([a-zA-Z0-9-]+)([\s\S]*?)(\/?)>$/);
+      if (!m) continue;
+      const tag = m[1];
+      const attrStr = m[2] || '';
+      const selfClose = !!m[3] || voids.has(tag.toUpperCase());
+      const node = mkEl('', tag);
+      const attrRe = /([a-zA-Z0-9:-]+)(?:="([^"]*)")?/g;
+      let am;
+      while ((am = attrRe.exec(attrStr))) {
+        const k = am[1], v = am[2] ?? '';
+        node.setAttribute(k, v);
+        if (k === 'id' && v) els.set(v, node);
+      }
+      node._parent = top;
+      top._childNodes.push(node);
+      if (!selfClose) stack.push(node);
+    }
+  }
+
+  function walk(node, pred, out = []) {
+    for (const c of node._childNodes || []) {
+      if (c.nodeType === 1) {
+        if (pred(c)) out.push(c);
+        walk(c, pred, out);
+      }
+    }
+    return out;
+  }
+
+  function matchSimple(node, sel) {
+    return sel.split(',').some(part => {
+      const s = part.trim();
+      if (s === '.tablewrap' || s === '.graphbox' || s === '.navscroll' || s === '.metric') {
+        return node.classList.contains(s.slice(1));
+      }
+      if (s === '.metric[data-delta]') return node.classList.contains('metric') && node.hasAttribute('data-delta');
+      if (s === 'strong') return node.tagName === 'STRONG';
+      return false;
+    });
+  }
+
   function mkEl(id = '', tag = 'div') {
     let _innerHTML = '';
     let _textContent = '';
+    const attrs = new Map();
     const el = {
       id,
+      nodeType: 1,
       tagName: tag.toUpperCase(),
       className: '',
       hidden: false,
       disabled: false,
       inert: false,
+      checked: false,
+      type: '',
       value: '',
-      dataset: {},
+      _parent: null,
+      _childNodes: [],
+      dataset: new Proxy({}, {
+        get(_, prop) { const k = 'data-' + String(prop).replace(/[A-Z]/g, c => '-' + c.toLowerCase()); return attrs.get(k); },
+        set(_, prop, val) { const k = 'data-' + String(prop).replace(/[A-Z]/g, c => '-' + c.toLowerCase()); el.setAttribute(k, val); return true; }
+      }),
       style: { setProperty() {}, removeProperty() {} },
       classList: {
-        add(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.add(x)); el.className = [...s].join(' '); },
-        remove(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.delete(x)); el.className = [...s].join(' '); },
+        add(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.add(x)); el.className = [...s].join(' '); attrs.set('class', el.className); },
+        remove(...c) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); c.forEach(x => s.delete(x)); el.className = [...s].join(' '); attrs.set('class', el.className); },
         toggle(c, f) { const has = el.className.split(/\s+/).includes(c); const on = f === undefined ? !has : !!f; if (on) el.classList.add(c); else el.classList.remove(c); return on; },
         contains(c) { return el.className.split(/\s+/).includes(c); }
       },
-      attributes: new Map(),
-      setAttribute(k, v) { el.attributes.set(k, String(v)); },
-      getAttribute(k) { return el.attributes.get(k) ?? null; },
-      removeAttribute(k) { el.attributes.delete(k); },
+      get attributes() { return [...attrs.entries()].map(([name, value]) => ({ name, value })); },
+      hasAttribute(k) { return attrs.has(k); },
+      setAttribute(k, v) {
+        attrs.set(k, String(v));
+        if (k === 'class') el.className = String(v);
+        if (k === 'id') { el.id = String(v); els.set(el.id, el); }
+        if (k === 'value') el.value = String(v);
+        if (k === 'type') el.type = String(v);
+        if (k === 'disabled') el.disabled = true;
+        if (k === 'checked') el.checked = true;
+      },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) {
+        attrs.delete(k);
+        if (k === 'disabled') el.disabled = false;
+        if (k === 'checked') el.checked = false;
+      },
       closest() { return null; },
       matches() { return false; },
-      querySelector() { return null; },
-      querySelectorAll() { return []; },
+      querySelector(sel) { return walk(el, n => matchSimple(n, sel))[0] || null; },
+      querySelectorAll(sel) { return walk(el, n => matchSimple(n, sel)); },
       focus() {},
       select() {},
       click() {},
       append() {},
-      remove() {},
+      appendChild(child) { child._parent = el; el._childNodes.push(child); return child; },
+      replaceChildren(...nodes) { el._childNodes = []; nodes.forEach(n => el.appendChild(n)); },
+      replaceWith(nextNode) {
+        if (!el._parent) return;
+        const i = el._parent._childNodes.indexOf(el);
+        if (i >= 0) { nextNode._parent = el._parent; el._parent._childNodes[i] = nextNode; }
+      },
+      remove() {
+        if (!el._parent) return;
+        const i = el._parent._childNodes.indexOf(el);
+        if (i >= 0) el._parent._childNodes.splice(i, 1);
+      },
+      cloneNode(deep = false) {
+        const copy = mkEl('', el.tagName);
+        for (const a of el.attributes) copy.setAttribute(a.name, a.value);
+        if (deep) copy._childNodes = el._childNodes.map(c => { const cc = c.cloneNode(true); cc._parent = copy; return cc; });
+        return copy;
+      },
       addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
       getBoundingClientRect() { return { top: 100, left: 0, width: 200, height: 40 }; },
-      get childNodes() { return _innerHTML ? [{}] : []; },
-      get innerHTML() { return _innerHTML; },
+      get childNodes() { return el._childNodes; },
+      get children() { return el._childNodes.filter(c => c.nodeType === 1); },
+      get innerHTML() {
+        if (el._childNodes.length) {
+          return el._childNodes.map(c => c.nodeType === 3 ? c.nodeValue : `<${c.tagName.toLowerCase()}${c.attributes.map(a => ` ${a.name}="${a.value}"`).join('')}>${c.innerHTML}</${c.tagName.toLowerCase()}>`).join('');
+        }
+        return _innerHTML;
+      },
       set innerHTML(v) {
         _innerHTML = String(v);
-        const re = /id="([^"]+)"/g;
-        let m;
-        while ((m = re.exec(_innerHTML))) {
-          if (!els.has(m[1])) els.set(m[1], mkEl(m[1], 'div'));
-        }
+        parseHtmlInto(el, _innerHTML);
+        const tc = walk(el, n => n.tagName === 'STRONG' || n.nodeType === 1);
+        void tc;
       },
-      get textContent() { return _textContent; },
-      set textContent(v) { _textContent = String(v); },
+      get outerHTML() { return `<${el.tagName.toLowerCase()}${el.attributes.map(a => ` ${a.name}="${a.value}"`).join('')}>${el.innerHTML}</${el.tagName.toLowerCase()}>`; },
+      get textContent() {
+        if (el._childNodes.length) return el._childNodes.map(c => c.nodeType === 3 ? c.nodeValue : c.textContent).join('');
+        return _textContent;
+      },
+      set textContent(v) { _textContent = String(v); el._childNodes = [{ nodeType: 3, nodeValue: _textContent }]; },
       get isConnected() { return true; },
       contains() { return true; },
       scrollTop: 0,
       scrollLeft: 0
     };
-    if (id) els.set(id, el);
-    return el;
+    if (el.tagName === 'TEMPLATE') {
+      Object.defineProperty(el, 'content', { get() { return { get childNodes() { return el._childNodes; } }; } });
+    }
     if (id) els.set(id, el);
     return el;
   }
 
   const app = mkEl('app', 'div');
   const overlay = mkEl('overlay', 'div');
+  const ctxMenu = mkEl('ctx-menu', 'div');
   const toast = mkEl('toast', 'div');
+  const replayLive = mkEl('replay-live', 'div');
   const main = mkEl('main', 'main');
 
+  let rafClock = 0;
+  let rafId = 0;
   const doc = {
     documentElement: { lang: 'en', dataset: {}, style: {} },
-    body: { className: 'carbon', style: {}, append() {} },
+    body: { className: 'carbon', style: {}, append() {}, classList: { toggle() {} } },
     title: '',
     activeElement: null,
     hidden: false,
@@ -113,17 +223,18 @@ function makeFakeDom() {
     },
     CSS: { escape: s => String(s).replace(/[^\w-]/g, '\\$&') },
     Intl,
+    URLSearchParams,
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     Blob: class { constructor(parts) { this.parts = parts; } },
     setTimeout,
     clearTimeout,
-    requestAnimationFrame: fn => { fn(16); return 1; },
+    requestAnimationFrame: fn => { rafClock += 120; rafId++; if (rafClock <= 1000) fn(rafClock); return rafId; },
     cancelAnimationFrame() {},
     console
   };
   sandbox.window.document = doc;
   sandbox.globalThis = sandbox;
-  return { sandbox, doc, app, overlay, toast, els };
+  return { sandbox, doc, app, overlay, toast, ctxMenu, replayLive, els };
 }
 
 function boot(html) {
@@ -278,6 +389,68 @@ const matrixCount = vm.runInContext(`
     if (D().ack.length === 0) throw new Error('Bulk ack did not acknowledge alerts');
     action('undo', '');
     if (D().ack.length !== 0) throw new Error('Undo did not restore prior ack state');
+
+    // FASE 2 DOM morphing & Indonesian locale metric delta coverage
+    S = defaults(); S.lang = 'id'; S.page = 'live'; render(false);
+    const morphs0 = RENDER_STATS.domMorphs;
+    const rows0 = RENDER_STATS.enteredRows;
+    const deltas0 = RENDER_STATS.metricDeltas;
+    action('replay', 'step');
+    if (RENDER_STATS.domMorphs <= morphs0) throw new Error('Expected targeted DOM morph on live step');
+    if (RENDER_STATS.enteredRows <= rows0) throw new Error('Expected keyed enteredRows tracking on new replay row');
+    if (RENDER_STATS.metricDeltas <= deltas0) throw new Error('Expected metricDeltas tracking on live KPI update');
+    const liveHtmlId = document.getElementById('workspace-slot').innerHTML;
+    if (/NaN/.test(liveHtmlId)) throw new Error('NaN leaked after ID metric delta animation');
+
+    // Negative Security & State Guard assertions (Code Review finding-01, finding-02, S2-1)
+    // 1. Stale mode blocks casequicksubmit, ackbulk, undo
+    S = defaults(); render(false);
+    go('alerts');
+    action('alertall', ''); action('ackbulk', '');
+    const ackCountBeforeStale = D().ack.length;
+    S.viewState = 'stale'; render(false);
+    action('undo', '');
+    if (D().ack.length !== ackCountBeforeStale) throw new Error('Stale mode allowed undo');
+    action('assign', 'TX-A-0104');
+    if (S.page !== 'alerts') throw new Error('Stale mode allowed assign navigation');
+    S.viewState = 'normal'; go('cases'); action('pickassignee', 'Analyst 01'); action('quicknote', '');
+    S.viewState = 'stale'; render(false);
+    action('casequicksubmit', '');
+    if (ccur().state === 'PENDING_APPROVAL') throw new Error('Stale mode allowed casequicksubmit');
+
+    // 2. Role V (Auditor) cannot run caprequest, capapprove, undo, and 403 hides restricted content
+    S = defaults(); render(false);
+    go('live'); action('replay', 'window'); action('replay', 'step');
+    S.role = 'V'; render(false);
+    action('caprequest', '');
+    if (D().capacityReq) throw new Error('Auditor role V allowed caprequest');
+    D().capacityReq = true;
+    action('capapprove', '');
+    if (D().extension !== 0) throw new Error('Auditor role V allowed capapprove');
+    S.role = 'D'; go('alerts'); action('ack', 'TX-A-0104');
+    S.role = 'V'; render(false); action('undo', '');
+    if (!D().ack.includes('TX-A-0104')) throw new Error('Auditor role V allowed undo');
+    go('policies');
+    const polV = document.getElementById('workspace-slot').innerHTML;
+    if (!polV.includes('403 Forbidden')) throw new Error('Auditor role V should see 403 Forbidden on rule editor');
+    S.role = 'F'; render(false);
+    const pol403 = document.getElementById('workspace-slot').innerHTML;
+    if (pol403.includes('POL-001')) throw new Error('403 page leaked restricted policy table underneath banner');
+
+    // 3. Maker-Checker self-approval guard under Role R
+    S = defaults(); S.role = 'R'; render(false);
+    go('cases'); action('case', 'CASE-A-301'); action('pickassignee', 'Analyst 01'); action('quicknote', '');
+    action('casequicksubmit', '');
+    action('checker', 'approve');
+    if (ccur().state !== 'PENDING_APPROVAL') throw new Error('Maker-checker failed: role R self-approved case');
+
+    // 4. parseHash filter reset check
+    window.location.hash = '#transactions?filter=high&q=MRC';
+    parseHash();
+    if (S.filter !== 'high' || S.query !== 'MRC') throw new Error('parseHash failed to parse query');
+    window.location.hash = '#overview';
+    parseHash();
+    if (S.filter !== 'all' || S.query !== '') throw new Error('parseHash leaked prior filters on plain #overview');
 
     return count;
   })()
