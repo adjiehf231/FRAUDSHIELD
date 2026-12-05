@@ -1221,6 +1221,116 @@ tr[data-row-key] { cursor: pointer; }
   .diff { grid-template-columns: minmax(0, 1fr); }
   .tablewrap button, .contextbar select, .toolbar select, .toolbar input, button.inline, details summary { min-height: 44px; }
   .topbar .controls .scope-top { max-width: 76px; min-height: 44px; }
+  .main { padding-bottom: 72px; }
+  .toast { bottom: 68px; right: 12px; left: 12px; max-width: none; }
+}
+
+/* FASE 4: Container Queries, Bottom Bar, Card Tables, Coarse Pointer, Landscape, 400% Zoom */
+.mobile-bottom { display: none; }
+.mobile-drawer-extras { display: none; }
+
+@container (max-width: 460px) {
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .kv dd { text-align: left; font-weight: 600; margin-bottom: 6px; }
+  .formgrid, .diff { grid-template-columns: minmax(0, 1fr); }
+  .bigscore { font-size: 32px; }
+}
+
+@media (min-width: 561px) and (max-width: 1279px) {
+  .tablewrap th:first-child,
+  .tablewrap td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-right: 1px solid var(--line);
+  }
+  .tablewrap th:first-child { background: var(--raised); z-index: 3; }
+  .tablewrap td:first-child { background: var(--surface); }
+  .tablewrap tr:hover td:first-child { background: var(--raised); }
+  .tablewrap tr.active td:first-child { background: var(--selected); }
+}
+
+@media (max-width: 767px) {
+  .hide-xs { display: none !important; }
+  .mobile-drawer-extras { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .mobile-bottom {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-topbar);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 2px 4px;
+    gap: 2px;
+  }
+  .mobile-bottom button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 2px;
+    min-height: 48px;
+    min-width: 44px;
+    font-size: 10px;
+    line-height: 1.1;
+    border-radius: var(--r-sm);
+  }
+  .mobile-bottom button.active {
+    color: var(--link);
+    background: var(--selected);
+    font-weight: 650;
+  }
+  .mobile-bottom .icon-svg { width: 16px; height: 16px; }
+}
+
+@media (max-width: 560px) {
+  table.resp-table, table.resp-table tbody { display: block; width: 100%; }
+  table.resp-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.resp-table tr {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    white-space: normal;
+  }
+  table.resp-table tr:first-child { border-top: 0; }
+  table.resp-table tr.active { background: var(--selected); border-left: 3px solid var(--link); }
+  table.resp-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: auto;
+    min-height: 26px;
+    padding: 2px 0 !important;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    word-break: break-word;
+  }
+  table.resp-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font: 600 10px/1.3 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-align: left;
+    flex: 0 0 auto;
+  }
+  table.resp-table td[data-label=""]::before { display: none; }
+  table.resp-table td .row { justify-content: flex-end; }
+  .graphbox svg text { font-size: 12.5px; }
 }
 
 @media (max-width: 380px) {
@@ -1229,6 +1339,30 @@ tr[data-row-key] { cursor: pointer; }
   .topbar .controls button { min-width: 44px; min-height: 44px; padding: 4px; }
   .topbar .controls .scope-top { max-width: 56px; min-height: 44px; padding: 4px; }
   .topbar .controls select { max-width: 64px; }
+}
+
+@media (max-width: 340px) {
+  .metricstrip { grid-template-columns: minmax(0, 1fr); }
+  .topbar .controls .scope-top { max-width: 48px; }
+  .main { padding: 8px; }
+}
+
+@media (max-height: 500px) and (max-width: 920px) {
+  :root { --head: 48px; }
+  .topbar { min-height: 48px; }
+  .mobile-bottom button { min-height: 44px; }
+  .main { padding-bottom: 60px; }
+  .dialoghead { padding: 10px 14px; }
+  .dialogbody { padding: 12px 14px; }
+}
+
+@media (pointer: coarse) {
+  button, .btn, input:not([type="checkbox"]), select, summary,
+  .navlink, .queuebtn, .chip, .tabs button {
+    min-height: 44px;
+  }
+  .btn--icon, .icon { min-width: 44px; min-height: 44px; }
+  .rowcheck { width: 22px; height: 22px; min-height: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1495,7 +1629,8 @@ const UI = {
           return `<tr${rk ? ` data-row-key="${esc(rk)}"` : ''}${isAct ? ' class="active"' : ''}>${r.map((cell, i) => {
             const h = headers[i];
             const isNum = typeof h === 'string' ? h.startsWith('!') : !!h?.num;
-            return `<td class="${isNum ? 'num' : ''}">${cell}</td>`;
+            const colLabel = typeof h === 'string' ? (h.startsWith('!') ? h.slice(1) : h) : (h?.label || '');
+            return `<td data-label="${esc(colLabel)}" class="${isNum ? 'num' : ''}">${cell}</td>`;
           }).join('')}</tr>`;
         }).join('')
       : `<tr><td colspan="${headers.length}">${UI.EmptyState({
@@ -1519,7 +1654,7 @@ const UI = {
       return `<th scope="col" class="${h.num ? 'num' : ''}"${ariaSort}>${inner}</th>`;
     }).join('');
     return `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(label || T('Scrollable data table', 'Tabel data dapat digulir'))}">`
-      + `<table><thead><tr>${headHtml}</tr></thead>`
+      + `<table class="resp-table"><thead><tr>${headHtml}</tr></thead>`
       + `<tbody data-rows="keyed">${bodyHtml}</tbody></table></div>`
       + (foot ? `<div class="tablefoot">${foot}</div>` : '');
   },
@@ -1790,8 +1925,8 @@ function controls() {
   return `<div class="controls">`
     + `<button type="button" class="ghost" aria-label="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" title="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" data-act="command" data-arg="">${I('search')}<span class="searchlabel">${esc(T('Search', 'Cari'))}</span></button>`
     + select(T('Scope', 'Cakupan'), 'scope-top', [['A', T('Scope A', 'Cakupan A')], ['B', T('Scope B', 'Cakupan B')]], S.scope, 'class="scope-top"')
-    + UI.Button({ label: S.compact ? T('Dense', 'Padat') : T('Comfy', 'Nyaman'), action: 'compact', variant: S.compact ? 'selected btn--sm' : 'ghost btn--sm', title: T('Toggle table density (c)', 'Ganti densitas tabel (c)'), extra: `aria-pressed="${S.compact ? 'true' : 'false'}"` })
-    + UI.Button({ label: '?', action: 'shortcuts', variant: 'ghost btn--sm', title: T('Keyboard shortcuts (?)', 'Pintasan keyboard (?)'), ariaLabel: T('Keyboard shortcuts', 'Pintasan keyboard') })
+    + UI.Button({ label: S.compact ? T('Dense', 'Padat') : T('Comfy', 'Nyaman'), action: 'compact', variant: `${S.compact ? 'selected' : 'ghost'} btn--sm hide-xs`, title: T('Toggle table density (c)', 'Ganti densitas tabel (c)'), extra: `aria-pressed="${S.compact ? 'true' : 'false'}"` })
+    + UI.Button({ label: '?', action: 'shortcuts', variant: 'ghost btn--sm hide-xs', title: T('Keyboard shortcuts (?)', 'Pintasan keyboard (?)'), ariaLabel: T('Keyboard shortcuts', 'Pintasan keyboard') })
     + iconBtn(T('Switch theme', 'Ganti tema'), 'theme', '', S.theme === 'dark' ? 'sun' : 'moon')
     + btn(S.lang === 'en' ? 'EN' : 'ID', 'language', '', '', '')
     + iconBtn(T('Session and access', 'Sesi dan akses'), 'go', 'access', 'shield')
@@ -1817,7 +1952,22 @@ function navigationList() {
 }
 
 function navigationFoot() {
-  return `<div class="modebox"><div class="row">${tag(T('Prototype', 'Prototipe'), 'info')}<span class="muted">${S.role} · ${T('Preview', 'Pratinjau')}</span></div><small><span>${T('Offline · synthetic fixture', 'Luring · fixture sintetis')}</span></small></div>`;
+  return `<div class="modebox"><div class="row">${tag(T('Prototype', 'Prototipe'), 'info')}<span class="muted">${S.role} · ${T('Preview', 'Pratinjau')}</span></div><small><span>${T('Offline · synthetic fixture', 'Luring · fixture sintetis')}</span></small>`
+    + `<div class="mobile-drawer-extras">${UI.Button({ label: S.compact ? T('Dense', 'Padat') : T('Comfy', 'Nyaman'), action: 'compact', variant: S.compact ? 'selected btn--sm' : 'btn--sm' })}${UI.Button({ label: T('Shortcuts', 'Pintasan'), action: 'shortcuts', variant: 'btn--sm' })}</div>`
+    + `</div>`;
+}
+
+function mobileBottomBar() {
+  const items = [
+    ['overview', T('Home', 'Beranda'), 'grid'],
+    ['transactions', T('Tx', 'Tx'), 'table'],
+    ['alerts', T('Alerts', 'Alert'), 'bell'],
+    ['cases', T('Cases', 'Kasus'), 'folder']
+  ].filter(([id]) => rolePerm.canViewPage(id));
+  return items.map(([id, lab, ic]) =>
+    `<button type="button" class="${S.page === id ? 'active' : ''}" ${S.page === id ? 'aria-current="page"' : ''} data-act="go" data-arg="${id}">${I(ic)}<span>${esc(lab)}</span></button>`
+  ).join('')
+    + `<button type="button" class="${S.navOpen ? 'active' : ''}" data-act="mobile" aria-label="${esc(T('More modules', 'Modul lainnya'))}">${I('menu')}<span>${esc(T('Menu', 'Menu'))}</span></button>`;
 }
 
 function navigation() {
@@ -2590,7 +2740,9 @@ function mountShell() {
     + `<div id="tour-slot"></div>`
     + `<div id="workspace-slot" class="stack"></div>`
     + `<div id="footer-slot"></div>`
-    + `</main></div>`;
+    + `</main>`
+    + `<nav id="mobile-bottom" class="mobile-bottom" aria-label="${esc(T('Quick navigation', 'Navigasi cepat'))}"></nav>`
+    + `</div>`;
   RENDER_MEMO.clear();
   lastShellMode = 'app';
   lastNavStructKey = '';
@@ -2609,6 +2761,7 @@ function syncNavigation() {
   }
   patchRegion('nav-head', navigationHead());
   patchRegion('nav-foot', navigationFoot());
+  patchRegion('mobile-bottom', mobileBottomBar());
   const navStructKey = `${S.lang}:${S.role}:${S.navGroup}`;
   const navEl = document.getElementById('nav-scroll');
   if (navStructKey !== lastNavStructKey || !navEl?.childNodes?.length) {

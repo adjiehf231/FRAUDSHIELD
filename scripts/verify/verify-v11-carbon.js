@@ -285,5 +285,9 @@ const matrixCount = vm.runInContext(`
 
 assert(htmlV11.includes('data-rows="keyed"'), 'Missing keyed tbody support');
 assert(htmlV11.includes('data-metric-val='), 'Missing metric delta attribute');
+assert(htmlV11.includes('@container'), 'Missing container query support');
+assert(htmlV11.includes('mobile-bottom'), 'Missing mobile bottom bar');
+assert(htmlV11.includes('resp-table'), 'Missing responsive card table class');
+assert(htmlV11.includes('pointer: coarse'), 'Missing coarse pointer rules');
 
 console.log(`PASS verify-v11-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);
