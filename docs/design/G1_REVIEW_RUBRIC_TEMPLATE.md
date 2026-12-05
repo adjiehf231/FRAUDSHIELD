@@ -11,7 +11,7 @@ All 3 prototypes implement `18` screen contracts, `6` role permission previews (
 
 | Candidate | Design Direction | Primary Strength | File Path |
 |---|---|---|---|
-| `P-01 Carbon Risk Terminal` | Compact vertical nav, dense risk tables, command rail | High-throughput analyst/triage density | [`FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html`](prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) |
+| `P-01 Carbon Risk Terminal` (`v1.0` baseline / `v1.1` upgraded) | Compact vertical nav, dense risk tables, command rail, unified `UI.*` component library | High-throughput analyst/triage density (`v1.1`: `-33%` to `-50%` core flow clicks, Lighthouse `100/100` A11y/BP) | [`v1.0`](prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) · [`v1.1`](prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) · [`Audit`](prototypes/after/CHROME_VERIFICATION_REPORT.md) |
 | `P-02 Porcelain Analytics Studio` | Horizontal editorial chapter nav, spacious tables & charts | Executive/reviewer readability & storytelling | [`FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html`](prototypes/FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html) |
 | `P-03 Atlas Intelligence Workspace` | Docked queue/evidence/inspector, resizable split pane (`R03` recommended, unselected) | Deep end-to-end investigation & contextual focus | [`FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html`](prototypes/FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html) |
 
@@ -48,7 +48,8 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 
 ## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
 
-- **Selected Concept (`D-UX03`):** `TBD (Unselected)`
+- **Provisional Pre-Selection Candidate (`2026-12-05`):** **`P-01 Carbon Risk Terminal (v1.1)`** provisionally advanced pending final moderated owner sign-off (`a1d783f`: `code-reviewer APPROVE`, `ux-engineer APPROVED`, Chrome DevTools Lighthouse `100/100` A11y/BP, Flow clicks `-33%`..`-50%`). Official numeric scores above remain `TBD` until moderated human scoring occurs.
+- **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.1 provisionally nominated)`
 - **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD`
-- **Blocking Accessibility / Functional Findings:** `TBD`
+- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open on v1.1 (a1d783f)`
 - **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`

@@ -1,5 +1,14 @@
 # Session Handoff — FRAUDSHIELD
 
+## `P-01 Carbon Risk Terminal v1.1` Industrial Enhancement & Live Chrome Audit — 05 December 2026
+- **Tracked Task ID:** `be6ab81e-e65d-448d-8f2f-70d27aa187a4`
+- **Completed (`Rp0`, Offline Single HTML):**
+  - Executed FASE 0–7 plus post-review hardening (`8219f3d`..`a1d783f`) producing [`FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html`](../design/prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) while keeping baseline [`FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html`](../design/prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) (`f2a51dd`), `FIX` fixtures, `rolePerm`, `18` views, `esc()`, and `csvCell()` intact.
+  - Key upgrades: unified `UI.*` component library + WCAG AA Light/Dark tokens (`>=4.5:1` / `>=3:1`), keyed DOM reconciliation (`mountShell`/`patchWorkspace`/`syncKeyedTbody`) preserving focus/scroll/`<details open>`, workflow-ordered nav, Flow 1–3 click reductions (**`9->6`**, **`4->2`**, **`5/10->3/6`**), bulk alert Ack + Undo, `#hash` filter persistence, `Ctrl+K` palette (`combobox`/`listbox`) + `?` shortcuts, `@container` / `mobile-bottom` / `inert` drawer / `44px` coarse targets / sticky & card tables, per-page `SCROLL_POS`, `#replay-live` `aria-live="polite"`, roving tabindex (`Tabs`, nav, `ctx-menu`, `Network` SVG), `forced-colors`, and `140ms` compositor motion + `Reduce motion` toggle.
+  - **Verification (`a1d783f`):** `verify-v11-carbon.js` (`864` renders + morph/stale/role/403/maker-checker assertions) -> **PASS**; `verify-prototypes.js` -> **PASS**; `code-reviewer` (`ffe83429`) -> **`APPROVE`**; `ux-engineer` (`eb8c4a22`) -> **`APPROVED`**; live Chrome DevTools (`c691cdfa`) -> Lighthouse `snapshot` **Accessibility `100/100`** & **Best Practices `100/100`** (Dark & Light), Flows 1–3, `18/18` views, `id-ID` `Live` metric step (`0` `NaN`), `F` 403 isolation, recordings & report saved in [`docs/design/prototypes/after/CHROME_VERIFICATION_REPORT.md`](../design/prototypes/after/CHROME_VERIFICATION_REPORT.md) with honest disclosure on `file:///` `snapshot` mode, MCP tool omissions (`take_screenshot`/`evaluate_script`/`list_console_messages`/`performance_start_trace`), and Windows `~488.6px` minimum `main#main` clamp.
+- **Next Step to Close `G1`:**
+  1. Owner (`adjiehf231`) completes moderated rubric sign-off in [G1_REVIEW_RUBRIC_TEMPLATE.md](../design/G1_REVIEW_RUBRIC_TEMPLATE.md) (`>= 90/100`) confirming `P-01 Carbon (v1.1)` as `D-UX03` before `G2`.
+
 ## `G1` Pre-Selection Remediation & Live Chrome DevTools Verification (`DEF-UX-001`..`016`, Lighthouse `100/100`) — 05 December 2026
 - **Tracked Task ID:** `27e2998e-e9dd-48d8-9a3e-77f6651774dc`
 - **Completed (`Rp0`):**

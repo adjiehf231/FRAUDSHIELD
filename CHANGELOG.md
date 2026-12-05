@@ -1,6 +1,42 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. **`G0a` (`R03`)** and **`G0b` (`FS-G0B-001`, `P0`–`P7`, `$0.00`)** are **PASS**; **`G1` (Human UI Prototype Selection)**, full frontend app (`apps/web/`), and model training (`G3`–`G4`) remain **pending**.
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. **`G0a` (`R03`)** and **`G0b` (`FS-G0B-001`, `P0`–`P7`, `$0.00`)** are **PASS**; **`G1` (Human UI Prototype Selection)** (`P-01 Carbon v1.1` upgraded and Chrome-verified as provisional candidate), full frontend app (`apps/web/`), and model training (`G3`–`G4`) remain **pending**.
+
+---
+
+## [1.1-carbon] — 2026-12-05
+
+Enhanced [`FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html`](docs/design/prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) into single-file offline production-grade [`FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html`](docs/design/prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) across FASE 1–7 plus post-review hardening (`8` commits, baseline `FIX` dataset, `rolePerm`, `18` views, `esc()`, and `csvCell()` preserved).
+
+### Mapped Changes by Evaluation Rubric Criterion
+
+- **Task Usability (`15%`) & Hierarchy / Density (`10%`) — FASE 2, FASE 3 (`a696a06`, `4192a0c`, `a1d783f`):**
+  - Replaced full `#app.innerHTML` wipes with persistent shell mounting (`mountShell`) + keyed region reconciliation (`patchWorkspace`, `reconcileNode`, `syncKeyedTbody`, `syncNavigation`), preserving focus, `<details open>`, table/nav scroll offsets, and form drafts across renders.
+  - Reordered primary navigation by operator workflow (`Overview`, `Transactions`, `Alerts`, `Cases`, `Live`, `Network`, then analysis/admin/meta) and added progressive `<details class="disclosure">` for secondary sections.
+  - Accelerated all 3 core operational flows beyond the `>= 30%` step-reduction target:
+    - **Flow 1 (Triage Alert -> Close Case):** `9 -> 6` clicks (`-33.3%`) via Alerts `Triage` direct handoff, 1-click `Analyst` assignment pills, 1-click `Use observed signal note`, `Assign, Save & Submit` (`casequicksubmit`), and distinct checker approval.
+    - **Flow 2 (High-Risk Search & Inspect):** `4 -> 2` clicks (`-50.0%`) via Overview `High+Critical` action (`#transactions?filter=high`), `High + Critical` quick chip, clickable sortable columns (`sortcol`), `j`/`k`/`Enter` row navigation, and URL `#hash` filter persistence (`buildHash`/`parseHash`).
+    - **Flow 3 (Live Replay Execution):** `5 -> 3` clicks to `PAUSED_CAPACITY` and `10 -> 6` clicks for full `16/16` completion (`-40.0%`) via auto-start `Next event` / `Advance window` and immediate capacity readiness after approval.
+  - Added batch Alert checkboxes + bulk `Acknowledge selected` with `10s` hover/focus-paused Undo toast + inline `Undo last ack`, density switch (`Compact`/`Comfy`), Command Palette (`Ctrl+K`) utility/search commands with auto-close, and `?` Keyboard Shortcuts modal.
+
+- **Responsive Behavior (`10%`) — FASE 4 (`a1f5f79`, `a1d783f`):**
+  - Added `@container (max-width: 460px)` split/panel stacking, fixed `.mobile-bottom` 5-tab navigation bar (`<= 767px`), `inert` sibling background containment when `#mobile-drawer` opens, sticky Column 1 horizontal scrolling (`561px–1279px`), stacked `.resp-table` mobile card rows (`<= 560px`) with `.mobile-select-all`, `@media (pointer: coarse)` `44×44` targets (`.checkcell`, controls), landscape compact header (`max-height: 500px`, `var(--head)`), and `<= 340px` (`400%` reflow) 1-column KPI grid.
+
+- **Precision Finance Identity (`5%`) & Unified Component Fit (`5%`) — FASE 1 (`8219f3d`, `a1d783f`):**
+  - Standardized 4pt spacing, fluid `clamp()` typography, z-index layers, elevation tokens, hairline `1px` borders, tabular monospace numerics, single blue action accent (`#2563eb` dark / `#1d4ed8` light), and strict risk-band semantic coloring (removed `.metric:nth-child` hardcoded risk colors in favor of `metric--good/warn/bad`).
+  - Consolidated all `18` views onto a unified `UI.*` component library (`Button`, `IconButton`, `DisabledAction`, `Tag`, `Band`, `Panel`, `Metric`, `Field`, `Select`, `Tabs`, `Table`, `EmptyState`, `Skeleton`, `Dialog`, `Toast`) with explicit disabled/stale/error/403 states and standalone `403` panel isolation (`pol403` leaks eliminated).
+
+- **Accessibility (`5%`, WCAG 2.2 AA Floor) & Native Feel (`Rasa Native`) — FASE 5, FASE 6 (`ddb461b`, `0ae2735`, `a1d783f`):**
+  - Verified Dark & Light contrast (`>= 4.5:1` text, `>= 3.0:1` UI borders including `.chip` `--line-strong`), moved `#footer-slot` outside `<main>` (`contentinfo` landmark), `scroll-padding-bottom`, per-page `SCROLL_POS` restoration, `overscroll-behavior: contain`, `touch-action: manipulation`, `env(safe-area-inset-*)`, `prefers-color-scheme` + guarded `try/catch` storage, dismissible toast, and right-click `#ctx-menu` with focus return.
+  - Added non-color SVG glyphs on every risk band, `#replay-live` `aria-live="polite"` announcements, roving tabindex + Arrow navigation on `UI.Tabs` (including `Network`), sidebar, context menu, and `Network` SVG `<g>` nodes, full Command Palette `combobox`/`listbox`/`activedescendant`, `ML Lab` accessible data table alternative, and `@media (forced-colors: active)` `.barline` borders.
+
+- **Motion (`2%`) — FASE 7 (`56aaf5e`, `a1d783f`):**
+  - Implemented compositor-only (`transform`/`opacity`) `140ms` route transitions (`document.startViewTransition` with synchronous `onCommitted` focus/scroll + fallback), metric delta count-ups (`<= 500ms`, `id-ID` comma-decimal and `/` fraction safe, `METRIC_RAFS` cleanup), initial trend `stroke-dashoffset` draw, distribution bar `scaleX` grow, `.live-banner-slot` sibling alignment for keyed replay row slide-in + single-iteration `CRITICAL` pulse, tab-hidden pulse pause, and `"Reduce motion / Kurangi gerakan"` toggle substituting instant `Δ`/outline/border indicators.
+
+### Verification Evidence (`v1.1-carbon`)
+- **Automated (`scripts/verify/`):** `node scripts/verify/verify-v11-carbon.js` (`864` renders + VM morph/negative security guards) & `node scripts/verify/verify-prototypes.js` -> **PASS**.
+- **Independent Reviewers (`a1d783f`):** `code-reviewer` -> **`APPROVE`** (`0/0` blocking/should-fix); `ux-engineer` -> **`APPROVED`** (`WCAG 2.2 AA & UX Gate PASS`, `0` S1/S2/S3).
+- **Live Chrome DevTools (`c691cdfa`):** Lighthouse `snapshot` **Accessibility `100/100`**, **Best Practices `100/100`** (Dark & Light), `18/18` screens, Flows 1–3 (`6`/`2`/`3–6` clicks), `id-ID` & `F` 403 checks; artifacts in [`docs/design/prototypes/after/`](docs/design/prototypes/after/CHROME_VERIFICATION_REPORT.md).
 
 ---
 
