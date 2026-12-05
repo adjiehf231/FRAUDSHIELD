@@ -293,5 +293,9 @@ assert(htmlV11.includes('overscroll-behavior'), 'Missing overscroll-behavior nat
 assert(htmlV11.includes('safe-area-inset'), 'Missing safe-area insets');
 assert(htmlV11.includes('SCROLL_POS'), 'Missing per-page scroll restoration');
 assert(htmlV11.includes('ctx-menu'), 'Missing context menu');
+assert(htmlV11.includes('id="replay-live"'), 'Missing aria-live polite replay announcement region');
+assert(htmlV11.includes('forced-colors: active'), 'Missing forced-colors support');
+assert(htmlV11.includes('scroll-padding-bottom'), 'Missing bottom sticky scroll padding');
+assert(htmlV11.includes("d.selectedEntity === i ? '0' : '-1'"), 'Missing roving tabindex on network SVG graph');
 
 console.log(`PASS verify-v11-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);

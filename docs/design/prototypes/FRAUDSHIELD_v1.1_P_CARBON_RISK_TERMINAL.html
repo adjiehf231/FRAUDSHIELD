@@ -1409,6 +1409,45 @@ tr[data-row-key] { cursor: pointer; }
 }
 @media (max-width: 767px) {
   .toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: 74px; }
+}
+
+/* FASE 6: Screen-Reader Utilities & Forced Colors (WCAG 2.2 AA) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  :root, [data-theme="light"] {
+    --line: CanvasText;
+    --line-strong: ButtonText;
+    --link: LinkText;
+    --accent: Highlight;
+    --accent-fg: HighlightText;
+    --selected: Highlight;
+  }
+  .panel, .metric, .tag, button, .btn, input, select, textarea, .ctxmenu, .dialog {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+  .navlink.active, .queuebtn.selected, .chip.selected, button.selected, .mobile-bottom button.active {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .tag .band-glyph { stroke: currentColor; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1425,6 +1464,7 @@ tr[data-row-key] { cursor: pointer; }
 <div id="overlay" class="overlay" hidden></div>
 <div id="ctx-menu" class="ctxmenu" role="menu" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="replay-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <noscript>JavaScript is required for this offline interactive prototype. / JavaScript diperlukan untuk prototipe luring ini.</noscript>
 <script>
 const CONCEPT = 'carbon';
@@ -1662,7 +1702,7 @@ const UI = {
   Tabs({ items, label = '' } = {}) {
     return `<div class="tabs" role="tablist" aria-label="${esc(label || T('View options', 'Pilihan tampilan'))}">`
       + items.map(([lab, act, arg, active]) =>
-          `<button type="button" role="tab" aria-selected="${active ? 'true' : 'false'}" class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
+          `<button type="button" role="tab" tabindex="${active ? '0' : '-1'}" aria-selected="${active ? 'true' : 'false'}" class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
         ).join('')
       + `</div>`;
   },
@@ -2276,7 +2316,7 @@ function network() {
   const nn = d.graphExpand ? 6 : 5;
   const graph = `<div class="graphbox"><svg viewBox="0 0 510 330" role="group" aria-label="${T('Synthetic relationship network', 'Jaringan relasi sintetis')}" style="width:${d.zoom * 100}%">`
     + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
-    + names.slice(0, nn).map((n, i) => `<g tabindex="0" role="button" aria-label="${esc(n)}${d.selectedEntity === i ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}"><circle class="nodec ${d.selectedEntity === i ? 'chosen' : ''}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i === 0 ? 30 : 21}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle">${i === 0 ? 'C' : (i === 1 || i === 4) ? 'M' : 'E'}</text><text x="${pos[i][0]}" y="${pos[i][1] + 43}" text-anchor="middle">${d.selectedEntity === i ? '* ' : ''}${n}</text></g>`).join('')
+    + names.slice(0, nn).map((n, i) => `<g tabindex="${d.selectedEntity === i ? '0' : '-1'}" role="button" aria-label="${esc(n)}${d.selectedEntity === i ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}"><circle class="nodec ${d.selectedEntity === i ? 'chosen' : ''}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i === 0 ? 30 : 21}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle">${i === 0 ? 'C' : (i === 1 || i === 4) ? 'M' : 'E'}</text><text x="${pos[i][0]}" y="${pos[i][1] + 43}" text-anchor="middle">${d.selectedEntity === i ? '* ' : ''}${n}</text></g>`).join('')
     + `</svg></div>`;
   const name = names[d.selectedEntity] || names[0];
   return heading(btn(T('Inspect transaction', 'Periksa transaksi'), 'go', 'transactions', '', 'table'))
@@ -2481,7 +2521,7 @@ function mlLab() {
     + contextBar()
     + banner(T('No trained experiment or verified ML metric is available. G0b is deferred; this is an evidence inventory.', 'Belum ada eksperimen terlatih atau metrik ML terverifikasi. G0b ditunda; ini inventaris bukti.'))
     + panel(T('Experiment inventory', 'Inventaris eksperimen'), table([T('Candidate', 'Kandidat'), T('Dataset / split', 'Dataset / split'), T('AP', 'AP'), T('Brier', 'Brier'), T('Evidence', 'Bukti'), T('Inspect', 'Periksa')], [['Dummy / rules', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'baseline')], ['LightGBM candidate', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'candidate')], ['XGBoost candidate', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'alternative')]], '', T('Experiment inventory table', 'Tabel inventaris eksperimen')), T('No fabricated comparison or metric', 'Tanpa komparasi atau metrik rekaan'), '', true)
-    + `<div class="split">${panel(T('Precision–recall and calibration', 'Precision–recall dan kalibrasi'), `<svg class="chart" viewBox="0 0 480 190" role="img" aria-label="${T('Empty plot, no verified metrics', 'Plot kosong, tanpa metrik terverifikasi')}">${[30, 65, 100, 135, 170].map(y => `<path d="M42 ${y} H462" class="grid"/>`).join('')}<path d="M42 20 V170 H462" class="axis" fill="none"/><text x="245" y="93" text-anchor="middle" style="font-size:14px">${T('No verified report', 'Tidak ada laporan terverifikasi')}</text><text x="245" y="185" text-anchor="middle">${T('Recall / probability', 'Recall / probabilitas')}</text></svg>`)}${panel(T('Selected research record', 'Rekaman riset terpilih'), kv([[T('Candidate', 'Kandidat'), v === 'candidate' ? 'LightGBM' : v === 'baseline' ? 'Dummy / rules' : 'XGBoost'], [T('Dataset admission', 'Penerimaan dataset'), T('G3 pending', 'G3 tertunda')], [T('Champion evaluation', 'Evaluasi champion'), T('G4 pending', 'G4 tertunda')], [T('Report hash', 'Hash laporan'), 'N/A'], [T('Public model training', 'Training model publik'), T('Unavailable', 'Tidak tersedia')]]) + `<hr class="hr">` + btn(T('Locate evidence index', 'Cari indeks bukti'), 'go', 'about', '', 'arrow'))}</div>`;
+    + `<div class="split">${panel(T('Precision–recall and calibration', 'Precision–recall dan kalibrasi'), `<svg class="chart" viewBox="0 0 480 190" role="img" aria-label="${T('Empty plot, no verified metrics', 'Plot kosong, tanpa metrik terverifikasi')}">${[30, 65, 100, 135, 170].map(y => `<path d="M42 ${y} H462" class="grid"/>`).join('')}<path d="M42 20 V170 H462" class="axis" fill="none"/><text x="245" y="93" text-anchor="middle" style="font-size:14px">${T('No verified report', 'Tidak ada laporan terverifikasi')}</text><text x="245" y="185" text-anchor="middle">${T('Recall / probability', 'Recall / probabilitas')}</text></svg><details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body">${table([T('Metric', 'Metrik'), T('Status', 'Status')], [[T('Precision–Recall AUC (AP)', 'Precision–Recall AUC (AP)'), 'N/A'], [T('Brier calibration score', 'Skor kalibrasi Brier'), 'N/A']], T('G0b verification deferred; zero fabricated scores', 'Verifikasi G0b ditunda; nol skor rekaan'), T('Calibration chart table alternative', 'Alternatif tabel grafik kalibrasi'))}</div></details>`)}${panel(T('Selected research record', 'Rekaman riset terpilih'), kv([[T('Candidate', 'Kandidat'), v === 'candidate' ? 'LightGBM' : v === 'baseline' ? 'Dummy / rules' : 'XGBoost'], [T('Dataset admission', 'Penerimaan dataset'), T('G3 pending', 'G3 tertunda')], [T('Champion evaluation', 'Evaluasi champion'), T('G4 pending', 'G4 tertunda')], [T('Report hash', 'Hash laporan'), 'N/A'], [T('Public model training', 'Training model publik'), T('Unavailable', 'Tidak tersedia')]]) + `<hr class="hr">` + btn(T('Locate evidence index', 'Cari indeks bukti'), 'go', 'about', '', 'arrow'))}</div>`;
 }
 
 function dataEngineering() {
@@ -2941,18 +2981,25 @@ function closeCtxMenu() {
 function openCtxMenu(txId, x, y) {
   const m = document.getElementById('ctx-menu');
   if (!m || !txBy(txId)) return;
-  m.innerHTML = [
+  const items = [
     btn(T('Inspect in drawer', 'Periksa di laci'), 'tx', txId, '', 'arrow'),
     btn(T('Decision trace', 'Jejak keputusan'), 'txgo', `${txId}|engine`, '', 'cpu'),
     btn(T('Explanation profile', 'Profil penjelasan'), 'txgo', `${txId}|explainability`, '', 'bars'),
     btn(T('Triage / Case', 'Triase / Kasus'), 'txgo', `${txId}|cases`, '', 'folder'),
     btn(T('Copy TX ID', 'Salin ID TX'), 'copy', txId, '', 'copy')
-  ].join('');
+  ].map((h, i) => h.replace('<button ', `<button role="menuitem" tabindex="${i === 0 ? '0' : '-1'}" `));
+  m.innerHTML = items.join('');
   m.hidden = false;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   m.style.left = Math.min(vw - 220, Math.max(8, x)) + 'px';
   m.style.top = Math.min(vh - 190, Math.max(8, y)) + 'px';
+  m.querySelector('button')?.focus();
+}
+
+function announceReplay(msg) {
+  const el = document.getElementById('replay-live');
+  if (el) el.textContent = msg;
 }
 
 function buildHash() {
@@ -3213,6 +3260,7 @@ function action(a, arg, el = null) {
         }
       }
       log('REPLAY_' + arg.toUpperCase(), `cursor ${d.cursor}`);
+      announceReplay(`${T('Replay', 'Replay')}: ${status(d.run)} · ${d.cursor}/16 · ${txs().at(-1)?.id || ''}`);
       render();
       break;
     case 'resetreplay':
@@ -3223,7 +3271,7 @@ function action(a, arg, el = null) {
       break;
     case 'caprequest': d.capacityReq = true; log('CAPACITY_REQUEST', '+2'); render(); break;
     case 'capapprove':
-      if (d.capacityReq) { d.extension += 2; d.capacityReq = false; d.run = 'PAUSED'; log('SIMULATED_CHECKER_CAPACITY', '+2'); render(); toast(T('Simulated extension applied; ready to step', 'Ekstensi simulasi diterapkan; siap melangkah')); }
+      if (d.capacityReq) { d.extension += 2; d.capacityReq = false; d.run = 'PAUSED'; log('SIMULATED_CHECKER_CAPACITY', '+2'); announceReplay(T('Extension approved; replay cursor budget increased by 2.', 'Ekstensi disetujui; anggaran kursor bertambah 2.')); render(); toast(T('Simulated extension applied; ready to step', 'Ekstensi simulasi diterapkan; siap melangkah')); }
       break;
     case 'graphview': d.graphList = arg === 'list'; render(); break;
     case 'node': d.selectedEntity = +arg; render(); break;
@@ -3581,6 +3629,47 @@ document.addEventListener('keydown', e => {
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('svg g[data-act]')) {
     e.preventDefault(); action(e.target.dataset.act, e.target.dataset.arg, e.target); return;
+  }
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+    const tab = e.target.closest?.('[role="tablist"] [role="tab"]');
+    if (tab) {
+      e.preventDefault();
+      const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+      const cur = tabs.indexOf(tab);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (cur + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : tabs.length - 1)) % tabs.length;
+      tabs.forEach((t, i) => t.setAttribute('tabindex', i === next ? '0' : '-1'));
+      tabs[next]?.focus();
+      return;
+    }
+    const gNode = e.target.matches?.('svg g[data-act="node"]') ? e.target : null;
+    if (gNode) {
+      e.preventDefault();
+      const nodes = [...gNode.closest('svg').querySelectorAll('g[data-act="node"]')];
+      const cur = nodes.indexOf(gNode);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? nodes.length - 1 : (cur + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : nodes.length - 1)) % nodes.length;
+      nodes.forEach((n, i) => n.setAttribute('tabindex', i === next ? '0' : '-1'));
+      nodes[next]?.focus();
+      return;
+    }
+    const menuBtn = e.target.closest?.('.ctxmenu [role="menuitem"]');
+    if (menuBtn) {
+      e.preventDefault();
+      const items = [...menuBtn.closest('.ctxmenu').querySelectorAll('[role="menuitem"]')];
+      const cur = items.indexOf(menuBtn);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (cur + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length;
+      items.forEach((m, i) => m.setAttribute('tabindex', i === next ? '0' : '-1'));
+      items[next]?.focus();
+      return;
+    }
+    const navBtn = e.target.closest?.('#nav-scroll .navlink');
+    if (navBtn && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      const links = [...document.querySelectorAll('#nav-scroll .navlink')];
+      const cur = links.indexOf(navBtn);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : (cur + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length;
+      links[next]?.focus();
+      return;
+    }
   }
   if (e.key === 'Enter' && e.target.id === 'tx-query') { S.query = e.target.value; syncHash(); render(); return; }
   const editing = e.target.matches('input,textarea,select,[contenteditable="true"]');
