@@ -289,5 +289,9 @@ assert(htmlV11.includes('@container'), 'Missing container query support');
 assert(htmlV11.includes('mobile-bottom'), 'Missing mobile bottom bar');
 assert(htmlV11.includes('resp-table'), 'Missing responsive card table class');
 assert(htmlV11.includes('pointer: coarse'), 'Missing coarse pointer rules');
+assert(htmlV11.includes('overscroll-behavior'), 'Missing overscroll-behavior native feel');
+assert(htmlV11.includes('safe-area-inset'), 'Missing safe-area insets');
+assert(htmlV11.includes('SCROLL_POS'), 'Missing per-page scroll restoration');
+assert(htmlV11.includes('ctx-menu'), 'Missing context menu');
 
 console.log(`PASS verify-v11-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);

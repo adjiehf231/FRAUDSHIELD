@@ -157,6 +157,8 @@ body.compact {
 html {
   scrollbar-color: var(--line-strong) var(--surface);
   scroll-padding-top: calc(var(--head) + var(--sp-4));
+  scroll-behavior: smooth;
+  overscroll-behavior-y: none;
 }
 body {
   margin: 0;
@@ -165,7 +167,13 @@ body {
   color: var(--text);
   font-variant-numeric: tabular-nums;
   min-width: 0;
+  overflow-x: clip;
 }
+button, a, summary, select, input, .queuebtn, .navlink, tr[data-row-key] {
+  touch-action: manipulation;
+}
+.navscroll, .tablewrap, .dialog { overscroll-behavior: contain; }
+.graphbox { overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--heading); line-height: 1.25; }
 h1 { font-size: var(--fs-xl); font-weight: 650; letter-spacing: -0.45px; }
@@ -1365,6 +1373,44 @@ tr[data-row-key] { cursor: pointer; }
   .rowcheck { width: 22px; height: 22px; min-height: 22px; }
 }
 
+/* FASE 5: Safe Area Insets & Native Context Menu */
+.topbar { padding-top: env(safe-area-inset-top, 0px); }
+.sidebar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.mobile-bottom { padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); }
+.ctxmenu {
+  position: fixed;
+  z-index: var(--z-toast);
+  min-width: 210px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  display: grid;
+  gap: 2px;
+}
+.ctxmenu[hidden] { display: none; }
+.ctxmenu button {
+  border: 0;
+  background: transparent;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: var(--fs-sm);
+}
+.ctxmenu button:hover:not(:disabled) {
+  background: var(--selected);
+  color: var(--link);
+}
+.toast {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+}
+@media (max-width: 767px) {
+  .toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
@@ -1377,6 +1423,7 @@ tr[data-row-key] { cursor: pointer; }
 <body class="carbon">
 <div id="app"></div>
 <div id="overlay" class="overlay" hidden></div>
+<div id="ctx-menu" class="ctxmenu" role="menu" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <noscript>JavaScript is required for this offline interactive prototype. / JavaScript diperlukan untuk prototipe luring ini.</noscript>
 <script>
@@ -2542,19 +2589,19 @@ function restoreFocus(m) {
 function stateView() {
   if (S.viewState === 'loading') {
     return heading() + contextBar()
-      + banner(T('Simulated Loading State (CLS = 0 layout reservation).', 'Simulasi Status Memuat (reservasi tata letak CLS = 0).'))
+      + banner(T('Synchronizing bounded risk snapshot & policy cache (CLS = 0 layout reserved).', 'Menyinkronkan snapshot risiko terbatas & cache kebijakan (tata letak CLS = 0 terpesan).'))
       + (S.page === 'cases' ? UI.Skeleton({ kind: 'cases' }) : UI.Skeleton({ kind: 'metrics' }) + `<div class="split"><section class="panel"><div class="panelbody"><div class="skel h-xl"></div></div></section><section class="panel"><div class="panelbody"><div class="skel h-xl"></div></div></section></div>`);
   }
   if (S.viewState === 'error') {
     return heading() + contextBar() + panel(
       T('Service temporarily unavailable (503 SCORING_UNAVAILABLE)', 'Layanan sementara tidak tersedia (503 SCORING_UNAVAILABLE)'),
-      banner(T('Simulated failure: request could not reach scoring authority. No state mutation occurred.', 'Kegagalan simulasi: permintaan tidak dapat menjangkau otoritas scoring. Tidak ada mutasi status.'), 'bad')
-      + `<div class="row" style="margin-top:12px">${btn(T('Retry request', 'Coba ulang'), 'viewnormal', '', 'primary', 'refresh')}</div>`
+      banner(T('Simulated failure: request could not reach scoring authority. Local workspace state and drafts remain intact.', 'Kegagalan simulasi: permintaan tidak dapat menjangkau otoritas scoring. Status workspace dan draf lokal tetap aman.'), 'bad')
+      + `<div class="row" style="margin-top:12px">${btn(T('Retry request', 'Coba ulang'), 'viewnormal', '', 'primary', 'refresh')}${btn(T('Inspect stale snapshot', 'Periksa snapshot basi'), 'viewstale', '', '', 'clock')}</div>`
     );
   }
   if (S.viewState === 'stale') {
     return heading() + contextBar()
-      + banner(T('Stale / Offline Snapshot Mode: showing last verified cutoff. Live mutations paused.', 'Mode Snapshot Basi / Luring: menampilkan batas waktu terverifikasi terakhir. Mutasi langsung dijeda.'), 'warn')
+      + banner(T('Stale / Offline Snapshot Mode: showing last verified cutoff. Live mutations paused cleanly.', 'Mode Snapshot Basi / Luring: menampilkan batas waktu terverifikasi terakhir. Mutasi langsung dijeda dengan aman.'), 'warn')
       + `<div style="margin-bottom:8px">${btn(T('Reconnect (Normal mode)', 'Hubungkan kembali (Mode normal)'), 'viewnormal', '', 'primary', 'refresh')}</div>`
       + (renderers[S.page] || overview)();
   }
@@ -2832,9 +2879,37 @@ function render(focus = false) {
   else restoreFocus(prev);
 }
 
+const SCROLL_POS = new Map();
+
+function loadPrefs() {
+  let themeSaved = false;
+  try {
+    const raw = window.localStorage?.getItem('fs_v11_prefs');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p.theme === 'dark' || p.theme === 'light') { S.theme = p.theme; themeSaved = true; }
+      if (p.lang === 'en' || p.lang === 'id') S.lang = p.lang;
+      if (typeof p.compact === 'boolean') S.compact = p.compact;
+    }
+  } catch (_) {}
+  if (!themeSaved) {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) S.theme = 'light';
+    } catch (_) {}
+  }
+}
+
+function savePrefs() {
+  try {
+    window.localStorage?.setItem('fs_v11_prefs', JSON.stringify({ theme: S.theme, lang: S.lang, compact: S.compact }));
+  } catch (_) {}
+}
+
 function go(page) {
   if (!pages.some(p => p[0] === page)) return;
+  closeCtxMenu();
   closeDialog(false);
+  if (typeof window !== 'undefined' && S.page) SCROLL_POS.set(S.page, window.scrollY || 0);
   S.page = page;
   S.navOpen = false;
   S.navGroup = -1;
@@ -2843,19 +2918,41 @@ function go(page) {
   if (!S.auth && page !== 'login') S.page = 'login';
   syncHash();
   render(true);
-  window.scrollTo(0, 0);
+  if (typeof window !== 'undefined') window.scrollTo(0, SCROLL_POS.get(S.page) || 0);
 }
 
 let lastUndo = null;
 function toast(msg, canUndo = false) {
   const e = document.getElementById('toast');
   if (!e) return;
-  e.innerHTML = canUndo
-    ? `<span>${esc(msg)}</span>${UI.Button({ label: T('Undo', 'Urungkan'), action: 'undo', variant: 'ghost btn--sm' })}`
-    : `<span>${esc(msg)}</span>`;
+  e.innerHTML = `<span class="spacer">${esc(msg)}</span>`
+    + (canUndo ? UI.Button({ label: T('Undo', 'Urungkan'), action: 'undo', variant: 'ghost btn--sm' }) : '')
+    + UI.IconButton({ label: T('Dismiss', 'Tutup'), action: 'toastclose', icon: 'close', cls: 'btn--sm ghost' });
   e.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { e.hidden = true; }, canUndo ? 6000 : 3600);
+}
+
+function closeCtxMenu() {
+  const m = document.getElementById('ctx-menu');
+  if (m) { m.hidden = true; m.innerHTML = ''; }
+}
+
+function openCtxMenu(txId, x, y) {
+  const m = document.getElementById('ctx-menu');
+  if (!m || !txBy(txId)) return;
+  m.innerHTML = [
+    btn(T('Inspect in drawer', 'Periksa di laci'), 'tx', txId, '', 'arrow'),
+    btn(T('Decision trace', 'Jejak keputusan'), 'txgo', `${txId}|engine`, '', 'cpu'),
+    btn(T('Explanation profile', 'Profil penjelasan'), 'txgo', `${txId}|explainability`, '', 'bars'),
+    btn(T('Triage / Case', 'Triase / Kasus'), 'txgo', `${txId}|cases`, '', 'folder'),
+    btn(T('Copy TX ID', 'Salin ID TX'), 'copy', txId, '', 'copy')
+  ].join('');
+  m.hidden = false;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+  m.style.left = Math.min(vw - 220, Math.max(8, x)) + 'px';
+  m.style.top = Math.min(vh - 190, Math.max(8, y)) + 'px';
 }
 
 function buildHash() {
@@ -2992,10 +3089,12 @@ function action(a, arg, el = null) {
   }
   const d = D(), c = ccur();
   switch (a) {
-    case 'go': go(arg); break;
+    case 'go': closeCtxMenu(); go(arg); break;
     case 'close': closeDialog(); break;
-    case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; render(); break;
-    case 'language': S.lang = S.lang === 'en' ? 'id' : 'en'; render(); break;
+    case 'toastclose': { const e = document.getElementById('toast'); if (e) e.hidden = true; break; }
+    case 'viewstale': S.viewState = 'stale'; render(); break;
+    case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; savePrefs(); render(); break;
+    case 'language': S.lang = S.lang === 'en' ? 'id' : 'en'; savePrefs(); render(); break;
     case 'mobile':
       S.navOpen = !S.navOpen;
       render();
@@ -3021,6 +3120,7 @@ function action(a, arg, el = null) {
       break;
     case 'compact':
       S.compact = !S.compact;
+      savePrefs();
       render();
       toast(S.compact ? T('Density: compact', 'Densitas: padat') : T('Density: comfortable', 'Densitas: nyaman'));
       break;
@@ -3397,7 +3497,8 @@ function stepTableSelection(delta) {
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (el && !el.disabled) { action(el.dataset.act, el.dataset.arg || '', el); return; }
+  if (el && !el.disabled) { closeCtxMenu(); action(el.dataset.act, el.dataset.arg || '', el); return; }
+  closeCtxMenu();
   const tr = e.target.closest('tr[data-row-key]');
   if (tr && !e.target.closest('button,input,select,a,label')) {
     const key = tr.dataset.rowKey;
@@ -3405,6 +3506,13 @@ document.addEventListener('click', e => {
   }
   if (e.target.id === 'overlay') closeDialog();
   else if (S.navGroup >= 0 && !e.target.closest('.sidebar')) { S.navGroup = -1; render(); }
+});
+document.addEventListener('contextmenu', e => {
+  const tr = e.target.closest?.('tr[data-row-key]');
+  if (tr && txBy(tr.dataset.rowKey) && txs().includes(txBy(tr.dataset.rowKey))) {
+    e.preventDefault();
+    openCtxMenu(tr.dataset.rowKey, e.clientX, e.clientY);
+  }
 });
 document.addEventListener('focusin', e => {
   if (S.navGroup >= 0 && (!e.target.closest || !e.target.closest('.navgroup.open'))) { S.navGroup = -1; render(); }
@@ -3446,6 +3554,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); return; }
   if (e.key === 'Escape') {
+    closeCtxMenu();
     if (dialogOpen) closeDialog();
     else if (S.navOpen || S.navGroup >= 0) {
       const wasMobile = S.navOpen; S.navOpen = false; S.navGroup = -1; render();
@@ -3505,6 +3614,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   });
 }
 
+loadPrefs();
 parseHash();
 render();
 </script>
