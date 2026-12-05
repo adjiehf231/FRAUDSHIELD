@@ -499,6 +499,23 @@ textarea { min-height: 92px; resize: vertical; }
 }
 .metric strong:has(.mono) { font-family: var(--mono); }
 .metric .meta { font-size: var(--fs-xs); color: var(--muted); }
+.metric .metric-bar {
+  height: 3px;
+  border-radius: var(--r-xs);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  margin-top: 9px;
+  overflow: hidden;
+}
+.metric .metric-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--link);
+  transform-origin: left center;
+}
+.metric--good .metric-bar > i { background: var(--green); }
+.metric--warn .metric-bar > i { background: var(--amber); }
+.metric--bad .metric-bar > i, .metric.is-error .metric-bar > i { background: var(--red); }
 .metric .good { color: var(--green); }
 .metric .bad { color: var(--red); }
 .metric .warn { color: var(--amber); }
@@ -546,25 +563,35 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
   font-size: var(--fs-xs);
 }
 
-/* UI.Tabs */
+/* UI.Tabs (FASE B: Recessed Segmented Track + Floating Active Capsule) */
 .tabs {
-  display: flex;
-  gap: var(--sp-1);
+  display: inline-flex;
+  gap: 3px;
   flex-wrap: wrap;
-  padding: 0 0 6px;
-  border-bottom: 1px solid var(--line);
+  padding: 3px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
 }
 .tabs button {
   background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
   color: var(--muted);
-  padding: 7px 10px;
+  min-height: 28px;
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+  transition: background-color var(--dur-fast) var(--ease-enter), color var(--dur-fast) var(--ease-enter), border-color var(--dur-fast) var(--ease-enter), box-shadow var(--dur-fast) var(--ease-enter);
+}
+.tabs button:hover:not(:disabled):not(.selected) {
+  color: var(--text);
+  background: var(--raised);
 }
 .tabs button.selected, .tabs button[aria-selected="true"] {
-  border-color: var(--link);
-  color: var(--link);
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
 
@@ -838,6 +865,29 @@ main:focus { outline: none; }
 .span-4 { grid-column: span 4; }
 .span-3 { grid-column: span 3; }
 
+/* FASE B: Master-Detail Live Split Inspector */
+.master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.master-detail.has-inspector {
+  grid-template-columns: minmax(0, 1fr) 368px;
+}
+.master-detail > * { min-width: 0; }
+.inspector-pane {
+  position: sticky;
+  top: calc(var(--head) + var(--sp-3));
+  min-width: 0;
+}
+@media (max-width: 1199px) {
+  .master-detail.has-inspector {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inspector-pane { position: static; }
+}
+
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(240px, 1fr);
@@ -1103,20 +1153,34 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
   animation: fadeIn var(--dur-fast) var(--ease-enter);
 }
 .toast[hidden] { display: none; }
-.chipbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chipbar {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 3px;
+  background: var(--sunken);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
 .chip {
-  min-height: 28px;
-  padding: 4px 10px;
+  min-height: 26px;
+  padding: 3px 10px;
   border-radius: var(--r-sm);
   font-size: var(--fs-xs);
-  border: 1px solid var(--line-strong);
-  background: var(--sunken);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted);
 }
+.chip:hover:not(:disabled):not(.selected) {
+  color: var(--text);
+  background: var(--raised);
+}
 .chip.selected {
-  background: var(--selected);
+  background: var(--surface);
   border-color: var(--link);
   color: var(--link);
+  box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
 .bulkbar {
@@ -1798,17 +1862,21 @@ const UI = {
       + `</section>`;
   },
 
-  Metric({ id = '', label, value, meta, kind = '', icon = 'chart', loading = false, error = '' } = {}) {
+  Metric({ id = '', label, value, meta, kind = '', icon = 'chart', ratio = null, loading = false, error = '' } = {}) {
     const keyAttr = id ? ` data-metric-key="${esc(id)}"` : '';
     const valStr = String(error ? 'N/A' : value);
     const toneCls = !error && ['good', 'warn', 'bad'].includes(kind) ? `metric--${kind}` : '';
     if (loading) {
       return `<div class="metric"${keyAttr} aria-busy="true"><div class="skel" style="width:60%"></div><div class="skel h-lg" style="margin:10px 0"></div><div class="skel" style="width:45%"></div></div>`;
     }
+    const barHtml = !error && typeof ratio === 'number' && Number.isFinite(ratio)
+      ? `<div class="metric-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, ratio)).toFixed(1)}%"></i></div>`
+      : '';
     return `<div class="metric ${toneCls} ${error ? 'is-error' : ''}"${keyAttr} data-metric-val="${esc(valStr)}">`
       + `<div class="metric-label"><span>${esc(label)}</span>${I(icon)}</div>`
       + `<strong class="${error ? 'bad' : kind}">${esc(valStr)}</strong>`
       + `<div class="meta">${esc(error || meta)}</div>`
+      + barHtml
       + `</div>`;
   },
 
@@ -1830,10 +1898,10 @@ const UI = {
       + `</div>`;
   },
 
-  Tabs({ items, label = '' } = {}) {
+  Tabs({ items, label = '', panelId = '' } = {}) {
     return `<div class="tabs" role="tablist" aria-label="${esc(label || T('View options', 'Pilihan tampilan'))}">`
       + items.map(([lab, act, arg, active]) =>
-          `<button type="button" role="tab" tabindex="${active ? '0' : '-1'}" aria-selected="${active ? 'true' : 'false'}" class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
+          `<button type="button" role="tab" tabindex="${active ? '0' : '-1'}" aria-selected="${active ? 'true' : 'false'}"${panelId ? ` aria-controls="${esc(panelId)}"` : ''} class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
         ).join('')
       + `</div>`;
   },
@@ -1914,7 +1982,7 @@ const kv = items => `<dl class="kv">${items.map(([k, v]) => `<dt>${esc(k)}</dt><
 const field = (label, id, value, type = 'text', extra = '') => UI.Field({ label, id, value, type, extra });
 const select = (label, id, opts, val, extra = '') => UI.Select({ label, id, options: opts, value: val, extra });
 const table = (headers, rows, foot = '', label = '') => UI.Table({ headers, rows, foot, label });
-const metric = (label, value, meta, kind = '', icon = 'chart') => UI.Metric({ label, value, meta, kind, icon });
+const metric = (label, value, meta, kind = '', icon = 'chart', ratio = null) => UI.Metric({ label, value, meta, kind, icon, ratio });
 const list = items => `<div class="list">${items.map(([title, desc, tail]) => `<div class="listitem"><div class="lead"><strong>${esc(title)}</strong><p>${esc(desc)}</p></div>${tail || ''}</div>`).join('')}</div>`;
 const tabs = items => UI.Tabs({ items });
 
@@ -2020,6 +2088,7 @@ const defaults = () => ({
   navFlyTop: 72,
   compact: false,
   reduceMotion: false,
+  inspectorOpen: true,
   graphTab: 'graph',
   tour: -1,
   caseDraft: '',
@@ -2300,10 +2369,10 @@ function overview() {
   const scored = a.filter(x => x.risk != null), mature = a.filter(x => x.label !== 'IMMATURE');
   const loss = scored.reduce((s, x) => s + x.amount * x.risk / 100 * 0.8, 0);
   const strip = `<div class="metricstrip">`
-    + metric(T('Processed events', 'Event diproses'), num(a.length), T('Scoped fixture · committed', 'Fixture tercakup · committed'), '', 'pulse')
-    + metric(T('Predicted high risk', 'Prediksi risiko tinggi'), num(h.length), `${pct(h.length, scored.length)} ${T('of scored', 'dari berskor')}`, 'bad', 'warn')
+    + metric(T('Processed events', 'Event diproses'), num(a.length), T('Scoped fixture · committed', 'Fixture tercakup · committed'), '', 'pulse', a.length / 16 * 100)
+    + metric(T('Predicted high risk', 'Prediksi risiko tinggi'), num(h.length), `${pct(h.length, scored.length)} ${T('of scored', 'dari berskor')}`, 'bad', 'warn', scored.length ? h.length / scored.length * 100 : 0)
     + metric(T('Estimated loss', 'Estimasi kerugian'), scored.length ? shortMoney(loss) : 'N/A', T('Σ p × amount × 0.8 · illustrative', 'Σ p × nominal × 0,8 · ilustratif'), '', 'chart')
-    + metric(T('Review required', 'Perlu tinjauan'), num(r.length), `${num(a.filter(x => x.risk === null).length)} ${T('unscored', 'tanpa skor')}`, 'warn', 'folder')
+    + metric(T('Review required', 'Perlu tinjauan'), num(r.length), `${num(a.filter(x => x.risk === null).length)} ${T('unscored', 'tanpa skor')}`, 'warn', 'folder', a.length ? r.length / a.length * 100 : 0)
     + `</div>`;
   const tr = panel(T('Transaction activity', 'Aktivitas transaksi'), trend(a), T('Counts by source order · synthetic', 'Jumlah menurut urutan sumber · sintetis'), btn(T('Analytics', 'Analitik'), 'go', 'analytics', '', 'arrow'), false, 'span-8');
   const dist = panel(T('Risk distribution', 'Distribusi risiko'), distribution(a), `${num(a.length)} ${T('events incl. unscored', 'event termasuk tanpa skor')}`, '', false, 'span-4');
@@ -2349,12 +2418,24 @@ function txSummary(x, full = false) {
 
 function transactions() {
   const a = sorted(filtered());
+  const x = current();
+  const inspBtn = UI.Button({
+    label: S.inspectorOpen ? T('Hide inspector', 'Sembunyikan inspektur') : T('Show inspector', 'Tampilkan inspektur'),
+    action: 'toggleinspector',
+    variant: S.inspectorOpen ? 'selected btn--sm' : 'ghost btn--sm',
+    icon: 'layers',
+    extra: `aria-expanded="${S.inspectorOpen ? 'true' : 'false'}"`
+  });
+  const recordsPanel = panel(T('Transaction records', 'Data transaksi'),
+    filterBar() + txTable(a)
+    + `<div class="toolbar">${btn(T('Save scoped view', 'Simpan tampilan'), 'saveview', '', '', 'check')}${btn(T('Restore saved view', 'Pulihkan tampilan'), 'restoreview', '', '', 'refresh')}${D().savedFilter ? tag(T('View saved', 'Tampilan tersimpan'), 'good') : ''}</div>`,
+    T('Bounded synthetic data · click row or j/k to preview', 'Data sintetis terbatas · klik baris atau j/k untuk pratinjau'), inspBtn, true);
+  const inspector = S.inspectorOpen
+    ? `<aside class="inspector-pane" aria-label="${esc(T('Live transaction inspector', 'Inspektur transaksi langsung'))}">${panel(T('Live inspector', 'Inspektur langsung'), txSummary(x, true), x ? `${x.id} · ${x.time} UTC` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`
+    : '';
   return heading(btn(T('Export filtered CSV', 'Ekspor CSV terfilter'), 'export', '', '', 'download'))
     + contextBar()
-    + panel(T('Transaction records', 'Data transaksi'),
-        filterBar() + txTable(a)
-        + `<div class="toolbar">${btn(T('Save scoped view', 'Simpan tampilan'), 'saveview', '', '', 'check')}${btn(T('Restore saved view', 'Pulihkan tampilan'), 'restoreview', '', '', 'refresh')}${D().savedFilter ? tag(T('View saved', 'Tampilan tersimpan'), 'good') : ''}</div>`,
-        T('Bounded synthetic data · no hidden label fields', 'Data sintetis terbatas · tanpa kolom label tersembunyi'), '', true);
+    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}">${recordsPanel}${inspector}</div>`;
 }
 
 function live() {
@@ -2374,8 +2455,8 @@ function live() {
   return heading(ctrl) + contextBar()
     + `<div class="metricstrip">`
     + metric(`${T('Replay state', 'Status replay')}${state === 'RUNNING' ? ' · LIVE' : ''}`, status(state), `RUN-${S.scope}-UX`, '', 'pulse')
-    + metric(T('Committed cursor', 'Kursor committed'), `${d.cursor}/16`, T('Source order · manual step', 'Urutan sumber · langkah manual'))
-    + metric(T('Admission left', 'Sisa penerimaan'), Math.max(0, 2 + d.extension - Math.max(0, d.cursor - 12)), T('Illustrative interval budget', 'Anggaran interval ilustratif'), 'warn')
+    + metric(T('Committed cursor', 'Kursor committed'), `${d.cursor}/16`, T('Source order · manual step', 'Urutan sumber · langkah manual'), '', 'clock', d.cursor / 16 * 100)
+    + metric(T('Admission left', 'Sisa penerimaan'), Math.max(0, 2 + d.extension - Math.max(0, d.cursor - 12)), T('Illustrative interval budget', 'Anggaran interval ilustratif'), 'warn', 'chart', (Math.max(0, 2 + d.extension - Math.max(0, d.cursor - 12)) / Math.max(1, 2 + d.extension)) * 100)
     + metric(T('Active cases', 'Kasus aktif'), nActive(), T('No live backend', 'Tanpa backend langsung'))
     + `</div>`
     + `<div class="live-banner-slot">`
@@ -2464,9 +2545,11 @@ function network() {
     + banner(T('Observed synthetic edges only. Graph expansion is capped; no relationship establishes guilt.', 'Hanya relasi sintetis teramati. Ekspansi graf dibatasi; relasi bukan bukti kesalahan.'))
     + `<div class="bento">`
     + panel(T('Entity relationship map', 'Peta relasi entitas'),
-        UI.Tabs({ items: [[T('Graph', 'Graf'), 'graphview', 'graph', !d.graphList], [T('Accessible list', 'Daftar aksesibel'), 'graphview', 'list', d.graphList]], label: T('Network view mode', 'Mode tampilan jaringan') })
+        UI.Tabs({ items: [[T('Graph', 'Graf'), 'graphview', 'graph', !d.graphList], [T('Accessible list', 'Daftar aksesibel'), 'graphview', 'list', d.graphList]], label: T('Network view mode', 'Mode tampilan jaringan'), panelId: 'network-view-panel' })
         + `<div class="row" style="margin:10px 0">${btn(T('Expand', 'Perluas'), 'graphexpand', '', '', 'plus')}${iconBtn(T('Zoom in', 'Perbesar'), 'zoom', '1', 'plus')}${iconBtn(T('Zoom out', 'Perkecil'), 'zoom', '-1', 'minus')}${btn(T('Reset', 'Atur ulang'), 'graphreset', '', '', 'refresh')}</div>`
+        + `<div id="network-view-panel" role="tabpanel">`
         + (d.graphList ? table([T('Entity', 'Entitas'), T('Source', 'Sumber'), T('Inspect', 'Periksa')], names.slice(0, nn).map((n, i) => [n, 'UX-FS-001', btn(T('Inspect', 'Periksa'), 'node', i)]), '', T('Network entities list', 'Daftar entitas jaringan')) : graph)
+        + `</div>`
         + `<div class="legend">${nn} ${T('displayed nodes', 'node ditampilkan')} · ${edges.filter(e => e.every(i => i < nn)).length} ${T('edges', 'edge')} · ${T('Prototype subset; production cap 200 / 400 / depth 2', 'Subset prototipe; batas produksi 200 / 400 / kedalaman 2')}</div>`
         + (!d.graphExpand ? banner(T('Truncated: one fixture node hidden. Expand to view.', 'Terpotong: satu node fixture tersembunyi. Perluas untuk melihat.'), 'warn') : ''),
         T('Scope-bound view', 'Tampilan sesuai cakupan'), '', false, 'span-8')
@@ -2515,10 +2598,11 @@ function alerts() {
     + (!rolePerm.canCaseWrite() ? banner(T('403 Read-only: active role cannot acknowledge or assign alerts (R03 §29).', '403 Baca saja: peran aktif tidak dapat mengakui atau menugaskan peringatan (R03 §29).'), 'bad') : '')
     + `<div class="metricstrip">`
     + metric(T('Alert queue', 'Antrean peringatan'), a.length, T('Synthetic scoped alerts', 'Peringatan sintetis tercakup'))
-    + metric(T('Unacknowledged', 'Belum diakui'), a.filter(x => !D().ack.includes(x.id)).length, T('Manual fixture status', 'Status fixture manual'), 'warn')
-    + metric(T('Unscored review', 'Tinjauan tanpa skor'), a.filter(x => x.risk === null).length, T('Probability unavailable', 'Probabilitas tidak tersedia'))
+    + metric(T('Unacknowledged', 'Belum diakui'), a.filter(x => !D().ack.includes(x.id)).length, T('Manual fixture status', 'Status fixture manual'), 'warn', 'bell', a.length ? a.filter(x => !D().ack.includes(x.id)).length / a.length * 100 : 0)
+    + metric(T('Unscored review', 'Tinjauan tanpa skor'), a.filter(x => x.risk === null).length, T('Probability unavailable', 'Probabilitas tidak tersedia'), '', 'info', a.length ? a.filter(x => x.risk === null).length / a.length * 100 : 0)
     + metric(T('Active cases', 'Kasus aktif'), nActive(), T('Illustrative workload', 'Beban kerja ilustratif'))
     + `</div>`
+    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}">`
     + panel(T('Priority queue', 'Antrean prioritas'),
         `<div class="toolbar"><div class="chipbar" role="group" aria-label="${esc(T('Alert presets', 'Preset peringatan'))}">${[['all', T('All', 'Semua')], ['high', T('High + Critical', 'Tinggi + Kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa Skor')]].map(([v, l]) => UI.Button({ label: l, action: 'quickfilter', arg: v, variant: `chip ${S.filter === v ? 'selected' : ''}` })).join('')}</div>${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'CRITICAL', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${UI.Button({ label: allChecked ? T('Unselect all', 'Batal pilih semua') : T('Select all', 'Pilih semua'), action: 'alertall', variant: 'ghost btn--sm mobile-select-all', disabled: !canOps })}${canUndoBar ? UI.Button({ label: T('Undo last ack', 'Urungkan akui terakhir'), action: 'undo', variant: 'ghost btn--sm', icon: 'refresh' }) : ''}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
         + bulkBar
@@ -2541,7 +2625,19 @@ function alerts() {
             foot: `${rows.length} ${T('synthetic alerts · bulk ack supports Undo', 'peringatan sintetis · aksi massal mendukung Urungkan')}`,
             label: T('Alert priority queue', 'Antrean prioritas peringatan')
           }),
-        T('Select alerts for bulk acknowledgement or open Triage directly', 'Pilih peringatan untuk pengakuan massal atau buka Triase langsung'), '', true);
+        T('Select alerts for bulk acknowledgement or click row / Triage directly', 'Pilih peringatan untuk pengakuan massal atau klik baris / Triase langsung'),
+        UI.Button({ label: S.inspectorOpen ? T('Hide inspector', 'Sembunyikan inspektur') : T('Show inspector', 'Tampilkan inspektur'), action: 'toggleinspector', variant: S.inspectorOpen ? 'selected btn--sm' : 'ghost btn--sm', icon: 'layers', extra: `aria-expanded="${S.inspectorOpen ? 'true' : 'false'}"` }),
+        true)
+    + (S.inspectorOpen ? (() => {
+        const ax = alertsSorted.find(it => it.id === S.selected) || alertsSorted[0] || current();
+        const c = ax ? caseFor(ax.id) : null;
+        const acked = ax ? D().ack.includes(ax.id) : false;
+        const quickAct = ax
+          ? `<div class="row" style="margin-bottom:10px">${UI.Button({ label: T('Triage', 'Triase'), action: 'assign', arg: ax.id, variant: 'primary btn--sm', icon: 'folder', disabled: !canOps })}${UI.Button({ label: T('Acknowledge', 'Akui'), action: 'ack', arg: ax.id, variant: 'btn--sm', disabled: acked || !canOps })}${c ? tag(c.id, 'info') : ''}</div>`
+          : '';
+        return `<aside class="inspector-pane" aria-label="${esc(T('Alert inspector', 'Inspektur peringatan'))}">${panel(T('Alert inspector', 'Inspektur peringatan'), quickAct + txSummary(ax, true), ax ? `AL-${ax.id.slice(3)} · ${acked ? T('Acknowledged', 'Diakui') : T('Open', 'Terbuka')}` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`;
+      })() : '')
+    + `</div>`;
 }
 
 function cases() {
@@ -3451,6 +3547,14 @@ function action(a, arg, el = null) {
     case 'expire': S.expired = true; S.auth = false; S.page = 'login'; S.errors = {}; render(true); break;
     case 'highview': S.filter = 'high'; syncHash(); go('transactions'); break;
     case 'resetfilters': resetFilters(); syncHash(); render(); break;
+    case 'toggleinspector': S.inspectorOpen = !S.inspectorOpen; render(); break;
+    case 'selecttx': {
+      const x = txBy(arg);
+      if (!x || !txs().includes(x)) break;
+      S.selected = x.id;
+      render();
+      break;
+    }
     case 'tx': {
       const x = txBy(arg);
       if (!x || !txs().includes(x)) break;
@@ -3823,7 +3927,11 @@ document.addEventListener('click', e => {
   const tr = e.target.closest('tr[data-row-key]');
   if (tr && !e.target.closest('button,input,select,a,label')) {
     const key = tr.dataset.rowKey;
-    if (txBy(key) && txs().includes(txBy(key))) { action('tx', key); return; }
+    if (txBy(key) && txs().includes(txBy(key))) {
+      if ((S.page === 'transactions' || S.page === 'alerts') && S.inspectorOpen && window.innerWidth >= 1200) action('selecttx', key);
+      else action('tx', key);
+      return;
+    }
   }
   if (e.target.id === 'overlay') closeDialog();
   else if (S.navGroup >= 0 && !e.target.closest('.sidebar')) { S.navGroup = -1; render(); }
@@ -3871,7 +3979,8 @@ document.addEventListener('input', e => {
   }
   if (e.target.id === 'command-query') {
     document.getElementById('command-results').innerHTML = commandResults(e.target.value);
-    e.target.setAttribute('aria-activedescendant', 'cmd-opt-0');
+    if (document.getElementById('cmd-opt-0')) e.target.setAttribute('aria-activedescendant', 'cmd-opt-0');
+    else e.target.removeAttribute('aria-activedescendant');
   }
   else if (e.target.id === 'case-note') S.caseDraft = e.target.value;
 });
