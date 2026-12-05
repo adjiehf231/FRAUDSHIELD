@@ -581,6 +581,35 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
   0%, 100% { opacity: 0.5; }
   50% { opacity: 0.88; }
 }
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes chartDraw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rowSlideEnter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes criticalPulse {
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(1.06); opacity: 0.85; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes fadeToast {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .skel {
   background: var(--raised);
   border-radius: var(--r-sm);
@@ -820,7 +849,44 @@ main:focus { outline: none; }
 .legend { display: flex; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); margin-top: 8px; }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .barline { height: 7px; background: var(--raised); border-radius: var(--r-xs); overflow: hidden; }
-.barline > i { height: 100%; display: block; background: var(--link); border-radius: var(--r-xs); }
+.barline > i { height: 100%; display: block; background: var(--link); border-radius: var(--r-xs); transform-origin: left center; }
+[data-anim-route="1"] .barline > i { animation: barGrow var(--dur-slow) var(--ease-move) both; }
+[data-anim-route="1"] .chart .series {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: chartDraw var(--dur-slow) var(--ease-enter) both;
+}
+[data-anim-route="1"] .graphbox svg .edge {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: chartDraw var(--dur-slow) var(--ease-enter) both;
+}
+#workspace-slot.anim-route { animation: pageEnter var(--dur-fast) var(--ease-enter); }
+tr[data-entered="1"] { animation: rowSlideEnter var(--dur-med) var(--ease-enter); }
+tr[data-entered="1"] .tag.critical { animation: criticalPulse 420ms var(--ease-enter) 1; }
+.live-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: livePulse 2.2s ease-in-out infinite;
+}
+body.tab-hidden .live-pulse { animation-play-state: paused !important; }
+.toast { animation: fadeToast 110ms var(--ease-enter); }
+.metric.is-updated { border-color: var(--link); }
+.metric.is-updated::after {
+  content: "Δ";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font: 650 10px var(--mono);
+  color: var(--link);
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: var(--ease-enter);
+}
 
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px 12px; margin: 0; font-size: var(--fs-sm); }
 .kv dt { color: var(--muted); }
@@ -1456,7 +1522,16 @@ tr[data-row-key] { cursor: pointer; }
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  tr[data-entered="1"] td:first-child { box-shadow: inset 3px 0 0 var(--link); }
+  tr[data-entered="1"] .tag.critical { outline: 1px solid var(--red); }
 }
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+body.reduced-motion tr[data-entered="1"] td:first-child { box-shadow: inset 3px 0 0 var(--link); }
+body.reduced-motion tr[data-entered="1"] .tag.critical { outline: 1px solid var(--red); }
 </style>
 </head>
 <body class="carbon">
@@ -1888,6 +1963,7 @@ const defaults = () => ({
   navGroup: -1,
   navFlyTop: 72,
   compact: false,
+  reduceMotion: false,
   graphTab: 'graph',
   tour: -1,
   caseDraft: '',
@@ -2144,7 +2220,7 @@ function trend(arr) {
   return `<svg class="chart" viewBox="0 0 530 215" role="img" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
     + [0, 1, 2, 3].map(i => `<line class="grid" x1="42" y1="${y(max * i / 3)}" x2="510" y2="${y(max * i / 3)}"/><text x="28" y="${y(max * i / 3) + 4}" text-anchor="end">${num(max * i / 3, 0)}</text>`).join('')
     + `<path class="area" d="M${x(0)} 180 L${pts.replaceAll(' ', ' L')} L${x(5)} 180 Z"/>`
-    + `<polyline class="series" points="${pts}"/>`
+    + `<polyline class="series" pathLength="100" points="${pts}"/>`
     + `<polyline points="${hp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/>`
     + vals.map((v, i) => `<circle class="point" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
     + `</svg>`
@@ -2236,11 +2312,12 @@ function live() {
     : tag(T('Read-only for role ', 'Baca saja untuk peran ') + S.role, 'warn');
   return heading(ctrl) + contextBar()
     + `<div class="metricstrip">`
-    + metric(T('Replay state', 'Status replay'), status(state), `RUN-${S.scope}-UX`, '', 'pulse')
+    + metric(`${T('Replay state', 'Status replay')}${state === 'RUNNING' ? ' · LIVE' : ''}`, status(state), `RUN-${S.scope}-UX`, '', 'pulse')
     + metric(T('Committed cursor', 'Kursor committed'), `${d.cursor}/16`, T('Source order · manual step', 'Urutan sumber · langkah manual'))
     + metric(T('Admission left', 'Sisa penerimaan'), Math.max(0, 2 + d.extension - Math.max(0, d.cursor - 12)), T('Illustrative interval budget', 'Anggaran interval ilustratif'), 'warn')
     + metric(T('Active cases', 'Kasus aktif'), nActive(), T('No live backend', 'Tanpa backend langsung'))
     + `</div>`
+    + (state === 'RUNNING' ? `<div class="row muted" style="font-size:11px"><span class="live-pulse" aria-hidden="true"></span><span>${esc(T('Replay active · manual commit stepped (pauses indicator when tab hidden)', 'Replay aktif · komitmen langkah manual (indikator dijeda saat tab tersembunyi)'))}</span></div>` : '')
     + (state === 'PAUSED_CAPACITY'
         ? banner(T('Admission exhausted. Cursor and clock unchanged. Request an illustrative extension or stop.', 'Penerimaan habis. Kursor dan jam tidak berubah. Ajukan ekstensi ilustratif atau berhenti.'), 'warn')
           + `<div class="row">${UI.Button({ label: d.capacityReq ? T('Approve +2 & ready', 'Setujui +2 & siap') : T('Request +2 admissions', 'Ajukan +2 penerimaan'), action: d.capacityReq ? 'capapprove' : 'caprequest', variant: 'primary', disabled: !notStale })}</div>`
@@ -2315,7 +2392,7 @@ function network() {
   const edges = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 4], [0, 4], [3, 5], [4, 5]];
   const nn = d.graphExpand ? 6 : 5;
   const graph = `<div class="graphbox"><svg viewBox="0 0 510 330" role="group" aria-label="${T('Synthetic relationship network', 'Jaringan relasi sintetis')}" style="width:${d.zoom * 100}%">`
-    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
+    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge" pathLength="100" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
     + names.slice(0, nn).map((n, i) => `<g tabindex="${d.selectedEntity === i ? '0' : '-1'}" role="button" aria-label="${esc(n)}${d.selectedEntity === i ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}"><circle class="nodec ${d.selectedEntity === i ? 'chosen' : ''}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i === 0 ? 30 : 21}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle">${i === 0 ? 'C' : (i === 1 || i === 4) ? 'M' : 'E'}</text><text x="${pos[i][0]}" y="${pos[i][1] + 43}" text-anchor="middle">${d.selectedEntity === i ? '* ' : ''}${n}</text></g>`).join('')
     + `</svg></div>`;
   const name = names[d.selectedEntity] || names[0];
@@ -2551,7 +2628,7 @@ function access() {
   return heading(btn(T('End simulated session', 'Akhiri sesi simulasi'), 'logout', '', '', 'logout'))
     + contextBar()
     + banner(T(`Active preview role '${S.role}' is constrained to synthetic fixtures. This HTML does not authenticate, authorize, issue JWTs or grant privileges.`, `Peran pratinjau aktif '${S.role}' terbatas pada fixture sintetis. HTML ini tidak melakukan autentikasi, otorisasi, penerbitan JWT, atau pemberian hak.`))
-    + `<div class="split">${panel(T('Session profile', 'Profil sesi'), kv([[T('Subject', 'Subjek'), 'UX-DEMO-' + S.scope], [T('Access profile / role', 'Profil akses / peran'), S.role], [T('Scope', 'Cakupan'), `${T('Scope', 'Cakupan')} ${S.scope}`], [T('Session state', 'Status sesi'), tag(T('Simulated active', 'Simulasi aktif'), 'good')], [T('Role grant', 'Pemberian peran'), T('Fixture only', 'Hanya fixture')], [T('Expires', 'Kedaluwarsa'), T('Manual expiry scenario', 'Skenario kedaluwarsa manual')]]) + `<hr class="hr"><div class="row">${btn(T('Theme preference', 'Preferensi tema'), 'theme', '', '', 'sun')}${btn(T('Language preference', 'Preferensi bahasa'), 'language')}${btn(T('Simulate expired session', 'Simulasikan sesi kedaluwarsa'), 'expire', '', '', 'clock')}</div>`)}${panel(T('Permission matrix', 'Matriks izin'), table([T('Capability', 'Kapabilitas'), S.role, T('Real authority', 'Otoritas nyata')], [[T('Read scoped fixture', 'Baca fixture tercakup'), yes(), T('Not implemented', 'Belum diimplementasikan')], [T('Replay control', 'Kontrol replay'), rolePerm.canReplay() ? sim() : no(), T('Operational roles only', 'Hanya peran operasional')], [T('Case write & evidence', 'Tulis kasus & bukti'), rolePerm.canCaseWrite() ? sim() : no(), T('Fraud Ops / Manager / Demo', 'Ops Fraud / Manajer / Demo')], [T('Approve case / policy', 'Setujui kasus / kebijakan'), rolePerm.canCaseApprove() ? sim() : no(), T('Distinct checker (R / Demo)', 'Checker terpisah (R / Demo)')], [T('Grant roles / global promote', 'Beri peran / promosi global'), no(), T('Admin view only; no fraud approval', 'Hanya tampilan Admin; tanpa persetujuan fraud')]], '', T('Permission matrix for role ', 'Matriks izin peran ') + S.role), '', '', true)}</div>`;
+    + `<div class="split">${panel(T('Session profile', 'Profil sesi'), kv([[T('Subject', 'Subjek'), 'UX-DEMO-' + S.scope], [T('Access profile / role', 'Profil akses / peran'), S.role], [T('Scope', 'Cakupan'), `${T('Scope', 'Cakupan')} ${S.scope}`], [T('Session state', 'Status sesi'), tag(T('Simulated active', 'Simulasi aktif'), 'good')], [T('Role grant', 'Pemberian peran'), T('Fixture only', 'Hanya fixture')], [T('Reduced motion', 'Kurangi gerakan'), isReducedMotion() ? tag(T('Active', 'Aktif'), 'info') : tag(T('Standard', 'Standar'))], [T('Expires', 'Kedaluwarsa'), T('Manual expiry scenario', 'Skenario kedaluwarsa manual')]]) + `<hr class="hr"><div class="row">${btn(T('Theme preference', 'Preferensi tema'), 'theme', '', '', 'sun')}${btn(T('Language preference', 'Preferensi bahasa'), 'language')}${UI.Button({ label: T('Reduce motion', 'Kurangi gerakan'), action: 'reducemotion', variant: S.reduceMotion ? 'selected' : '', extra: `aria-pressed="${S.reduceMotion ? 'true' : 'false'}"` })}${btn(T('Simulate expired session', 'Simulasikan sesi kedaluwarsa'), 'expire', '', '', 'clock')}</div>`)}${panel(T('Permission matrix', 'Matriks izin'), table([T('Capability', 'Kapabilitas'), S.role, T('Real authority', 'Otoritas nyata')], [[T('Read scoped fixture', 'Baca fixture tercakup'), yes(), T('Not implemented', 'Belum diimplementasikan')], [T('Replay control', 'Kontrol replay'), rolePerm.canReplay() ? sim() : no(), T('Operational roles only', 'Hanya peran operasional')], [T('Case write & evidence', 'Tulis kasus & bukti'), rolePerm.canCaseWrite() ? sim() : no(), T('Fraud Ops / Manager / Demo', 'Ops Fraud / Manajer / Demo')], [T('Approve case / policy', 'Setujui kasus / kebijakan'), rolePerm.canCaseApprove() ? sim() : no(), T('Distinct checker (R / Demo)', 'Checker terpisah (R / Demo)')], [T('Grant roles / global promote', 'Beri peran / promosi global'), no(), T('Admin view only; no fraud approval', 'Hanya tampilan Admin; tanpa persetujuan fraud')]], '', T('Permission matrix for role ', 'Matriks izin peran ') + S.role), '', '', true)}</div>`;
 }
 
 function system() {
@@ -2774,6 +2851,50 @@ function reconcileNode(liveEl, nextEl) {
   for (let i = liveKids.length - 1; i >= nextKids.length; i--) liveKids[i].remove();
 }
 
+function isReducedMotion() {
+  try {
+    if (S.reduceMotion) return true;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  } catch (_) {}
+  return false;
+}
+
+const PREV_METRIC_NUMS = new WeakMap();
+function animateMetricsInWorkspace() {
+  const ws = document.getElementById('workspace-slot');
+  if (!ws || !ws.querySelectorAll) return;
+  const reduced = isReducedMotion();
+  ws.querySelectorAll('.metric[data-delta]').forEach(card => {
+    const strong = card.querySelector('strong');
+    const targetRaw = card.getAttribute('data-delta') || '';
+    if (reduced) {
+      card.classList.add('is-updated');
+      setTimeout(() => card.classList.remove('is-updated'), 1100);
+      return;
+    }
+    const cleanNum = Number(targetRaw.replace(/[^\d.-]/g, ''));
+    if (!strong || !Number.isFinite(cleanNum) || /[a-zA-Z]/.test(targetRaw.replace(/IDR|M/g, ''))) return;
+    if (typeof requestAnimationFrame !== 'function') return;
+    const isMoney = targetRaw.startsWith('IDR');
+    const isFloat = targetRaw.includes('.');
+    const fromNum = Number(PREV_METRIC_NUMS.get(card) ?? Math.max(0, Math.round(cleanNum * 0.72)));
+    PREV_METRIC_NUMS.set(card, cleanNum);
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const dur = 320;
+    const tick = now => {
+      const p = Math.min(1, ((now || Date.now()) - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const cur = fromNum + (cleanNum - fromNum) * eased;
+      strong.textContent = isMoney
+        ? `IDR ${num(cur, targetRaw.endsWith('M') ? 2 : 0)}${targetRaw.endsWith('M') ? 'M' : ''}`
+        : num(cur, isFloat ? 1 : 0);
+      if (p < 1) requestAnimationFrame(tick);
+      else strong.textContent = targetRaw;
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 function patchWorkspace(html, routeChanged) {
   const ws = document.getElementById('workspace-slot');
   if (!ws) return;
@@ -2781,14 +2902,29 @@ function patchWorkspace(html, routeChanged) {
     RENDER_STATS.noopSkips++;
     return;
   }
-  if (routeChanged || !supportsTemplateMorph() || !ws.childNodes.length) {
+  const applyRouteDom = () => {
     ws.setAttribute('data-page', S.page);
+    ws.setAttribute('data-anim-route', '1');
+    ws.classList.remove('anim-route');
     ws.innerHTML = html;
+    if (!isReducedMotion() && ws.classList) {
+      void ws.offsetWidth;
+      ws.classList.add('anim-route');
+    }
+  };
+  if (routeChanged || !supportsTemplateMorph() || !ws.childNodes.length) {
+    if (routeChanged && !isReducedMotion() && typeof document.startViewTransition === 'function') {
+      document.startViewTransition(applyRouteDom);
+    } else {
+      applyRouteDom();
+    }
     RENDER_MEMO.set('workspace-slot', html);
     RENDER_STATS.regionPatches++;
     if (routeChanged) RENDER_STATS.routeTransitions++;
     return;
   }
+  ws.removeAttribute('data-anim-route');
+  ws.classList.remove('anim-route');
   // Preserve horizontal/vertical scroll inside scrollable sub-containers during in-place update
   const scrollers = [...ws.querySelectorAll('.tablewrap, .graphbox, .navscroll')].map(el => [el.scrollLeft, el.scrollTop]);
   const tpl = document.createElement('template');
@@ -2809,6 +2945,7 @@ function patchWorkspace(html, routeChanged) {
   });
   RENDER_MEMO.set('workspace-slot', html);
   RENDER_STATS.domMorphs++;
+  animateMetricsInWorkspace();
 }
 
 function mountShell() {
@@ -2870,7 +3007,7 @@ function render(focus = false) {
   const prev = focus ? null : captureFocus();
   document.documentElement.lang = S.lang;
   document.documentElement.dataset.theme = S.theme;
-  document.body.className = C + (S.compact ? ' compact' : '');
+  document.body.className = C + (S.compact ? ' compact' : '') + (S.reduceMotion ? ' reduced-motion' : '') + (typeof document.hidden === 'boolean' && document.hidden ? ' tab-hidden' : '');
   document.title = `FraudShield · ${pageTitle()} · Carbon`;
   const app = document.getElementById('app');
   if (!S.auth || S.page === 'login') {
@@ -2930,6 +3067,7 @@ function loadPrefs() {
       if (p.theme === 'dark' || p.theme === 'light') { S.theme = p.theme; themeSaved = true; }
       if (p.lang === 'en' || p.lang === 'id') S.lang = p.lang;
       if (typeof p.compact === 'boolean') S.compact = p.compact;
+      if (typeof p.reduceMotion === 'boolean') S.reduceMotion = p.reduceMotion;
     }
   } catch (_) {}
   if (!themeSaved) {
@@ -2941,7 +3079,7 @@ function loadPrefs() {
 
 function savePrefs() {
   try {
-    window.localStorage?.setItem('fs_v11_prefs', JSON.stringify({ theme: S.theme, lang: S.lang, compact: S.compact }));
+    window.localStorage?.setItem('fs_v11_prefs', JSON.stringify({ theme: S.theme, lang: S.lang, compact: S.compact, reduceMotion: S.reduceMotion }));
   } catch (_) {}
 }
 
@@ -3500,6 +3638,12 @@ function action(a, arg, el = null) {
       else { S.tour++; go(tourPages[S.tour]); }
       break;
     case 'tourskip': S.tour = -1; render(); break;
+    case 'reducemotion':
+      S.reduceMotion = !S.reduceMotion;
+      savePrefs();
+      render();
+      toast(S.reduceMotion ? T('Reduced motion enabled (non-motion cues active)', 'Kurangi gerakan aktif (isyarat non-gerak digunakan)') : T('Motion effects enabled', 'Efek gerakan aktif'));
+      break;
   }
 }
 
@@ -3509,6 +3653,7 @@ function commandResults(q) {
   const quick = [
     ['highview', '', T('Filter: High + Critical transactions', 'Filter: Transaksi Tinggi + Kritis'), 'filter', 'CMD'],
     ['compact', '', T('Toggle table density (compact/comfy)', 'Ganti densitas tabel (padat/nyaman)'), 'table', 'CMD'],
+    ['reducemotion', '', T('Toggle Reduce motion / Kurangi gerakan', 'Aktif/nonaktif Kurangi gerakan'), 'pulse', 'CMD'],
     ['theme', '', T('Switch theme (Dark/Light)', 'Ganti tema (Gelap/Terang)'), S.theme === 'dark' ? 'sun' : 'moon', 'CMD'],
     ['language', '', T('Switch language (EN/ID)', 'Ganti bahasa (EN/ID)'), 'info', 'CMD'],
     ['shortcuts', '', T('Open keyboard shortcuts (?)', 'Buka pintasan keyboard (?)'), 'info', 'CMD']
@@ -3700,6 +3845,12 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     if (suppressHash) return;
     parseHash();
     render();
+  });
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('visibilitychange', () => {
+    document.body?.classList?.toggle('tab-hidden', !!document.hidden);
   });
 }
 

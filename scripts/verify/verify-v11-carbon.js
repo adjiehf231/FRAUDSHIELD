@@ -297,5 +297,10 @@ assert(htmlV11.includes('id="replay-live"'), 'Missing aria-live polite replay an
 assert(htmlV11.includes('forced-colors: active'), 'Missing forced-colors support');
 assert(htmlV11.includes('scroll-padding-bottom'), 'Missing bottom sticky scroll padding');
 assert(htmlV11.includes("d.selectedEntity === i ? '0' : '-1'"), 'Missing roving tabindex on network SVG graph');
+assert(htmlV11.includes('startViewTransition'), 'Missing View Transitions API integration');
+assert(htmlV11.includes('animateMetricsInWorkspace'), 'Missing delta metric count-up animation');
+assert(htmlV11.includes('reduced-motion'), 'Missing reduced-motion setting & CSS class');
+assert(htmlV11.includes('tab-hidden'), 'Missing tab-hidden pause guard for live pulse');
+assert(htmlV11.includes('criticalPulse'), 'Missing single-iteration CRITICAL pulse');
 
 console.log(`PASS verify-v11-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);
