@@ -237,6 +237,48 @@ const matrixCount = vm.runInContext(`
     const skipsAfter = RENDER_STATS.noopSkips;
     if (RENDER_STATS.shellMounts !== mountsBefore) throw new Error('Shell remounted unnecessarily during navigation');
     if (skipsAfter <= skipsBefore) throw new Error('Expected noopSkip on identical re-render');
+
+    // FASE 3 checks: Navigation order, Flow 1/2/3 execution, Bulk Ack + Undo, Hash Sync
+    const navOrder = pages.slice(0, 6).map(p => p[0]);
+    if (navOrder.join(',') !== 'overview,transactions,alerts,cases,live,network') {
+      throw new Error('Unexpected nav order: ' + navOrder.join(','));
+    }
+    // Flow 1: alerts -> triage CASE-A-301 -> pick Analyst 01 + quicknote + casequicksubmit -> checker approve
+    S = defaults(); render(false);
+    go('alerts');
+    action('assign', 'TX-A-0104');
+    action('pickassignee', 'Analyst 01');
+    action('quicknote', '');
+    action('casequicksubmit', '');
+    if (ccur().state !== 'PENDING_APPROVAL') throw new Error('Flow 1 failed to reach PENDING_APPROVAL');
+    action('checker', 'approve');
+    if (ccur().state !== 'CLOSED') throw new Error('Flow 1 failed to close case');
+
+    // Flow 2: highview
+    S = defaults(); render(false);
+    action('highview', '');
+    if (S.page !== 'transactions' || S.filter !== 'high') throw new Error('Flow 2 failed highview');
+
+    // Flow 3: live replay auto-start + window + extension + completion
+    S = defaults(); render(false);
+    go('live');
+    action('replay', 'window'); // 12 -> 14
+    action('replay', 'step');   // PAUSED_CAPACITY
+    if (D().run !== 'PAUSED_CAPACITY') throw new Error('Flow 3 failed to reach PAUSED_CAPACITY');
+    action('caprequest', '');
+    action('capapprove', '');
+    action('replay', 'window'); // 14 -> 16 STOPPED
+    if (D().cursor !== 16 || D().run !== 'STOPPED') throw new Error('Flow 3 failed full completion: ' + D().cursor + '/' + D().run);
+
+    // Bulk ack + Undo
+    S = defaults(); render(false);
+    go('alerts');
+    action('alertall', '');
+    action('ackbulk', '');
+    if (D().ack.length === 0) throw new Error('Bulk ack did not acknowledge alerts');
+    action('undo', '');
+    if (D().ack.length !== 0) throw new Error('Undo did not restore prior ack state');
+
     return count;
   })()
 `, b11.ctx);

@@ -979,17 +979,101 @@ main:focus { outline: none; }
   position: fixed;
   bottom: 18px;
   right: 18px;
-  max-width: min(400px, calc(100% - 36px));
-  padding: 12px 15px;
+  max-width: min(440px, calc(100% - 36px));
+  padding: 10px 14px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--link);
   box-shadow: var(--shadow-md);
   border-radius: var(--r-md);
   z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
   animation: fadeIn var(--dur-fast) var(--ease-enter);
 }
 .toast[hidden] { display: none; }
+.chipbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  color: var(--muted);
+}
+.chip.selected {
+  background: var(--selected);
+  border-color: var(--link);
+  color: var(--link);
+  font-weight: 600;
+}
+.bulkbar {
+  padding: 8px var(--pad);
+  background: var(--selected);
+  border-bottom: 1px solid var(--link);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sorthead {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 24px;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  gap: 4px;
+}
+.sorthead:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--link);
+}
+.disclosure {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  margin-top: var(--sp-2);
+}
+.disclosure summary {
+  width: 100%;
+  justify-content: space-between;
+  padding: 9px var(--pad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+  list-style: none;
+}
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure-body {
+  padding: var(--sp-3) var(--pad);
+  border-top: 1px solid var(--line);
+}
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+kbd {
+  font: 11px/1.2 var(--mono);
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xs);
+  background: var(--raised);
+  color: var(--text);
+}
+tr[data-row-key] { cursor: pointer; }
+.rowcheck { width: 16px; height: 16px; min-height: 16px; accent-color: var(--accent); cursor: pointer; }
+.command-results button.active-cmd { background: var(--selected); color: var(--link); }
 
 .login {
   min-height: 100dvh;
@@ -1178,13 +1262,13 @@ const csvCell = v => {
 
 const pages = [
   ['overview', 'Risk Command Center', 'Pusat kendali risiko', 'Overview', 'Ringkasan', 'grid', '01', '001–004'],
-  ['live', 'Live Monitoring', 'Pemantauan langsung', 'Live monitoring', 'Pemantauan', 'pulse', '02', '005–012'],
-  ['transactions', 'Transaction Explorer', 'Penelusur transaksi', 'Transactions', 'Transaksi', 'table', '03', '013–019'],
-  ['engine', 'Decision Engine', 'Mesin keputusan', 'Decision engine', 'Mesin keputusan', 'cpu', '04', '020–023'],
-  ['explainability', 'Explainable AI', 'AI yang dapat dijelaskan', 'Explainable AI', 'Penjelasan AI', 'bars', '05', '024–027'],
+  ['transactions', 'Transaction Explorer', 'Penelusur transaksi', 'Transactions', 'Transaksi', 'table', '02', '013–019'],
+  ['alerts', 'Alert Management', 'Manajemen peringatan', 'Alerts', 'Peringatan', 'bell', '03', '032–036'],
+  ['cases', 'Investigation Workbench', 'Ruang investigasi', 'Cases', 'Kasus', 'folder', '04', '037–045'],
+  ['live', 'Live Monitoring', 'Pemantauan langsung', 'Live', 'Pemantauan', 'pulse', '05', '005–012'],
   ['network', 'Network Intelligence', 'Inteligensi jaringan', 'Network', 'Jaringan', 'network', '06', '028–031'],
-  ['alerts', 'Alert Management', 'Manajemen peringatan', 'Alerts', 'Peringatan', 'bell', '07', '032–036'],
-  ['cases', 'Investigation Workbench', 'Ruang investigasi', 'Cases', 'Kasus', 'folder', '08', '037–045'],
+  ['engine', 'Decision Engine', 'Mesin keputusan', 'Decision engine', 'Mesin keputusan', 'cpu', '07', '020–023'],
+  ['explainability', 'Explainable AI', 'AI yang dapat dijelaskan', 'Explainable AI', 'Penjelasan AI', 'bars', '08', '024–027'],
   ['policies', 'Risk Policy & Rules', 'Kebijakan dan aturan risiko', 'Policies', 'Kebijakan', 'rules', '09', '046–054'],
   ['strategy', 'Strategy Simulator', 'Simulasi strategi', 'Strategy', 'Strategi', 'sliders', '10', '055–060'],
   ['analytics', 'Fraud Analytics', 'Analitik fraud', 'Analytics', 'Analitik', 'chart', '11', '061–064'],
@@ -1198,12 +1282,10 @@ const pages = [
 ];
 
 const groups = [
-  ['Workspace', 'Ruang kerja', 'grid', pages.slice(0, 3)],
-  ['Fraud operations', 'Operasi fraud', 'shield', pages.slice(3, 9)],
-  ['Intelligence', 'Inteligensi', 'chart', pages.slice(9, 11)],
+  ['Core workspace', 'Ruang kerja inti', 'grid', pages.slice(0, 6)],
+  ['Intelligence & policy', 'Inteligensi & kebijakan', 'shield', pages.slice(6, 11)],
   ['Engineering', 'Rekayasa', 'cpu', pages.slice(11, 14)],
-  ['Administration', 'Administrasi', 'server', pages.slice(14, 16)],
-  ['Project', 'Proyek', 'info', pages.slice(16)]
+  ['Administration & project', 'Administrasi & proyek', 'server', pages.slice(14, 17)]
 ];
 
 const paths = {
@@ -1404,13 +1486,17 @@ const UI = {
       + `</div>`;
   },
 
-  Table({ headers, rows, rowKeys = [], activeKey = '', foot = '', label = '', emptyTitle = '', emptyDesc = '' } = {}) {
+  Table({ headers, rows, rowKeys = [], activeKey = '', sortKey = '', sortDir = 'desc', foot = '', label = '', emptyTitle = '', emptyDesc = '' } = {}) {
     const hasFilter = S.filter !== 'all' || S.period !== 'all' || S.channel !== 'all' || S.query;
     const bodyHtml = rows.length
       ? rows.map((r, ri) => {
           const rk = rowKeys[ri] != null ? String(rowKeys[ri]) : '';
           const isAct = rk && activeKey && rk === activeKey;
-          return `<tr${rk ? ` data-row-key="${esc(rk)}"` : ''}${isAct ? ' class="active"' : ''}>${r.map((cell, i) => `<td class="${headers[i]?.startsWith('!') ? 'num' : ''}">${cell}</td>`).join('')}</tr>`;
+          return `<tr${rk ? ` data-row-key="${esc(rk)}"` : ''}${isAct ? ' class="active"' : ''}>${r.map((cell, i) => {
+            const h = headers[i];
+            const isNum = typeof h === 'string' ? h.startsWith('!') : !!h?.num;
+            return `<td class="${isNum ? 'num' : ''}">${cell}</td>`;
+          }).join('')}</tr>`;
         }).join('')
       : `<tr><td colspan="${headers.length}">${UI.EmptyState({
           icon: 'search',
@@ -1418,8 +1504,22 @@ const UI = {
           desc: emptyDesc || (hasFilter ? T('Adjust active filters or reset to inspect the bounded fixture.', 'Sesuaikan filter aktif atau atur ulang untuk memeriksa fixture.') : ''),
           actionHtml: hasFilter ? UI.Button({ label: T('Reset filters', 'Atur ulang filter'), action: 'resetfilters', variant: 'ghost', icon: 'refresh' }) : ''
         })}</td></tr>`;
+    const headHtml = headers.map(h => {
+      if (typeof h === 'string') {
+        const isNum = h[0] === '!';
+        return `<th scope="col" class="${isNum ? 'num' : ''}">${esc(isNum ? h.slice(1) : h)}</th>`;
+      }
+      if (h.html) return `<th scope="col" class="${h.num ? 'num' : ''}">${h.html}</th>`;
+      const active = sortKey && h.sort === sortKey;
+      const ariaSort = h.sort ? ` aria-sort="${active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}"` : '';
+      const arrow = h.sort ? (active ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ' ↕') : '';
+      const inner = h.sort
+        ? `<button type="button" class="sorthead" data-act="sortcol" data-arg="${esc(h.sort)}">${esc(h.label)}<span aria-hidden="true">${arrow}</span></button>`
+        : esc(h.label);
+      return `<th scope="col" class="${h.num ? 'num' : ''}"${ariaSort}>${inner}</th>`;
+    }).join('');
     return `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(label || T('Scrollable data table', 'Tabel data dapat digulir'))}">`
-      + `<table><thead><tr>${headers.map(h => `<th scope="col" class="${h[0] === '!' ? 'num' : ''}">${esc(h[0] === '!' ? h.slice(1) : h)}</th>`).join('')}</tr></thead>`
+      + `<table><thead><tr>${headHtml}</tr></thead>`
       + `<tbody data-rows="keyed">${bodyHtml}</tbody></table></div>`
       + (foot ? `<div class="tablefoot">${foot}</div>` : '');
   },
@@ -1559,7 +1659,9 @@ const defaults = () => ({
   channel: 'all',
   query: '',
   sort: 'risk',
+  sortDir: 'desc',
   selected: 'TX-A-0107',
+  selectedAlerts: [],
   navOpen: false,
   navGroup: -1,
   navFlyTop: 72,
@@ -1592,7 +1694,12 @@ const filtered = () => txs().filter(x =>
   && (S.filter === 'all' || (S.filter === 'high' ? x.risk != null && x.risk >= 60 : x.band === S.filter))
   && (!S.query || [x.id, x.customer, x.merchant, x.channel].some(k => k.toLowerCase().includes(S.query.toLowerCase())))
 );
-const sorted = arr => [...arr].sort((a, b) => S.sort === 'amount' ? b.amount - a.amount : S.sort === 'time' ? b.n - a.n : (b.risk ?? -1) - (a.risk ?? -1));
+const sorted = arr => [...arr].sort((a, b) => {
+  const dir = S.sortDir === 'asc' ? -1 : 1;
+  if (S.sort === 'amount') return (b.amount - a.amount) * dir;
+  if (S.sort === 'time') return (b.n - a.n) * dir;
+  return ((b.risk ?? -1) - (a.risk ?? -1)) * dir;
+});
 const high = arr => arr.filter(x => x.risk != null && x.risk >= 60);
 const reviews = arr => arr.filter(x => x.action === 'REVIEW');
 const nActive = () => D().cases.filter(c => c.state !== 'CLOSED').length;
@@ -1681,8 +1788,10 @@ function contextBar() {
 
 function controls() {
   return `<div class="controls">`
-    + `<button type="button" class="ghost" aria-label="${esc(T('Search modules', 'Cari modul'))}" title="${esc(T('Search modules', 'Cari modul'))}" data-act="command" data-arg="">${I('search')}<span class="searchlabel">${esc(T('Search', 'Cari'))}</span></button>`
+    + `<button type="button" class="ghost" aria-label="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" title="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" data-act="command" data-arg="">${I('search')}<span class="searchlabel">${esc(T('Search', 'Cari'))}</span></button>`
     + select(T('Scope', 'Cakupan'), 'scope-top', [['A', T('Scope A', 'Cakupan A')], ['B', T('Scope B', 'Cakupan B')]], S.scope, 'class="scope-top"')
+    + UI.Button({ label: S.compact ? T('Dense', 'Padat') : T('Comfy', 'Nyaman'), action: 'compact', variant: S.compact ? 'selected btn--sm' : 'ghost btn--sm', title: T('Toggle table density (c)', 'Ganti densitas tabel (c)'), extra: `aria-pressed="${S.compact ? 'true' : 'false'}"` })
+    + UI.Button({ label: '?', action: 'shortcuts', variant: 'ghost btn--sm', title: T('Keyboard shortcuts (?)', 'Pintasan keyboard (?)'), ariaLabel: T('Keyboard shortcuts', 'Pintasan keyboard') })
     + iconBtn(T('Switch theme', 'Ganti tema'), 'theme', '', S.theme === 'dark' ? 'sun' : 'moon')
     + btn(S.lang === 'en' ? 'EN' : 'ID', 'language', '', '', '')
     + iconBtn(T('Session and access', 'Sesi dan akses'), 'go', 'access', 'shield')
@@ -1735,8 +1844,15 @@ function footer() {
 const fixtureNote = () => banner(T('Synthetic prototype · all records and calculations are illustrative; no live inference, verified reports or provider usage.', 'Prototipe sintetis · seluruh data dan perhitungan bersifat ilustratif; tanpa inferensi langsung, laporan terverifikasi, atau penggunaan provider.'));
 
 function filterBar(withQuery = true) {
+  const chips = [
+    ['all', T('All', 'Semua')],
+    ['high', T('High + Critical', 'Tinggi + Kritis')],
+    ['CRITICAL', T('Critical', 'Kritis')],
+    ['UNSCORED', T('Unscored', 'Tanpa Skor')]
+  ];
   return `<div class="toolbar">`
     + (withQuery ? `<input id="tx-query" type="search" aria-label="${T('Search transaction or entity', 'Cari transaksi atau entitas')}" placeholder="${T('Search ID, customer, merchant…', 'Cari ID, pelanggan, merchant…')}" value="${esc(S.query)}">` : '')
+    + `<div class="chipbar" role="group" aria-label="${esc(T('Quick risk presets', 'Preset risiko cepat'))}">${chips.map(([val, lab]) => UI.Button({ label: lab, action: 'quickfilter', arg: val, variant: `chip ${S.filter === val ? 'selected' : ''}`, extra: `aria-pressed="${S.filter === val ? 'true' : 'false'}"` })).join('')}</div>`
     + select(T('Risk filter', 'Filter risiko'), 'risk-filter', [
         ['all', T('All risk bands', 'Semua tingkat risiko')],
         ['high', T('High + critical', 'Tinggi + kritis')],
@@ -1746,13 +1862,21 @@ function filterBar(withQuery = true) {
     + select(T('Channel', 'Kanal'), 'channel-filter', [['all', T('All channels', 'Semua kanal')], ...['CARD', 'TRANSFER', 'WALLET'].map(x => [x, x])], S.channel)
     + btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')
     + `<span class="spacer"></span>`
-    + (withQuery ? select(T('Sort by', 'Urutkan'), 'sort-filter', [['risk', T('Risk ↓', 'Risiko ↓')], ['amount', T('Amount ↓', 'Nominal ↓')], ['time', T('Latest', 'Terbaru')]], S.sort) : '')
+    + (withQuery ? select(T('Sort by', 'Urutkan'), 'sort-filter', [['risk', T('Risk', 'Risiko')], ['amount', T('Amount', 'Nominal')], ['time', T('Time', 'Waktu')]], S.sort) : '')
     + `</div>`;
 }
 
 function txTable(arr, opts = {}) {
   return UI.Table({
-    headers: [T('Transaction', 'Transaksi'), T('Event UTC', 'Waktu UTC'), T('Channel', 'Kanal'), '!' + T('Amount', 'Nominal'), T('Risk', 'Risiko'), T('Action', 'Keputusan'), T('Inspect', 'Periksa')],
+    headers: [
+      { label: T('Transaction', 'Transaksi') },
+      { label: T('Event UTC', 'Waktu UTC'), sort: 'time' },
+      { label: T('Channel', 'Kanal') },
+      { label: T('Amount', 'Nominal'), sort: 'amount', num: true },
+      { label: T('Risk', 'Risiko'), sort: 'risk' },
+      { label: T('Action', 'Keputusan') },
+      { label: T('Inspect', 'Periksa') }
+    ],
     rows: arr.map(x => [
       `<span class="mono">${x.id}</span>`,
       x.time,
@@ -1764,7 +1888,9 @@ function txTable(arr, opts = {}) {
     ]),
     rowKeys: arr.map(x => x.id),
     activeKey: S.selected,
-    foot: `${num(arr.length)} ${T('records · synthetic · IDR', 'data · sintetis · IDR')}${opts.note ? ' · ' + esc(opts.note) : ''}`,
+    sortKey: S.sort,
+    sortDir: S.sortDir,
+    foot: `${num(arr.length)} ${T('records · synthetic · IDR', 'data · sintetis · IDR')} · ${T('j/k + Enter to preview', 'j/k + Enter untuk pratinjau')}${opts.note ? ' · ' + esc(opts.note) : ''}`,
     label: opts.label || T('Transactions table', 'Tabel transaksi')
   });
 }
@@ -1786,7 +1912,7 @@ function trend(arr) {
     + vals.map((v, i) => `<circle class="point" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
     + `</svg>`
     + `<div class="legend"><span><i class="dot" style="color:var(--link)"></i>${T('Events', 'Event')}</span><span><i class="dot" style="color:var(--red)"></i>${T('High / critical', 'Tinggi / kritis')}</span><span>${T('Source order buckets', 'Rentang urutan sumber')}</span></div>`
-    + `<details><summary class="muted">${T('Chart data', 'Data grafik')}</summary>${table([T('Orders', 'Order'), T('Events', 'Event'), T('High', 'Tinggi')], vals.map((v, i) => [`${i * 3 + 1}–${i * 3 + 3}`, v, hrs[i]]), '', T('Order bucket chart data table', 'Tabel data grafik urutan order'))}</details>`;
+    + `<details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body">${table([T('Orders', 'Order'), T('Events', 'Event'), T('High', 'Tinggi')], vals.map((v, i) => [`${i * 3 + 1}–${i * 3 + 3}`, v, hrs[i]]), '', T('Order bucket chart data table', 'Tabel data grafik urutan order'))}</div></details>`;
 }
 
 function distribution(arr) {
@@ -1859,14 +1985,16 @@ function transactions() {
 
 function live() {
   const d = D(), x = current(), state = d.run;
-  const notStale = S.viewState !== 'stale', allow = rolePerm.canReplay() && notStale, canStep = allow && state === 'RUNNING' && d.cursor < 16;
+  const notStale = S.viewState !== 'stale', allow = rolePerm.canReplay() && notStale;
+  const canStep = allow && !['STOPPED', 'PAUSED_CAPACITY'].includes(state) && d.cursor <= 16;
   const ctrl = rolePerm.canReplay()
     ? `<div class="row">`
-      + UI.Button({ label: state === 'PAUSED' ? T('Resume', 'Lanjutkan') : T('Start', 'Mulai'), action: 'replay', arg: 'start', variant: 'primary', icon: 'play', disabled: !allow || ['RUNNING', 'STOPPED', 'PAUSED_CAPACITY'].includes(state) })
+      + UI.Button({ label: T('Next event', 'Event berikut'), action: 'replay', arg: 'step', variant: 'primary', icon: 'chevron', disabled: !canStep })
+      + UI.Button({ label: T('Advance window', 'Majukan jendela'), action: 'replay', arg: 'window', icon: 'play', disabled: !canStep })
+      + UI.Button({ label: state === 'PAUSED' ? T('Resume', 'Lanjutkan') : T('Start', 'Mulai'), action: 'replay', arg: 'start', icon: 'play', disabled: !allow || ['RUNNING', 'STOPPED', 'PAUSED_CAPACITY'].includes(state) })
       + UI.Button({ label: T('Pause', 'Jeda'), action: 'replay', arg: 'pause', icon: 'pause', disabled: !allow || state !== 'RUNNING' })
-      + UI.Button({ label: T('Next event', 'Event berikut'), action: 'replay', arg: 'step', icon: 'chevron', disabled: !canStep })
       + UI.Button({ label: T('Stop', 'Berhenti'), action: 'replay', arg: 'stop', icon: 'stop', disabled: !allow || state === 'STOPPED' })
-      + UI.Button({ label: T('Reset replay', 'Reset replay'), action: 'resetreplay', variant: 'ghost', icon: 'refresh', disabled: !notStale })
+      + UI.Button({ label: T('Reset', 'Reset'), action: 'resetreplay', variant: 'ghost', icon: 'refresh', disabled: !notStale })
       + `</div>`
     : tag(T('Read-only for role ', 'Baca saja untuk peran ') + S.role, 'warn');
   return heading(ctrl) + contextBar()
@@ -1878,7 +2006,7 @@ function live() {
     + `</div>`
     + (state === 'PAUSED_CAPACITY'
         ? banner(T('Admission exhausted. Cursor and clock unchanged. Request an illustrative extension or stop.', 'Penerimaan habis. Kursor dan jam tidak berubah. Ajukan ekstensi ilustratif atau berhenti.'), 'warn')
-          + `<div class="row">${UI.Button({ label: d.capacityReq ? T('Simulate distinct checker approval', 'Simulasikan persetujuan checker terpisah') : T('Request +2 admissions', 'Ajukan +2 penerimaan'), action: d.capacityReq ? 'capapprove' : 'caprequest', variant: 'primary', disabled: !notStale })}</div>`
+          + `<div class="row">${UI.Button({ label: d.capacityReq ? T('Approve +2 & ready', 'Setujui +2 & siap') : T('Request +2 admissions', 'Ajukan +2 penerimaan'), action: d.capacityReq ? 'capapprove' : 'caprequest', variant: 'primary', disabled: !notStale })}</div>`
         : '')
     + `<div class="split">`
     + panel(T('Committed event stream', 'Aliran event committed'), txTable([...txs()].reverse()), T('Manual replay · no fake socket connection', 'Replay manual · tanpa koneksi socket palsu'), '', true)
@@ -1980,20 +2108,29 @@ function alerts() {
   const canOps = rolePerm.canCaseWrite() && S.viewState !== 'stale';
   let a = txs().filter(x => x.action === 'REVIEW' || x.action === 'DECLINE');
   if (S.filter === 'high') a = high(a);
+  if (S.filter === 'CRITICAL') a = a.filter(x => x.band === 'CRITICAL');
   if (S.filter === 'UNSCORED') a = a.filter(x => x.band === 'UNSCORED');
   const alertsSorted = sorted(a);
+  const visIds = alertsSorted.map(x => x.id);
+  const selectedVis = S.selectedAlerts.filter(id => visIds.includes(id));
+  const allChecked = visIds.length > 0 && selectedVis.length === visIds.length;
   const rows = alertsSorted.map(x => {
     const c = caseFor(x.id), ack = D().ack.includes(x.id), as = D().assigned[x.id] || c?.assignee || '—';
+    const checked = selectedVis.includes(x.id);
     return [
-      `AL-${x.id.slice(3)}`,
+      `<input type="checkbox" class="rowcheck" data-act="alertsel" data-arg="${x.id}" aria-label="${esc(T('Select alert ', 'Pilih peringatan ') + x.id)}" ${checked ? 'checked' : ''} ${!canOps ? 'disabled' : ''}>`,
+      `<span class="mono">AL-${x.id.slice(3)}</span>`,
       `<button type="button" class="inline mono" data-act="tx" data-arg="${x.id}">${x.id}</button>`,
       riskTag(x.band),
       money(x.amount),
       tag(ack ? status('ACKNOWLEDGED') : status('OPEN'), ack ? 'good' : 'warn'),
       esc(as),
-      `<div class="row">${UI.Button({ label: T('Acknowledge', 'Akui'), action: 'ack', arg: x.id, disabled: ack || !canOps })}${UI.Button({ label: T('Assign / case', 'Tugaskan / kasus'), action: 'assign', arg: x.id, icon: 'folder', disabled: !canOps })}</div>`
+      `<div class="row">${UI.Button({ label: T('Triage', 'Triase'), action: 'assign', arg: x.id, variant: 'primary btn--sm', icon: 'folder', disabled: !canOps })}${UI.Button({ label: T('Acknowledge', 'Akui'), action: 'ack', arg: x.id, variant: 'btn--sm', disabled: ack || !canOps })}</div>`
     ];
   });
+  const bulkBar = selectedVis.length > 0
+    ? `<div class="bulkbar"><strong>${selectedVis.length} ${T('selected', 'dipilih')}</strong><div class="row">${UI.Button({ label: T('Acknowledge selected', 'Akui terpilih'), action: 'ackbulk', variant: 'primary btn--sm', icon: 'check', disabled: !canOps })}${UI.Button({ label: T('Clear', 'Bersihkan'), action: 'alertclear', variant: 'ghost btn--sm' })}</div></div>`
+    : '';
   return heading(btn(T('Investigation queue', 'Antrean investigasi'), 'go', 'cases', '', 'arrow'))
     + contextBar()
     + (!rolePerm.canCaseWrite() ? banner(T('403 Read-only: active role cannot acknowledge or assign alerts (R03 §29).', '403 Baca saja: peran aktif tidak dapat mengakui atau menugaskan peringatan (R03 §29).'), 'bad') : '')
@@ -2004,10 +2141,28 @@ function alerts() {
     + metric(T('Active cases', 'Kasus aktif'), nActive(), T('Illustrative workload', 'Beban kerja ilustratif'))
     + `</div>`
     + panel(T('Priority queue', 'Antrean prioritas'),
-        `<div class="toolbar">${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
-        + UI.Table({ headers: [T('Alert ID', 'ID peringatan'), T('Transaction', 'Transaksi'), T('Severity', 'Keparahan'), '!' + T('Exposure', 'Eksposur'), T('Status', 'Status'), T('Assignee', 'Penanggung jawab'), T('Action', 'Aksi')], rows, rowKeys: alertsSorted.map(x => `AL-${x.id}`), activeKey: `AL-${S.selected}`, foot: `${rows.length} ${T('synthetic alerts; SLA scheduler not running', 'peringatan sintetis; penjadwal SLA tidak berjalan')}`, label: T('Alert priority queue', 'Antrean prioritas peringatan') }),
-        T('Acknowledgement and assignment are local fixture changes', 'Pengakuan dan penugasan adalah perubahan fixture lokal'), '', true)
-    + banner(T('Dismissal and batch operations require backend guards; linked-case dismissal is not simulated.', 'Pengabaian dan aksi massal memerlukan guard backend; pengabaian kasus tertaut tidak disimulasikan.'));
+        `<div class="toolbar"><div class="chipbar" role="group" aria-label="${esc(T('Alert presets', 'Preset peringatan'))}">${[['all', T('All', 'Semua')], ['high', T('High + Critical', 'Tinggi + Kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa Skor')]].map(([v, l]) => UI.Button({ label: l, action: 'quickfilter', arg: v, variant: `chip ${S.filter === v ? 'selected' : ''}` })).join('')}</div>${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'CRITICAL', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
+        + bulkBar
+        + UI.Table({
+            headers: [
+              { html: `<input type="checkbox" class="rowcheck" data-act="alertall" aria-label="${esc(T('Select all alerts', 'Pilih semua peringatan'))}" ${allChecked ? 'checked' : ''} ${!canOps ? 'disabled' : ''}>` },
+              { label: T('Alert ID', 'ID peringatan') },
+              { label: T('Transaction', 'Transaksi') },
+              { label: T('Severity', 'Keparahan'), sort: 'risk' },
+              { label: T('Exposure', 'Eksposur'), sort: 'amount', num: true },
+              { label: T('Status', 'Status') },
+              { label: T('Assignee', 'Penanggung jawab') },
+              { label: T('Action', 'Aksi') }
+            ],
+            rows,
+            rowKeys: alertsSorted.map(x => x.id),
+            activeKey: S.selected,
+            sortKey: S.sort,
+            sortDir: S.sortDir,
+            foot: `${rows.length} ${T('synthetic alerts · bulk ack supports Undo', 'peringatan sintetis · aksi massal mendukung Urungkan')}`,
+            label: T('Alert priority queue', 'Antrean prioritas peringatan')
+          }),
+        T('Select alerts for bulk acknowledgement or open Triage directly', 'Pilih peringatan untuk pengakuan massal atau buka Triase langsung'), '', true);
 }
 
 function cases() {
@@ -2016,10 +2171,11 @@ function cases() {
     d.cases.map(a => `<button type="button" class="queuebtn ${a.id === c.id ? 'selected' : ''}" data-act="case" data-arg="${a.id}"><div class="row between"><strong class="mono">${a.id}</strong>${riskTag(txBy(a.tx).band)}</div><span class="queuebody">${esc(status(a.state))} · ${esc(a.assignee || T('Unassigned', 'Belum ditugaskan'))}</span></button>`).join(''),
     `${d.cases.length} ${T('fixture cases', 'kasus fixture')}`, '', true);
   const canWrite = rolePerm.canCaseWrite(), canApprove = rolePerm.canCaseApprove(), makerBlocked = S.role !== 'D' && c.maker && c.maker === S.role;
+  const activeAss = S.caseAssignee || c.assignee || '';
   const ev = txSummary(x, false)
     + `<hr class="hr"><div class="row">${btn(T('View explanation', 'Lihat penjelasan'), 'txgo', `${x.id}|explainability`, '', 'bars')}${btn(T('Related network', 'Jaringan terkait'), 'txgo', `${x.id}|network`, '', 'network')}</div>`
     + `<hr class="hr">${c.notes.length ? list(c.notes.map((n, i) => [T('Evidence', 'Bukti') + ' ' + (i + 1), n, tag(T('Local', 'Lokal'))])) : UI.EmptyState({ icon: 'folder', title: T('No local evidence appended', 'Belum ada bukti lokal') })}`
-    + `<label for="case-note">${T('Append evidence / note', 'Tambah bukti / catatan')}</label>`
+    + `<div class="row between" style="margin-bottom:6px"><label for="case-note" style="margin:0">${T('Append evidence / note', 'Tambah bukti / catatan')}</label>${UI.Button({ label: T('Use observed signal note', 'Pakai catatan sinyal'), action: 'quicknote', variant: 'ghost btn--sm', icon: 'plus', disabled: !canWrite || S.viewState === 'stale' })}</div>`
     + `<textarea id="case-note"${errAttr('case-note')} placeholder="${T('Describe the observed evidence…', 'Jelaskan bukti yang teramati…')}">${esc(S.caseDraft)}</textarea>${errHtml('case-note')}`
     + `<div class="row" style="margin-top:8px">${UI.Button({ label: T('Append note', 'Tambah catatan'), action: 'appendnote', icon: 'plus', disabled: !canWrite || S.viewState === 'stale' })}</div>`;
   const decision = kv([
@@ -2037,8 +2193,8 @@ function cases() {
             + (!canApprove ? disabled(T('Checker decision', 'Keputusan checker'), T('Analyst maker cannot self-approve (R10).', 'Analis pembuat tidak dapat menyetujui sendiri (R10).'))
               : makerBlocked ? disabled(T('Checker decision', 'Keputusan checker'), T('Maker-checker guard: creator cannot self-approve own case (R10).', 'Guard maker-checker: pembuat tidak dapat menyetujui kasus sendiri (R10).'))
                 : `<div class="row">${btn(T('Simulate checker approve', 'Simulasikan checker setuju'), 'checker', 'approve', 'primary', 'check')}${btn(T('Simulate checker return', 'Simulasikan checker kembalikan'), 'checker', 'return')}</div>`)
-          : `<div class="stack"><label for="case-assignee">${T('Assignee', 'Penanggung jawab')}</label>${select(T('Assignee', 'Penanggung jawab'), 'case-assignee', [['', T('Select analyst', 'Pilih analis')], ['Analyst 01', 'Analyst 01'], ['Analyst 02', 'Analyst 02']], S.caseAssignee || c.assignee)}${btn(T('Assign & investigate', 'Tugaskan & investigasi'), 'caseassign', '', '', 'check')}<label for="case-disposition">${T('Proposed disposition', 'Usulan hasil')}</label>${select(T('Disposition', 'Hasil'), 'case-disposition', [['CONFIRMED_FRAUD', T('Confirmed fraud (fixture)', 'Fraud terkonfirmasi (fixture)')], ['CONFIRMED_LEGITIMATE', T('Confirmed legitimate (fixture)', 'Sah terkonfirmasi (fixture)')], ['INCONCLUSIVE', T('Inconclusive (excluded from negatives)', 'Tidak konklusif (dikecualikan dari negatif)')]], S.caseReason)}${btn(T('Submit for approval', 'Ajukan persetujuan'), 'casesubmit', '', 'primary', 'arrow')}</div>`)
-    + `<hr class="hr"><h3>${T('Revision timeline', 'Lini masa revisi')}</h3><ul class="timeline" style="margin-top:12px">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul>`;
+          : `<div class="stack"><div class="row between"><label for="case-assignee" style="margin:0">${T('Assignee', 'Penanggung jawab')}</label><div class="chipbar">${['Analyst 01', 'Analyst 02'].map(an => UI.Button({ label: an, action: 'pickassignee', arg: an, variant: `chip ${activeAss === an ? 'selected' : ''}` })).join('')}</div></div>${select(T('Assignee', 'Penanggung jawab'), 'case-assignee', [['', T('Select analyst', 'Pilih analis')], ['Analyst 01', 'Analyst 01'], ['Analyst 02', 'Analyst 02']], activeAss)}${btn(T('Assign & investigate', 'Tugaskan & investigasi'), 'caseassign', '', '', 'check')}<label for="case-disposition">${T('Proposed disposition', 'Usulan hasil')}</label>${select(T('Disposition', 'Hasil'), 'case-disposition', [['CONFIRMED_FRAUD', T('Confirmed fraud (fixture)', 'Fraud terkonfirmasi (fixture)')], ['CONFIRMED_LEGITIMATE', T('Confirmed legitimate (fixture)', 'Sah terkonfirmasi (fixture)')], ['INCONCLUSIVE', T('Inconclusive (excluded from negatives)', 'Tidak konklusif (dikecualikan dari negatif)')]], S.caseReason)}<div class="row">${btn(T('Assign, Save & Submit', 'Tugaskan, Simpan & Ajukan'), 'casequicksubmit', '', 'primary', 'arrow')}${btn(T('Submit for approval', 'Ajukan persetujuan'), 'casesubmit', '', '', 'arrow')}</div></div>`)
+    + `<details class="disclosure"><summary>${T('Revision timeline', 'Lini masa revisi')} (${c.timeline.length})</summary><div class="disclosure-body"><ul class="timeline">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul></div></details>`;
   const rail = panel(T('Decision & timeline', 'Keputusan dan lini masa'), decision, T('Distinct checker · simulation only', 'Checker terpisah · hanya simulasi'), '', false, 'third docked');
   const work = panel(T('Evidence workspace', 'Ruang bukti'), ev, c.id);
   return heading(btn(T('Back to alerts', 'Kembali ke peringatan'), 'go', 'alerts', '', 'arrow')) + contextBar() + `<div class="triple">${q}${work}${rail}</div>`;
@@ -2105,7 +2261,7 @@ function strategy() {
   return heading(r ? btn(T('Export comparison', 'Ekspor komparasi'), 'exportstrategy', '', '', 'download') : '')
     + contextBar()
     + `<div class="split strategy-split">${panel(T('Scenario assumptions', 'Asumsi skenario'), form)}${panel(T('Baseline vs candidate', 'Baseline vs kandidat'), result, T('Expected cost · illustrative, not actual savings', 'Biaya ekspektasian · ilustratif, bukan penghematan aktual'))}</div>`
-    + panel(T('Calculation contract', 'Kontrak perhitungan'), `<div class="codebox">EL = p × amount × LGF\nEC(REVIEW) = review_cost + p × amount × LGF × (1 − prevention)\nbenefit = baseline expected loss − candidate expected cost</div><p class="muted" style="margin-top:8px">${T('Historical hindsight is not proof of online feasibility. Unscored p is null; no financial cost imputed.', 'Hindsight historis bukan bukti kelayakan online. p tanpa skor null; biaya finansial tidak diimputasi.')}</p>`);
+    + `<details class="disclosure"><summary>${T('Calculation contract & methodology', 'Kontrak perhitungan & metodologi')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body"><div class="codebox">EL = p × amount × LGF\nEC(REVIEW) = review_cost + p × amount × LGF × (1 − prevention)\nbenefit = baseline expected loss − candidate expected cost</div><p class="muted" style="margin-top:8px">${T('Historical hindsight is not proof of online feasibility. Unscored p is null; no financial cost imputed.', 'Hindsight historis bukan bukti kelayakan online. p tanpa skor null; biaya finansial tidak diimputasi.')}</p></div></details>`;
 }
 
 function analytics() {
@@ -2361,6 +2517,12 @@ function reconcileNode(liveEl, nextEl) {
     }
     return;
   }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(liveEl.tagName)) {
+    if (liveEl.tagName === 'SELECT' && liveEl.innerHTML !== nextEl.innerHTML) liveEl.innerHTML = nextEl.innerHTML;
+    if (liveEl.type === 'checkbox' || liveEl.type === 'radio') liveEl.checked = nextEl.hasAttribute('checked');
+    else if (liveEl.value !== nextEl.value) liveEl.value = nextEl.value;
+    return;
+  }
   if (liveEl.tagName === 'TBODY' && liveEl.dataset?.rows === 'keyed') {
     syncKeyedTbody(liveEl, nextEl);
     return;
@@ -2526,16 +2688,65 @@ function go(page) {
   S.errors = {};
   if (page === 'login') S.auth = false;
   if (!S.auth && page !== 'login') S.page = 'login';
+  syncHash();
   render(true);
   window.scrollTo(0, 0);
 }
 
-function toast(msg) {
+let lastUndo = null;
+function toast(msg, canUndo = false) {
   const e = document.getElementById('toast');
-  e.textContent = msg;
+  if (!e) return;
+  e.innerHTML = canUndo
+    ? `<span>${esc(msg)}</span>${UI.Button({ label: T('Undo', 'Urungkan'), action: 'undo', variant: 'ghost btn--sm' })}`
+    : `<span>${esc(msg)}</span>`;
   e.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { e.hidden = true; }, 3600);
+  toastTimer = setTimeout(() => { e.hidden = true; }, canUndo ? 6000 : 3600);
+}
+
+function buildHash() {
+  if (!S.auth || S.page === 'login') return '#login';
+  const params = [];
+  if (S.filter !== 'all') params.push('filter=' + encodeURIComponent(S.filter));
+  if (S.channel !== 'all') params.push('channel=' + encodeURIComponent(S.channel));
+  if (S.period !== 'all') params.push('period=' + encodeURIComponent(S.period));
+  if (S.sort !== 'risk') params.push('sort=' + encodeURIComponent(S.sort));
+  if (S.query) params.push('q=' + encodeURIComponent(S.query));
+  return '#' + S.page + (params.length ? '?' + params.join('&') : '');
+}
+
+let suppressHash = false;
+function syncHash() {
+  if (typeof window === 'undefined' || !window.location) return;
+  try {
+    const next = buildHash();
+    if (window.location.hash !== next) {
+      suppressHash = true;
+      window.location.hash = next;
+      setTimeout(() => { suppressHash = false; }, 0);
+    }
+  } catch (_) {}
+}
+
+function parseHash() {
+  if (typeof window === 'undefined' || !window.location?.hash) return;
+  try {
+    const raw = window.location.hash.replace(/^#/, '');
+    if (!raw) return;
+    const [pg, qs] = raw.split('?');
+    if (pg === 'login') { S.auth = false; S.page = 'login'; return; }
+    if (pages.some(p => p[0] === pg)) { S.page = pg; S.auth = true; }
+    if (qs) {
+      const sp = new URLSearchParams(qs);
+      const f = sp.get('filter'), c = sp.get('channel'), pr = sp.get('period'), st = sp.get('sort'), q = sp.get('q');
+      if (['all', 'high', ...bandEn].includes(f)) S.filter = f;
+      if (['all', 'CARD', 'TRANSFER', 'WALLET'].includes(c)) S.channel = c;
+      if (['all', 'recent'].includes(pr)) S.period = pr;
+      if (['risk', 'amount', 'time'].includes(st)) S.sort = st;
+      if (q !== null) S.query = q.slice(0, 64);
+    }
+  } catch (_) {}
 }
 
 function dialog(title, html, center = false) {
@@ -2652,8 +2863,35 @@ function action(a, arg, el = null) {
       render();
       break;
     case 'command':
-      dialog(T('Find a workspace', 'Cari ruang kerja'), `<input id="command-query" type="search" placeholder="${T('Search modules…', 'Cari modul…')}" aria-label="${T('Search modules', 'Cari modul')}"><div class="command-results" id="command-results">${commandResults('')}</div><small>${T('Ctrl / ⌘ + K · Esc closes', 'Ctrl / ⌘ + K · Esc menutup')}</small>`, true);
+      dialog(T('Command palette', 'Palet perintah'), `<input id="command-query" type="search" placeholder="${T('Search modules or commands…', 'Cari modul atau perintah…')}" aria-label="${T('Search modules or commands', 'Cari modul atau perintah')}"><div class="command-results" id="command-results">${commandResults('')}</div><small>${T('Ctrl / ⌘ + K · ↑↓ navigate · Enter run · Esc close', 'Ctrl / ⌘ + K · ↑↓ navigasi · Enter jalankan · Esc tutup')}</small>`, true);
       document.getElementById('command-query').focus();
+      break;
+    case 'compact':
+      S.compact = !S.compact;
+      render();
+      toast(S.compact ? T('Density: compact', 'Densitas: padat') : T('Density: comfortable', 'Densitas: nyaman'));
+      break;
+    case 'shortcuts':
+      dialog(T('Keyboard shortcuts', 'Pintasan keyboard'),
+        `<div class="shortcut-grid">`
+        + `<kbd>Ctrl / ⌘ + K</kbd><span>${esc(T('Open command palette', 'Buka palet perintah'))}</span>`
+        + `<kbd>?</kbd><span>${esc(T('Open shortcuts cheat sheet', 'Buka daftar pintasan'))}</span>`
+        + `<kbd>j / k</kbd><span>${esc(T('Select next / previous table or queue row', 'Pilih baris tabel atau antrean berikut / sebelum'))}</span>`
+        + `<kbd>Enter</kbd><span>${esc(T('Inspect selected row in drawer', 'Periksa baris terpilih pada laci'))}</span>`
+        + `<kbd>c</kbd><span>${esc(T('Toggle table density (compact/comfy)', 'Ganti densitas tabel (padat/nyaman)'))}</span>`
+        + `<kbd>Esc</kbd><span>${esc(T('Close active drawer, dialog, or menu', 'Tutup laci, dialog, atau menu aktif'))}</span>`
+        + `</div>`, true);
+      break;
+    case 'quickfilter':
+      S.filter = arg;
+      syncHash();
+      render();
+      break;
+    case 'sortcol':
+      if (S.sort === arg) S.sortDir = S.sortDir === 'desc' ? 'asc' : 'desc';
+      else { S.sort = arg; S.sortDir = 'desc'; }
+      syncHash();
+      render();
       break;
     case 'login':
       S.auth = true; S.expired = false; S.errors = {}; S.data[S.scope] = mkScope(S.scope); S.selected = FIX[S.scope][6].id; resetFilters(); go('overview');
@@ -2663,8 +2901,8 @@ function action(a, arg, el = null) {
       break;
     case 'end': S.auth = false; S.page = 'login'; S.errors = {}; closeDialog(false); render(true); break;
     case 'expire': S.expired = true; S.auth = false; S.page = 'login'; S.errors = {}; render(true); break;
-    case 'highview': S.filter = 'high'; go('transactions'); break;
-    case 'resetfilters': resetFilters(); render(); break;
+    case 'highview': S.filter = 'high'; syncHash(); go('transactions'); break;
+    case 'resetfilters': resetFilters(); syncHash(); render(); break;
     case 'tx': {
       const x = txBy(arg);
       if (!x || !txs().includes(x)) break;
@@ -2704,10 +2942,22 @@ function action(a, arg, el = null) {
       if (arg === 'start' && ['CREATED', 'PAUSED'].includes(d.run)) d.run = 'RUNNING';
       else if (arg === 'pause' && d.run === 'RUNNING') d.run = 'PAUSED';
       else if (arg === 'stop') d.run = 'STOPPED';
-      else if (arg === 'step' && d.run === 'RUNNING') {
+      else if (arg === 'step' && !['STOPPED', 'PAUSED_CAPACITY'].includes(d.run)) {
+        if (['CREATED', 'PAUSED'].includes(d.run)) d.run = 'RUNNING';
         if (d.cursor >= 16) d.run = 'STOPPED';
         else if (d.cursor >= 14 + d.extension) { d.run = 'PAUSED_CAPACITY'; toast(T('Capacity exhausted; cursor unchanged', 'Kapasitas habis; kursor tidak berubah')); }
         else { d.cursor++; S.selected = txs().at(-1).id; if (d.cursor === 16) d.run = 'STOPPED'; }
+      } else if (arg === 'window' && !['STOPPED', 'PAUSED_CAPACITY'].includes(d.run)) {
+        if (['CREATED', 'PAUSED'].includes(d.run)) d.run = 'RUNNING';
+        const cap = Math.min(16, 14 + d.extension);
+        if (d.cursor < cap) {
+          d.cursor = cap;
+          S.selected = txs().at(-1).id;
+          if (d.cursor === 16) d.run = 'STOPPED';
+        } else {
+          d.run = 'PAUSED_CAPACITY';
+          toast(T('Capacity exhausted; cursor unchanged', 'Kapasitas habis; kursor tidak berubah'));
+        }
       }
       log('REPLAY_' + arg.toUpperCase(), `cursor ${d.cursor}`);
       render();
@@ -2720,7 +2970,7 @@ function action(a, arg, el = null) {
       break;
     case 'caprequest': d.capacityReq = true; log('CAPACITY_REQUEST', '+2'); render(); break;
     case 'capapprove':
-      if (d.capacityReq) { d.extension += 2; d.capacityReq = false; d.run = 'PAUSED'; log('SIMULATED_CHECKER_CAPACITY', '+2'); render(); toast(T('Simulated extension applied; resume manually', 'Ekstensi simulasi diterapkan; lanjut manual')); }
+      if (d.capacityReq) { d.extension += 2; d.capacityReq = false; d.run = 'PAUSED'; log('SIMULATED_CHECKER_CAPACITY', '+2'); render(); toast(T('Simulated extension applied; ready to step', 'Ekstensi simulasi diterapkan; siap melangkah')); }
       break;
     case 'graphview': d.graphList = arg === 'list'; render(); break;
     case 'node': d.selectedEntity = +arg; render(); break;
@@ -2735,9 +2985,94 @@ function action(a, arg, el = null) {
       break;
     case 'ack':
       if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden: active role cannot acknowledge alerts.', '403 Ditolak: peran aktif tidak dapat mengakui peringatan.')); break; }
-      if (!d.ack.includes(arg)) { d.ack.push(arg); log('ALERT_ACK', arg); }
+      if (!d.ack.includes(arg)) {
+        lastUndo = { scope: S.scope, ack: [...d.ack] };
+        d.ack.push(arg);
+        log('ALERT_ACK', arg);
+        render();
+        toast(T('Alert acknowledged', 'Peringatan diakui') + ' (' + arg + ')', true);
+      } else {
+        render();
+      }
+      break;
+    case 'alertsel':
+      S.selectedAlerts = S.selectedAlerts.includes(arg) ? S.selectedAlerts.filter(x => x !== arg) : [...S.selectedAlerts, arg];
       render();
       break;
+    case 'alertall': {
+      let a = txs().filter(x => x.action === 'REVIEW' || x.action === 'DECLINE');
+      if (S.filter === 'high') a = high(a);
+      if (S.filter === 'CRITICAL') a = a.filter(x => x.band === 'CRITICAL');
+      if (S.filter === 'UNSCORED') a = a.filter(x => x.band === 'UNSCORED');
+      const ids = a.map(x => x.id);
+      const allSel = ids.length > 0 && ids.every(id => S.selectedAlerts.includes(id));
+      S.selectedAlerts = allSel ? [] : ids;
+      render();
+      break;
+    }
+    case 'alertclear':
+      S.selectedAlerts = [];
+      render();
+      break;
+    case 'ackbulk': {
+      if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden: active role cannot acknowledge alerts.', '403 Ditolak: peran aktif tidak dapat mengakui peringatan.')); break; }
+      const targets = S.selectedAlerts.filter(id => !d.ack.includes(id));
+      if (targets.length) {
+        lastUndo = { scope: S.scope, ack: [...d.ack] };
+        d.ack.push(...targets);
+        log('ALERT_BULK_ACK', targets.join(','));
+      }
+      S.selectedAlerts = [];
+      render();
+      toast(`${targets.length} ${T('alert(s) acknowledged', 'peringatan diakui')}`, targets.length > 0);
+      break;
+    }
+    case 'undo':
+      if (lastUndo && lastUndo.scope === S.scope) {
+        d.ack = lastUndo.ack;
+        log('ALERT_ACK_UNDO', String(d.ack.length));
+        lastUndo = null;
+        render();
+        toast(T('Acknowledgement undone', 'Pengakuan dibatalkan'));
+      }
+      break;
+    case 'pickassignee':
+      S.caseAssignee = arg;
+      render();
+      break;
+    case 'quicknote': {
+      const tx = txBy(c.tx);
+      S.caseDraft = T(...reasons[tx.reason]) + ' (' + tx.id + ')';
+      render();
+      break;
+    }
+    case 'casequicksubmit': {
+      if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden', '403 Ditolak')); break; }
+      if (!['OPEN', 'ASSIGNED', 'INVESTIGATING', 'RETURNED'].includes(c.state) || c.conflict) { error(T('Submission blocked because a revision conflict or locked state exists. Refresh revision first before submitting.', 'Pengajuan diblokir karena konflik revisi atau status terkunci. Segarkan revisi terlebih dahulu sebelum mengajukan.')); break; }
+      const ass = (S.caseAssignee || document.getElementById('case-assignee')?.value || c.assignee || '').trim();
+      if (!ass) { setErr('case-assignee', T('No analyst selected. Choose an analyst pill or dropdown first.', 'Belum ada analis dipilih. Pilih analis terlebih dahulu.')); break; }
+      const noteTxt = (S.caseDraft || document.getElementById('case-note')?.value || '').trim();
+      if (!noteTxt && !c.notes.length) { setErr('case-note', T('Evidence note cannot be empty. Click Use observed signal note or enter observation.', 'Catatan bukti kosong. Pakai catatan sinyal atau isi observasi.')); break; }
+      S.errors = {};
+      if (c.assignee !== ass) {
+        c.assignee = ass;
+        S.caseAssignee = '';
+        d.assigned[c.tx] = ass;
+        if (c.state === 'OPEN') record(c, 'ASSIGNED');
+        record(c, 'INVESTIGATING');
+      }
+      if (noteTxt) {
+        c.notes.push(noteTxt.slice(0, 1000));
+        S.caseDraft = '';
+        c.rev++;
+        c.timeline.push([txs().at(-1).time, T('Evidence added', 'Bukti ditambahkan'), S.role + '_MAKER']);
+      }
+      c.proposal = S.caseReason;
+      c.maker = S.role;
+      record(c, 'PENDING_APPROVAL', S.role + '_MAKER');
+      render();
+      break;
+    }
     case 'assign': assign(arg); break;
     case 'case': d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; render(); break;
     case 'appendnote':
@@ -2867,15 +3202,54 @@ function action(a, arg, el = null) {
   }
 }
 
+let cmdIdx = 0;
 function commandResults(q) {
-  return pages.filter(p => rolePerm.canViewPage(p[0]) && (T(p[1], p[2]).toLowerCase().includes(q.toLowerCase()) || p[0].includes(q.toLowerCase()) || p[6] === q))
-    .map(p => `<button type="button" data-act="go" data-arg="${p[0]}">${I(p[5])}${esc(T(p[1], p[2]))}<span class="spacer"></span><span class="mono muted">${p[6] ? 'M' + p[6] : ''}</span></button>`).join('')
+  const ql = q.toLowerCase();
+  const quick = [
+    ['highview', '', T('Filter: High + Critical transactions', 'Filter: Transaksi Tinggi + Kritis'), 'filter', 'CMD'],
+    ['compact', '', T('Toggle table density (compact/comfy)', 'Ganti densitas tabel (padat/nyaman)'), 'table', 'CMD'],
+    ['theme', '', T('Switch theme (Dark/Light)', 'Ganti tema (Gelap/Terang)'), S.theme === 'dark' ? 'sun' : 'moon', 'CMD'],
+    ['language', '', T('Switch language (EN/ID)', 'Ganti bahasa (EN/ID)'), 'info', 'CMD'],
+    ['shortcuts', '', T('Open keyboard shortcuts (?)', 'Buka pintasan keyboard (?)'), 'info', 'CMD']
+  ].filter(c => c[2].toLowerCase().includes(ql) || c[0].includes(ql));
+  const mods = pages.filter(p => rolePerm.canViewPage(p[0]) && (T(p[1], p[2]).toLowerCase().includes(ql) || p[0].includes(ql) || p[6] === q))
+    .map(p => ['go', p[0], T(p[1], p[2]), p[5], p[6] ? 'M' + p[6] : '']);
+  const all = [...mods, ...quick];
+  cmdIdx = 0;
+  return all.map((c, idx) => `<button type="button" class="${idx === 0 ? 'active-cmd' : ''}" data-act="${c[0]}" data-arg="${esc(c[1])}">${I(c[3])}${esc(c[2])}<span class="spacer"></span><span class="mono muted">${c[4]}</span></button>`).join('')
     || UI.EmptyState({ icon: 'search', title: T('No matching workspace', 'Tidak ada ruang kerja cocok') });
+}
+
+function stepTableSelection(delta) {
+  let rows = [...document.querySelectorAll('#workspace-slot tr[data-row-key]')];
+  if (rows.length) {
+    const keys = rows.map(r => r.dataset.rowKey);
+    let idx = keys.indexOf(S.selected);
+    idx = idx < 0 ? (delta > 0 ? 0 : keys.length - 1) : Math.max(0, Math.min(keys.length - 1, idx + delta));
+    S.selected = keys[idx];
+    render();
+    document.querySelector(`tr[data-row-key="${CSS.escape(S.selected)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    return true;
+  }
+  const qBtns = [...document.querySelectorAll('#workspace-slot .queuebtn[data-arg]')];
+  if (qBtns.length) {
+    const ids = qBtns.map(b => b.dataset.arg);
+    let idx = ids.indexOf(ccur().id);
+    idx = idx < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, idx + delta));
+    action('case', ids[idx]);
+    return true;
+  }
+  return false;
 }
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (el && !el.disabled) { action(el.dataset.act, el.dataset.arg || '', el); return; }
+  const tr = e.target.closest('tr[data-row-key]');
+  if (tr && !e.target.closest('button,input,select,a,label')) {
+    const key = tr.dataset.rowKey;
+    if (txBy(key) && txs().includes(txBy(key))) { action('tx', key); return; }
+  }
   if (e.target.id === 'overlay') closeDialog();
   else if (S.navGroup >= 0 && !e.target.closest('.sidebar')) { S.navGroup = -1; render(); }
 });
@@ -2888,17 +3262,17 @@ document.addEventListener('change', e => {
   switch (id) {
     case 'scope-top':
     case 'login-scope':
-      S.scope = el.value; S.selected = FIX[S.scope][6].id; S.caseDraft = ''; S.caseAssignee = ''; S.caseReason = 'INCONCLUSIVE'; S.result = null; S.errors = {}; resetFilters(); render();
+      S.scope = el.value; S.selected = FIX[S.scope][6].id; S.selectedAlerts = []; S.caseDraft = ''; S.caseAssignee = ''; S.caseReason = 'INCONCLUSIVE'; S.result = null; S.errors = {}; resetFilters(); syncHash(); render();
       break;
     case 'role-preview': S.role = el.value; S.errors = {}; render(); break;
     case 'view-state': S.viewState = el.value; S.errors = {}; render(); break;
     case 'login-state': S.loginState = el.value; render(); break;
     case 'risk-filter':
-    case 'alert-filter': S.filter = el.value; render(); break;
-    case 'period-filter': S.period = el.value; render(); break;
-    case 'channel-filter': S.channel = el.value; render(); break;
-    case 'sort-filter': S.sort = el.value; render(); break;
-    case 'tx-query': S.query = el.value; render(); break;
+    case 'alert-filter': S.filter = el.value; syncHash(); render(); break;
+    case 'period-filter': S.period = el.value; syncHash(); render(); break;
+    case 'channel-filter': S.channel = el.value; syncHash(); render(); break;
+    case 'sort-filter': S.sort = el.value; syncHash(); render(); break;
+    case 'tx-query': S.query = el.value; syncHash(); render(); break;
     case 'case-assignee': S.caseAssignee = el.value; break;
     case 'case-disposition': S.caseReason = el.value; break;
     case 'queue-width': S.queueWidth = Number(el.value); break;
@@ -2917,18 +3291,46 @@ document.addEventListener('input', e => {
   else if (e.target.id === 'case-note') S.caseDraft = e.target.value;
 });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); return; }
   if (e.key === 'Escape') {
     if (dialogOpen) closeDialog();
     else if (S.navOpen || S.navGroup >= 0) {
       const wasMobile = S.navOpen; S.navOpen = false; S.navGroup = -1; render();
       if (wasMobile) document.querySelector('.mobile-nav')?.focus({ preventScroll: true });
     }
+    return;
+  }
+  if (dialogOpen && e.target.id === 'command-query') {
+    const items = [...document.querySelectorAll('#command-results button[data-act]')];
+    if (items.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      items[cmdIdx]?.classList.remove('active-cmd');
+      cmdIdx = (cmdIdx + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items[cmdIdx]?.classList.add('active-cmd');
+      items[cmdIdx]?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    if (items.length && e.key === 'Enter') {
+      e.preventDefault();
+      const hit = items[cmdIdx] || items[0];
+      if (hit) action(hit.dataset.act, hit.dataset.arg || '', hit);
+      return;
+    }
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('svg g[data-act]')) {
-    e.preventDefault(); action(e.target.dataset.act, e.target.dataset.arg, e.target);
+    e.preventDefault(); action(e.target.dataset.act, e.target.dataset.arg, e.target); return;
   }
-  if (e.key === 'Enter' && e.target.id === 'tx-query') { S.query = e.target.value; render(); }
+  if (e.key === 'Enter' && e.target.id === 'tx-query') { S.query = e.target.value; syncHash(); render(); return; }
+  const editing = e.target.matches('input,textarea,select,[contenteditable="true"]');
+  if (!dialogOpen && !editing && S.auth && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === '?') { e.preventDefault(); action('shortcuts', ''); return; }
+    if (e.key.toLowerCase() === 'c') { e.preventDefault(); action('compact', ''); return; }
+    if (e.key.toLowerCase() === 'j') { e.preventDefault(); stepTableSelection(1); return; }
+    if (e.key.toLowerCase() === 'k') { e.preventDefault(); stepTableSelection(-1); return; }
+    if (e.key === 'Enter' && (e.target === document.body || e.target.id === 'main' || e.target.classList?.contains('tablewrap'))) {
+      if (S.selected && txBy(S.selected)) { e.preventDefault(); action('tx', S.selected); return; }
+    }
+  }
   if (e.key === 'Tab' && (dialogOpen || S.navOpen)) {
     const sel = dialogOpen
       ? '#overlay button:not(:disabled),#overlay input,#overlay select,#overlay textarea,#overlay a[href],#overlay [tabindex="0"]'
@@ -2942,6 +3344,15 @@ document.addEventListener('keydown', e => {
   }
 });
 
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', () => {
+    if (suppressHash) return;
+    parseHash();
+    render();
+  });
+}
+
+parseHash();
 render();
 </script>
 </body>
