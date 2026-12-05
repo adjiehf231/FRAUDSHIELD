@@ -1365,13 +1365,15 @@ const UI = {
       + `</section>`;
   },
 
-  Metric({ label, value, meta, kind = '', icon = 'chart', loading = false, error = '' } = {}) {
+  Metric({ id = '', label, value, meta, kind = '', icon = 'chart', loading = false, error = '' } = {}) {
+    const keyAttr = id ? ` data-metric-key="${esc(id)}"` : '';
+    const valStr = String(error ? 'N/A' : value);
     if (loading) {
-      return `<div class="metric" aria-busy="true"><div class="skel" style="width:60%"></div><div class="skel h-lg" style="margin:10px 0"></div><div class="skel" style="width:45%"></div></div>`;
+      return `<div class="metric"${keyAttr} aria-busy="true"><div class="skel" style="width:60%"></div><div class="skel h-lg" style="margin:10px 0"></div><div class="skel" style="width:45%"></div></div>`;
     }
-    return `<div class="metric ${error ? 'is-error' : ''}">`
+    return `<div class="metric ${error ? 'is-error' : ''}"${keyAttr} data-metric-val="${esc(valStr)}">`
       + `<div class="metric-label"><span>${esc(label)}</span>${I(icon)}</div>`
-      + `<strong class="${error ? 'bad' : kind}">${esc(error ? 'N/A' : value)}</strong>`
+      + `<strong class="${error ? 'bad' : kind}">${esc(valStr)}</strong>`
       + `<div class="meta">${esc(error || meta)}</div>`
       + `</div>`;
   },
@@ -1402,10 +1404,14 @@ const UI = {
       + `</div>`;
   },
 
-  Table({ headers, rows, foot = '', label = '', emptyTitle = '', emptyDesc = '' } = {}) {
+  Table({ headers, rows, rowKeys = [], activeKey = '', foot = '', label = '', emptyTitle = '', emptyDesc = '' } = {}) {
     const hasFilter = S.filter !== 'all' || S.period !== 'all' || S.channel !== 'all' || S.query;
     const bodyHtml = rows.length
-      ? rows.map(r => `<tr>${r.map((cell, i) => `<td class="${headers[i]?.startsWith('!') ? 'num' : ''}">${cell}</td>`).join('')}</tr>`).join('')
+      ? rows.map((r, ri) => {
+          const rk = rowKeys[ri] != null ? String(rowKeys[ri]) : '';
+          const isAct = rk && activeKey && rk === activeKey;
+          return `<tr${rk ? ` data-row-key="${esc(rk)}"` : ''}${isAct ? ' class="active"' : ''}>${r.map((cell, i) => `<td class="${headers[i]?.startsWith('!') ? 'num' : ''}">${cell}</td>`).join('')}</tr>`;
+        }).join('')
       : `<tr><td colspan="${headers.length}">${UI.EmptyState({
           icon: 'search',
           title: emptyTitle || T('No matching records.', 'Tidak ada data yang cocok.'),
@@ -1414,7 +1420,7 @@ const UI = {
         })}</td></tr>`;
     return `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(label || T('Scrollable data table', 'Tabel data dapat digulir'))}">`
       + `<table><thead><tr>${headers.map(h => `<th scope="col" class="${h[0] === '!' ? 'num' : ''}">${esc(h[0] === '!' ? h.slice(1) : h)}</th>`).join('')}</tr></thead>`
-      + `<tbody>${bodyHtml}</tbody></table></div>`
+      + `<tbody data-rows="keyed">${bodyHtml}</tbody></table></div>`
       + (foot ? `<div class="tablefoot">${foot}</div>` : '');
   },
 
@@ -1683,23 +1689,33 @@ function controls() {
     + `</div>`;
 }
 
-function navigation() {
+function navigationHead() {
+  return `${brand()}${S.navOpen ? `<button type="button" class="icon sidebar-close" aria-label="${esc(T('Close navigation', 'Tutup navigasi'))}" data-act="mobileclose">${I('close')}</button>` : ''}`;
+}
+
+function navigationList() {
   const visGroups = groups.map((g, i) => [g, i, g[3].filter(p => rolePerm.canViewPage(p[0]))]).filter(x => x[2].length);
-  return `<aside id="mobile-drawer" class="sidebar ${S.navOpen ? 'mobile-open' : ''}" ${S.navOpen ? 'role="dialog" aria-modal="true"' : ''} aria-label="${T('Primary navigation', 'Navigasi utama')}">`
-    + `<div class="row between sidebar-head">${brand()}${S.navOpen ? `<button type="button" class="icon sidebar-close" aria-label="${esc(T('Close navigation', 'Tutup navigasi'))}" data-act="mobileclose">${I('close')}</button>` : ''}</div>`
-    + `<nav class="navscroll">`
-    + visGroups.map(([g, i, items]) =>
-        `<div class="navgroup ${S.navGroup === i ? 'open' : ''}">`
-        + `<div class="navlabel"><span class="navlong">${T(g[0], g[1])}</span><span>${String(i + 1).padStart(2, '0')}</span></div>`
-        + `<div class="navitems">`
-        + items.map(p =>
-            `<button type="button" data-act="go" data-arg="${p[0]}" class="navlink ${S.page === p[0] ? 'active' : ''}" ${S.page === p[0] ? 'aria-current="page"' : ''} title="${esc(T(p[3], p[4]))}">`
-            + `${I(p[5])}<span class="navtext">${T(p[3], p[4])}</span><span class="modnum" aria-hidden="true">${p[6] || '·'}</span></button>`
-          ).join('')
-        + `</div></div>`
+  return visGroups.map(([g, i, items]) =>
+    `<div class="navgroup ${S.navGroup === i ? 'open' : ''}">`
+    + `<div class="navlabel"><span class="navlong">${T(g[0], g[1])}</span><span>${String(i + 1).padStart(2, '0')}</span></div>`
+    + `<div class="navitems">`
+    + items.map(p =>
+        `<button type="button" data-act="go" data-arg="${p[0]}" class="navlink ${S.page === p[0] ? 'active' : ''}" ${S.page === p[0] ? 'aria-current="page"' : ''} title="${esc(T(p[3], p[4]))}">`
+        + `${I(p[5])}<span class="navtext">${T(p[3], p[4])}</span><span class="modnum" aria-hidden="true">${p[6] || '·'}</span></button>`
       ).join('')
-    + `</nav>`
-    + `<div class="sidebarfoot"><div class="modebox"><div class="row">${tag(T('Prototype', 'Prototipe'), 'info')}<span class="muted">${S.role} · ${T('Preview', 'Pratinjau')}</span></div><small><span>${T('Offline · synthetic fixture', 'Luring · fixture sintetis')}</span></small></div></div>`
+    + `</div></div>`
+  ).join('');
+}
+
+function navigationFoot() {
+  return `<div class="modebox"><div class="row">${tag(T('Prototype', 'Prototipe'), 'info')}<span class="muted">${S.role} · ${T('Preview', 'Pratinjau')}</span></div><small><span>${T('Offline · synthetic fixture', 'Luring · fixture sintetis')}</span></small></div>`;
+}
+
+function navigation() {
+  return `<aside id="mobile-drawer" class="sidebar ${S.navOpen ? 'mobile-open' : ''}" ${S.navOpen ? 'role="dialog" aria-modal="true"' : ''} aria-label="${T('Primary navigation', 'Navigasi utama')}">`
+    + `<div id="nav-head" class="row between sidebar-head">${navigationHead()}</div>`
+    + `<nav id="nav-scroll" class="navscroll">${navigationList()}</nav>`
+    + `<div id="nav-foot" class="sidebarfoot">${navigationFoot()}</div>`
     + `</aside>`;
 }
 
@@ -1735,9 +1751,9 @@ function filterBar(withQuery = true) {
 }
 
 function txTable(arr, opts = {}) {
-  return table(
-    [T('Transaction', 'Transaksi'), T('Event UTC', 'Waktu UTC'), T('Channel', 'Kanal'), '!' + T('Amount', 'Nominal'), T('Risk', 'Risiko'), T('Action', 'Keputusan'), T('Inspect', 'Periksa')],
-    arr.map(x => [
+  return UI.Table({
+    headers: [T('Transaction', 'Transaksi'), T('Event UTC', 'Waktu UTC'), T('Channel', 'Kanal'), '!' + T('Amount', 'Nominal'), T('Risk', 'Risiko'), T('Action', 'Keputusan'), T('Inspect', 'Periksa')],
+    rows: arr.map(x => [
       `<span class="mono">${x.id}</span>`,
       x.time,
       x.channel,
@@ -1746,9 +1762,11 @@ function txTable(arr, opts = {}) {
       tag(status(x.action), x.action === 'APPROVE' ? 'good' : x.action === 'DECLINE' ? 'bad' : 'warn'),
       btn(T('Details', 'Detail'), 'tx', x.id, '', 'arrow')
     ]),
-    `${num(arr.length)} ${T('records · synthetic · IDR', 'data · sintetis · IDR')}${opts.note ? ' · ' + esc(opts.note) : ''}`,
-    opts.label || T('Transactions table', 'Tabel transaksi')
-  );
+    rowKeys: arr.map(x => x.id),
+    activeKey: S.selected,
+    foot: `${num(arr.length)} ${T('records · synthetic · IDR', 'data · sintetis · IDR')}${opts.note ? ' · ' + esc(opts.note) : ''}`,
+    label: opts.label || T('Transactions table', 'Tabel transaksi')
+  });
 }
 
 function trend(arr) {
@@ -1963,7 +1981,8 @@ function alerts() {
   let a = txs().filter(x => x.action === 'REVIEW' || x.action === 'DECLINE');
   if (S.filter === 'high') a = high(a);
   if (S.filter === 'UNSCORED') a = a.filter(x => x.band === 'UNSCORED');
-  const rows = sorted(a).map(x => {
+  const alertsSorted = sorted(a);
+  const rows = alertsSorted.map(x => {
     const c = caseFor(x.id), ack = D().ack.includes(x.id), as = D().assigned[x.id] || c?.assignee || '—';
     return [
       `AL-${x.id.slice(3)}`,
@@ -1986,7 +2005,7 @@ function alerts() {
     + `</div>`
     + panel(T('Priority queue', 'Antrean prioritas'),
         `<div class="toolbar">${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
-        + table([T('Alert ID', 'ID peringatan'), T('Transaction', 'Transaksi'), T('Severity', 'Keparahan'), '!' + T('Exposure', 'Eksposur'), T('Status', 'Status'), T('Assignee', 'Penanggung jawab'), T('Action', 'Aksi')], rows, `${rows.length} ${T('synthetic alerts; SLA scheduler not running', 'peringatan sintetis; penjadwal SLA tidak berjalan')}`, T('Alert priority queue', 'Antrean prioritas peringatan')),
+        + UI.Table({ headers: [T('Alert ID', 'ID peringatan'), T('Transaction', 'Transaksi'), T('Severity', 'Keparahan'), '!' + T('Exposure', 'Eksposur'), T('Status', 'Status'), T('Assignee', 'Penanggung jawab'), T('Action', 'Aksi')], rows, rowKeys: alertsSorted.map(x => `AL-${x.id}`), activeKey: `AL-${S.selected}`, foot: `${rows.length} ${T('synthetic alerts; SLA scheduler not running', 'peringatan sintetis; penjadwal SLA tidak berjalan')}`, label: T('Alert priority queue', 'Antrean prioritas peringatan') }),
         T('Acknowledgement and assignment are local fixture changes', 'Pengakuan dan penugasan adalah perubahan fixture lokal'), '', true)
     + banner(T('Dismissal and batch operations require backend guards; linked-case dismissal is not simulated.', 'Pengabaian dan aksi massal memerlukan guard backend; pengabaian kasus tertaut tidak disimulasikan.'));
 }
@@ -2239,6 +2258,212 @@ function stateView() {
   return restricted + (renderers[S.page] || overview)();
 }
 
+/* ==========================================================================
+   FASE 2: Targeted Keyed DOM Render Pipeline
+   Mounts persistent shell once; patches dirty regions & keyed rows/metrics.
+   ========================================================================== */
+const RENDER_MEMO = new Map();
+const RENDER_STATS = { shellMounts: 0, routeTransitions: 0, regionPatches: 0, domMorphs: 0, noopSkips: 0, metricDeltas: 0, enteredRows: 0 };
+if (typeof window !== 'undefined') window.__FS_RENDER_STATS = RENDER_STATS;
+let lastShellMode = '';
+let lastRouteKey = '';
+let lastNavStructKey = '';
+const supportsTemplateMorph = () => typeof document.createElement('template').content !== 'undefined';
+
+function patchRegion(id, html) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  if (RENDER_MEMO.get(id) === html) {
+    RENDER_STATS.noopSkips++;
+    return false;
+  }
+  el.innerHTML = html;
+  RENDER_MEMO.set(id, html);
+  RENDER_STATS.regionPatches++;
+  return true;
+}
+
+function syncAttrs(liveEl, nextEl) {
+  for (const attr of [...liveEl.attributes]) {
+    if (!nextEl.hasAttribute(attr.name)) liveEl.removeAttribute(attr.name);
+  }
+  for (const attr of nextEl.attributes) {
+    if (liveEl.getAttribute(attr.name) !== attr.value) liveEl.setAttribute(attr.name, attr.value);
+  }
+}
+
+function syncKeyedTbody(liveTbody, nextTbody) {
+  const existing = new Map();
+  for (const tr of [...liveTbody.children]) {
+    const k = tr.dataset?.rowKey;
+    if (k) existing.set(k, tr);
+  }
+  if (!existing.size && ![...nextTbody.children].some(tr => tr.dataset?.rowKey)) {
+    if (liveTbody.innerHTML !== nextTbody.innerHTML) liveTbody.innerHTML = nextTbody.innerHTML;
+    return;
+  }
+  const ordered = [];
+  for (const nextTr of [...nextTbody.children]) {
+    const rk = nextTr.dataset?.rowKey;
+    const prevTr = rk ? existing.get(rk) : null;
+    if (prevTr) {
+      existing.delete(rk);
+      syncAttrs(prevTr, nextTr);
+      if (prevTr.innerHTML !== nextTr.innerHTML) prevTr.innerHTML = nextTr.innerHTML;
+      prevTr.removeAttribute('data-entered');
+      ordered.push(prevTr);
+    } else {
+      const fresh = nextTr.cloneNode(true);
+      if (rk) {
+        fresh.setAttribute('data-entered', '1');
+        RENDER_STATS.enteredRows++;
+      }
+      ordered.push(fresh);
+    }
+  }
+  liveTbody.replaceChildren(...ordered);
+}
+
+function reconcileNode(liveEl, nextEl) {
+  if (liveEl.nodeType !== nextEl.nodeType) {
+    liveEl.replaceWith(nextEl.cloneNode(true));
+    return;
+  }
+  if (liveEl.nodeType === 3) {
+    if (liveEl.nodeValue !== nextEl.nodeValue) liveEl.nodeValue = nextEl.nodeValue;
+    return;
+  }
+  if (liveEl.nodeType !== 1) return;
+  if (liveEl.tagName !== nextEl.tagName) {
+    liveEl.replaceWith(nextEl.cloneNode(true));
+    return;
+  }
+  // Keep focused form controls intact without resetting user selection/cursor
+  const isFormFocus = document.activeElement === liveEl && /^(INPUT|TEXTAREA|SELECT)$/.test(liveEl.tagName);
+  if (liveEl.classList?.contains('metric') && nextEl.classList?.contains('metric')) {
+    const prevVal = liveEl.getAttribute('data-metric-val');
+    const nextVal = nextEl.getAttribute('data-metric-val');
+    syncAttrs(liveEl, nextEl);
+    if (prevVal !== null && nextVal !== null && prevVal !== nextVal) {
+      liveEl.setAttribute('data-delta', nextVal);
+      RENDER_STATS.metricDeltas++;
+    } else {
+      liveEl.removeAttribute('data-delta');
+    }
+  } else {
+    syncAttrs(liveEl, nextEl);
+  }
+  if (isFormFocus) {
+    if (liveEl.tagName === 'SELECT' && liveEl.innerHTML !== nextEl.innerHTML) {
+      const val = liveEl.value;
+      liveEl.innerHTML = nextEl.innerHTML;
+      liveEl.value = val;
+    }
+    return;
+  }
+  if (liveEl.tagName === 'TBODY' && liveEl.dataset?.rows === 'keyed') {
+    syncKeyedTbody(liveEl, nextEl);
+    return;
+  }
+  if (liveEl.outerHTML === nextEl.outerHTML) return;
+
+  const liveKids = [...liveEl.childNodes];
+  const nextKids = [...nextEl.childNodes];
+  const minLen = Math.min(liveKids.length, nextKids.length);
+  for (let i = 0; i < minLen; i++) reconcileNode(liveKids[i], nextKids[i]);
+  for (let i = minLen; i < nextKids.length; i++) liveEl.appendChild(nextKids[i].cloneNode(true));
+  for (let i = liveKids.length - 1; i >= nextKids.length; i--) liveKids[i].remove();
+}
+
+function patchWorkspace(html, routeChanged) {
+  const ws = document.getElementById('workspace-slot');
+  if (!ws) return;
+  if (RENDER_MEMO.get('workspace-slot') === html && !routeChanged) {
+    RENDER_STATS.noopSkips++;
+    return;
+  }
+  if (routeChanged || !supportsTemplateMorph() || !ws.childNodes.length) {
+    ws.setAttribute('data-page', S.page);
+    ws.innerHTML = html;
+    RENDER_MEMO.set('workspace-slot', html);
+    RENDER_STATS.regionPatches++;
+    if (routeChanged) RENDER_STATS.routeTransitions++;
+    return;
+  }
+  // Preserve horizontal/vertical scroll inside scrollable sub-containers during in-place update
+  const scrollers = [...ws.querySelectorAll('.tablewrap, .graphbox, .navscroll')].map(el => [el.scrollLeft, el.scrollTop]);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const nextChildren = [...tpl.content.childNodes];
+  const liveChildren = [...ws.childNodes];
+  const minLen = Math.min(liveChildren.length, nextChildren.length);
+  for (let i = 0; i < minLen; i++) reconcileNode(liveChildren[i], nextChildren[i]);
+  for (let i = minLen; i < nextChildren.length; i++) ws.appendChild(nextChildren[i].cloneNode(true));
+  for (let i = liveChildren.length - 1; i >= nextChildren.length; i--) liveChildren[i].remove();
+
+  const updatedScrollers = [...ws.querySelectorAll('.tablewrap, .graphbox, .navscroll')];
+  updatedScrollers.forEach((el, idx) => {
+    if (scrollers[idx]) {
+      el.scrollLeft = scrollers[idx][0];
+      el.scrollTop = scrollers[idx][1];
+    }
+  });
+  RENDER_MEMO.set('workspace-slot', html);
+  RENDER_STATS.domMorphs++;
+}
+
+function mountShell() {
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.innerHTML = `<a id="skip-link" class="skip" href="#main">${T('Skip to content', 'Lewati ke konten')}</a>`
+    + `<div id="shell" class="shell">`
+    + `<header id="topbar-slot" class="topbar"></header>`
+    + `<div id="nav-backdrop" class="nav-backdrop" data-act="mobileclose" aria-hidden="true"></div>`
+    + `<aside id="mobile-drawer" class="sidebar" aria-label="${esc(T('Primary navigation', 'Navigasi utama'))}">`
+    + `<div id="nav-head" class="row between sidebar-head"></div>`
+    + `<nav id="nav-scroll" class="navscroll"></nav>`
+    + `<div id="nav-foot" class="sidebarfoot"></div>`
+    + `</aside>`
+    + `<main id="main" class="main" tabindex="-1">`
+    + `<div id="tour-slot"></div>`
+    + `<div id="workspace-slot" class="stack"></div>`
+    + `<div id="footer-slot"></div>`
+    + `</main></div>`;
+  RENDER_MEMO.clear();
+  lastShellMode = 'app';
+  lastNavStructKey = '';
+  RENDER_STATS.shellMounts++;
+}
+
+function syncNavigation() {
+  const drawer = document.getElementById('mobile-drawer');
+  const backdrop = document.getElementById('nav-backdrop');
+  if (backdrop) backdrop.className = `nav-backdrop ${S.navOpen ? 'open' : ''}`;
+  if (drawer) {
+    drawer.className = `sidebar ${S.navOpen ? 'mobile-open' : ''}`;
+    drawer.setAttribute('aria-label', T('Primary navigation', 'Navigasi utama'));
+    if (S.navOpen) { drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true'); }
+    else { drawer.removeAttribute('role'); drawer.removeAttribute('aria-modal'); }
+  }
+  patchRegion('nav-head', navigationHead());
+  patchRegion('nav-foot', navigationFoot());
+  const navStructKey = `${S.lang}:${S.role}:${S.navGroup}`;
+  const navEl = document.getElementById('nav-scroll');
+  if (navStructKey !== lastNavStructKey || !navEl?.childNodes?.length) {
+    const prevScroll = navEl ? navEl.scrollTop : 0;
+    patchRegion('nav-scroll', navigationList());
+    if (navEl) navEl.scrollTop = prevScroll;
+    lastNavStructKey = navStructKey;
+  } else if (navEl.querySelectorAll) {
+    navEl.querySelectorAll('.navlink').forEach(btnEl => {
+      const active = btnEl.dataset.arg === S.page;
+      btnEl.classList.toggle('active', active);
+      if (active) btnEl.setAttribute('aria-current', 'page');
+      else btnEl.removeAttribute('aria-current');
+    });
+  }
+}
+
 function render(focus = false) {
   const prev = focus ? null : captureFocus();
   document.documentElement.lang = S.lang;
@@ -2247,16 +2472,47 @@ function render(focus = false) {
   document.title = `FraudShield · ${pageTitle()} · Carbon`;
   const app = document.getElementById('app');
   if (!S.auth || S.page === 'login') {
-    app.innerHTML = login();
+    if (lastShellMode !== 'login' || RENDER_MEMO.get('login') !== login()) {
+      const html = login();
+      app.innerHTML = html;
+      RENDER_MEMO.clear();
+      RENDER_MEMO.set('login', html);
+      lastShellMode = 'login';
+      lastRouteKey = 'login';
+      RENDER_STATS.shellMounts++;
+    } else {
+      RENDER_STATS.noopSkips++;
+    }
     if (focus) document.getElementById('main')?.focus({ preventScroll: true });
     else restoreFocus(prev);
     return;
   }
-  const backdrop = `<div class="nav-backdrop ${S.navOpen ? 'open' : ''}" data-act="mobileclose" aria-hidden="true"></div>`;
-  const tour = S.tour >= 0
+
+  if (lastShellMode !== 'app' || !document.getElementById('workspace-slot')) {
+    mountShell();
+  }
+  const skip = document.getElementById('skip-link');
+  if (skip) skip.textContent = T('Skip to content', 'Lewati ke konten');
+
+  const topHtml = `<button type="button" class="icon mobile-nav" aria-label="${esc(T('Open navigation', 'Buka navigasi'))}" title="${esc(T('Open navigation', 'Buka navigasi'))}" data-act="mobile" data-arg="">${I('menu')}</button>`
+    + `<div class="context"><span class="mono">FS / CARBON</span> <span class="subcontext muted"> / ${esc(pageTitle())}</span></div>`
+    + `<span class="mode-top">${tag(T('OFFLINE PROTOTYPE', 'PROTOTIPE LURING'), 'info')}</span>`
+    + controls();
+  patchRegion('topbar-slot', topHtml);
+  syncNavigation();
+
+  const tourHtml = S.tour >= 0
     ? `<div class="tour"><div class="row between"><strong>${T('Guided tour', 'Tur panduan')} ${S.tour + 1}/7 · ${esc(pageTitle())}</strong><div class="row">${btn(T('Next', 'Berikut'), 'tournext', '', 'primary', 'arrow')}${btn(T('Skip / pause', 'Lewati / jeda'), 'tourskip')}</div></div></div>`
     : '';
-  app.innerHTML = `<a class="skip" href="#main">${T('Skip to content', 'Lewati ke konten')}</a><div class="shell">${topbar()}${backdrop}${navigation()}<main id="main" class="main" tabindex="-1">${tour}${stateView()}${footer()}</main></div>`;
+  patchRegion('tour-slot', tourHtml);
+
+  const routeKey = `${S.page}:${S.viewState}`;
+  const routeChanged = routeKey !== lastRouteKey;
+  lastRouteKey = routeKey;
+
+  patchWorkspace(stateView(), routeChanged);
+  patchRegion('footer-slot', footer());
+
   if (focus) document.getElementById('main')?.focus({ preventScroll: true });
   else restoreFocus(prev);
 }

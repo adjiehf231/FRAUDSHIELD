@@ -56,10 +56,10 @@ function makeFakeDom() {
       remove() {},
       addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
       getBoundingClientRect() { return { top: 100, left: 0, width: 200, height: 40 }; },
+      get childNodes() { return _innerHTML ? [{}] : []; },
       get innerHTML() { return _innerHTML; },
       set innerHTML(v) {
         _innerHTML = String(v);
-        // index explicit ids inside subtree minimally
         const re = /id="([^"]+)"/g;
         let m;
         while ((m = re.exec(_innerHTML))) {
@@ -73,6 +73,8 @@ function makeFakeDom() {
       scrollTop: 0,
       scrollLeft: 0
     };
+    if (id) els.set(id, el);
+    return el;
     if (id) els.set(id, el);
     return el;
   }
@@ -215,7 +217,8 @@ const matrixCount = vm.runInContext(`
             S.page = page;
             S.auth = page !== 'login';
             render(false);
-            const html = document.getElementById('app').innerHTML;
+            const target = page === 'login' ? document.getElementById('app') : (document.getElementById('workspace-slot') || document.getElementById('app'));
+            const html = target.innerHTML;
             if (!html || html.length < 100) throw new Error('Empty render for ' + [lang, role, viewState, page].join('/'));
             if (/\\bNaN\\b/.test(html)) throw new Error('NaN leaked in ' + [lang, role, viewState, page].join('/'));
             count++;
@@ -225,8 +228,20 @@ const matrixCount = vm.runInContext(`
     }
     S = defaults();
     render(false);
+    // Targeted render pipeline invariants
+    const mountsBefore = RENDER_STATS.shellMounts;
+    go('transactions');
+    go('alerts');
+    const skipsBefore = RENDER_STATS.noopSkips;
+    render(false);
+    const skipsAfter = RENDER_STATS.noopSkips;
+    if (RENDER_STATS.shellMounts !== mountsBefore) throw new Error('Shell remounted unnecessarily during navigation');
+    if (skipsAfter <= skipsBefore) throw new Error('Expected noopSkip on identical re-render');
     return count;
   })()
 `, b11.ctx);
+
+assert(htmlV11.includes('data-rows="keyed"'), 'Missing keyed tbody support');
+assert(htmlV11.includes('data-metric-val='), 'Missing metric delta attribute');
 
 console.log(`PASS verify-v11-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);
