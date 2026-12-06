@@ -1344,35 +1344,139 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
 .dag .arrow { align-self: center; color: var(--muted); }
 
 .graphbox {
+  position: relative;
   border: 1px solid var(--line);
   background-image: radial-gradient(var(--line) 0.8px, transparent 0.8px);
   background-size: 18px 18px;
-  overflow: auto;
-  min-height: 280px;
+  overflow: hidden;
+  min-height: 310px;
   border-radius: var(--r-sm);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
-.graphbox svg { width: 100%; min-height: 280px; display: block; }
+.graphbox[data-panning="1"] { cursor: grabbing; }
+.graphbox svg { width: 100%; min-height: 310px; display: block; }
 .graphbox svg text { fill: var(--text); font: 11px var(--mono); pointer-events: none; }
 .graphbox svg .edge {
+  fill: none;
   stroke: var(--muted);
   stroke-width: 1.5;
   opacity: 0.55;
   transition: opacity var(--dur-fast) var(--ease-enter), stroke var(--dur-fast) var(--ease-enter), stroke-width var(--dur-fast) var(--ease-enter);
 }
 .graphbox svg .edge.edge-hot { stroke: var(--link); stroke-width: 2.2; opacity: 0.96; }
-.graphbox svg .edge.edge-dim { opacity: 0.18; }
-.graphbox svg .nodec {
+.graphbox svg .edge.edge-dim { opacity: 0.16; }
+.graphbox svg .node-card {
   fill: var(--surface);
-  stroke: var(--link);
-  stroke-width: 2;
-  transition: transform var(--dur-fast) var(--ease-enter), stroke-width var(--dur-fast) var(--ease-enter), fill var(--dur-fast) var(--ease-enter);
+  stroke: var(--line-strong);
+  stroke-width: 1.4;
+  transition: transform var(--dur-fast) var(--ease-enter), stroke var(--dur-fast) var(--ease-enter), fill var(--dur-fast) var(--ease-enter);
   transform-box: fill-box;
   transform-origin: center;
 }
-.graphbox svg g[tabindex]:hover .nodec { transform: scale(1.06); }
-.graphbox svg .nodec.chosen { fill: var(--selected); stroke: var(--red); stroke-width: 3; stroke-dasharray: 5 2; }
+.graphbox svg g[tabindex]:hover .node-card { stroke: var(--link); fill: var(--raised); }
+.graphbox svg .node-card.chosen { fill: var(--selected); stroke: var(--link); stroke-width: 2.2; }
+.graphbox svg .node-badge { fill: var(--sunken); stroke: var(--line); stroke-width: 1; }
 .graphbox svg g[tabindex] { cursor: pointer; }
-.graphbox svg g[tabindex]:focus-visible { outline: 2px solid var(--link); }
+.graphbox svg g[tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.net-hud {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  z-index: 2;
+}
+.net-hud .mono { font-size: var(--fs-2xs); color: var(--muted); padding: 0 4px; }
+
+/* Phase 4: Calibrated Gauge, Replay Scrubber, Stepper & Histogram */
+.risk-gauge-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 6px;
+}
+.risk-gauge-svg { width: 120px; height: 68px; flex: none; overflow: visible; }
+.replay-track {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.replay-slot {
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 9px/1 var(--mono);
+  display: grid;
+  place-items: center;
+}
+.replay-slot.is-done { background: var(--selected); border-color: var(--link); color: var(--link); }
+.replay-slot.is-high { background: var(--redbg); border-color: var(--red-bd); color: var(--red); }
+.replay-slot.is-cur { box-shadow: 0 0 0 2px var(--link); font-weight: 700; }
+.replay-slot.is-gated { border-style: dashed; opacity: 0.65; }
+.gov-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.gov-step {
+  padding: 6px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  text-align: center;
+  font-weight: 600;
+}
+.gov-step.is-done { border-color: var(--green-bd); background: var(--greenbg); color: var(--green); }
+.gov-step.is-active { border-color: var(--link); background: var(--selected); color: var(--link); }
+.range-scrubber {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 28px;
+}
+.policy-hist {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+  align-items: end;
+  height: 54px;
+  padding: 6px 8px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.policy-bar {
+  border-radius: 2px 2px 0 0;
+  background: var(--line-strong);
+  min-height: 4px;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.policy-bar.is-hit { background: var(--amber); }
+.policy-bar.is-crit { background: var(--red); }
+.dag .node.selected {
+  border-color: var(--link);
+  background: var(--selected);
+  box-shadow: 0 0 0 1px var(--link);
+}
 
 .queuebtn {
   display: block;
@@ -2540,6 +2644,7 @@ const defaults = () => ({
   caseDraft: '',
   caseAssignee: '',
   caseReason: 'INCONCLUSIVE',
+  engineStep: 0,
   role: 'D',
   errors: {},
   scenario: { threshold: 75, k: 3, lgf: 0.8, review: 25000, decline: 150000, prevention: 0.9, mode: 'online' },
@@ -2801,24 +2906,27 @@ function trend(arr) {
   const vals = buckets.map(a => a.length);
   const hrs = buckets.map(a => high(a).length);
   const max = Math.max(3, ...vals);
-  const x = i => 62 + i * 85;
-  const y = v => 180 - v / max * 140;
+  const x = i => 78 + i * 124;
+  const y = v => 182 - v / max * 142;
   const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const hp = hrs.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const gid = 'areaGrad-' + S.scope;
   return `<div class="chart-wrap">`
-    + `<svg class="chart" viewBox="0 0 530 215" role="group" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
-    + [0, 1, 2, 3].map(i => `<line class="grid" x1="42" y1="${y(max * i / 3)}" x2="510" y2="${y(max * i / 3)}"/><text x="28" y="${y(max * i / 3) + 4}" text-anchor="end">${num(max * i / 3, 0)}</text>`).join('')
-    + `<path class="area" d="M${x(0)} 180 L${pts.replaceAll(' ', ' L')} L${x(5)} 180 Z"/>`
+    + `<svg class="chart" viewBox="0 0 760 220" role="group" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
+    + `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--link)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--link)" stop-opacity="0.01"/></linearGradient></defs>`
+    + [0, 1, 2, 3].map(i => `<line class="grid" x1="46" y1="${y(max * i / 3)}" x2="732" y2="${y(max * i / 3)}"/><text x="34" y="${y(max * i / 3) + 4}" text-anchor="end">${num(max * i / 3, 0)}</text>`).join('')
+    + vals.map((v, i) => `<rect x="${x(i) - 18}" y="${y(v)}" width="36" height="${Math.max(2, 182 - y(v))}" rx="3" fill="var(--link)" opacity="0.11"/>`).join('')
+    + `<path d="M${x(0)} 182 L${pts.replaceAll(' ', ' L')} L${x(5)} 182 Z" fill="url(#${gid})"/>`
     + `<polyline class="series" pathLength="100" points="${pts}"/>`
     + `<polyline points="${hp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/>`
-    + `<line class="chart-crosshair" x1="62" y1="24" x2="62" y2="180" aria-hidden="true"/>`
-    + vals.map((v, i) => `<circle class="point" data-point-idx="${i}" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
-    + vals.map((v, i) => `<rect class="chart-hit" x="${x(i) - 42}" y="20" width="84" height="168" tabindex="0" role="button" aria-label="${esc(T('Orders', 'Order') + ` ${i * 3 + 1}–${i * 3 + 3}: ${v} ` + T('events', 'event') + `, ${hrs[i]} ` + T('high risk', 'risiko tinggi'))}" data-bucket="${i}" data-bx="${x(i)}" data-range="${i * 3 + 1}–${i * 3 + 3}" data-vals="${v}" data-hrs="${hrs[i]}"/>`).join('')
+    + `<line class="chart-crosshair" x1="78" y1="22" x2="78" y2="182" aria-hidden="true"/>`
+    + vals.map((v, i) => `<circle class="point" data-point-idx="${i}" cx="${x(i)}" cy="${y(v)}" r="4"/><text x="${x(i)}" y="204" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
+    + vals.map((v, i) => `<rect class="chart-hit" x="${x(i) - 58}" y="18" width="116" height="170" tabindex="0" role="button" aria-label="${esc(T('Orders', 'Order') + ` ${i * 3 + 1}–${i * 3 + 3}: ${v} ` + T('events', 'event') + `, ${hrs[i]} ` + T('high risk', 'risiko tinggi'))}" data-bucket="${i}" data-bx="${x(i)}" data-range="${i * 3 + 1}–${i * 3 + 3}" data-vals="${v}" data-hrs="${hrs[i]}"/>`).join('')
     + `</svg>`
     + `<div class="chart-tip" hidden></div>`
     + `</div>`
     + `<div class="legend"><span><i class="dot" style="color:var(--link)"></i>${T('Events', 'Event')}</span><span><i class="dot" style="color:var(--red)"></i>${T('High / critical', 'Tinggi / kritis')}</span><span>${T('Hover or Tab points to inspect window · Source order buckets', 'Arahkan kursor atau Tab titik untuk rincian')}</span></div>`
-    + `<details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body">${table([T('Orders', 'Order'), T('Events', 'Event'), T('High', 'Tinggi')], vals.map((v, i) => [`${i * 3 + 1}–${i * 3 + 3}`, v, hrs[i]]), '', T('Order bucket chart data table', 'Tabel data grafik urutan order'))}</div></details>`;
+    + `<details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}</summary><div class="disc-body"><div class="disc-inner">${table([T('Orders', 'Order'), T('Events', 'Event'), T('High', 'Tinggi')], vals.map((v, i) => [`${i * 3 + 1}–${i * 3 + 3}`, v, hrs[i]]), '', T('Order bucket chart data table', 'Tabel data grafik urutan order'))}</div></div></details>`;
 }
 
 function distribution(arr) {
@@ -2871,10 +2979,24 @@ function overview() {
     + statusRail;
 }
 
+function riskGaugeSvg(risk) {
+  const r = 42, cx = 60, cy = 54;
+  const arcLen = Math.PI * r;
+  const val = risk === null ? 0 : Math.max(0, Math.min(100, risk));
+  const dash = (val / 100) * arcLen;
+  const col = risk === null ? 'var(--muted)' : risk >= 80 ? 'var(--red)' : risk >= 50 ? 'var(--amber)' : 'var(--green)';
+  return `<svg class="risk-gauge-svg" viewBox="0 0 120 68" role="img" aria-label="${esc(T('Risk score gauge', 'Pengukur skor risiko') + ': ' + (risk === null ? 'N/A' : val + '/100'))}">`
+    + `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--line-strong)" stroke-width="8" stroke-linecap="round"/>`
+    + `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${arcLen.toFixed(1)}"/>`
+    + `<text x="${cx}" y="${cy - 8}" text-anchor="middle" style="font:700 20px var(--mono);fill:var(--ink)">${risk === null ? 'N/A' : num(risk)}</text>`
+    + `<text x="${cx}" y="${cy + 10}" text-anchor="middle" style="font:600 9px var(--sans);fill:var(--muted)">/ 100</text>`
+    + `</svg>`;
+}
+
 function txSummary(x, full = false) {
   if (!x) return UI.EmptyState({ icon: 'info', title: T('No selected transaction', 'Tidak ada transaksi dipilih') });
   return `<div class="row between"><span class="mono">${x.id}</span>${riskTag(x.band)}</div>`
-    + `<div class="row" style="margin:10px 0"><div class="bigscore">${x.risk === null ? 'N/A' : num(x.risk)}</div><div class="muted">${T('Risk score / 100', 'Skor risiko / 100')}<br>${tag(status(x.action), x.action === 'REVIEW' ? 'warn' : x.action === 'DECLINE' ? 'bad' : 'good')}</div></div>`
+    + `<div class="risk-gauge-row">${riskGaugeSvg(x.risk)}<div><div class="muted" style="font-size:var(--fs-xs)">${T('Disposition action', 'Tindakan disposisi')}</div><div style="margin-top:4px">${tag(status(x.action), x.action === 'REVIEW' ? 'warn' : x.action === 'DECLINE' ? 'bad' : 'good')}</div></div></div>`
     + `<p>${esc(T(...reasons[x.reason]))}</p><hr class="hr">`
     + kv([
       [T('Amount', 'Nominal'), money(x.amount)],
@@ -2943,6 +3065,17 @@ function live() {
             + `<div class="row">${UI.Button({ label: d.capacityReq ? T('Approve +2 & ready', 'Setujui +2 & siap') : T('Request +2 admissions', 'Ajukan +2 penerimaan'), action: d.capacityReq ? 'capapprove' : 'caprequest', variant: 'primary', disabled: !allow })}</div>`
           : '')
     + `</div>`
+    + `<div class="replay-track" role="group" aria-label="${esc(T('16-event replay timeline', 'Lini masa replay 16 event'))}">`
+      + FIX[S.scope].map((ev, idx) => {
+          const done = idx < d.cursor;
+          const isCur = ev.id === x?.id;
+          const isHigh = done && (ev.band === 'CRITICAL' || ev.band === 'HIGH');
+          const cls = `replay-slot ${done ? 'is-done' : 'is-gated'} ${isHigh ? 'is-high' : ''} ${isCur ? 'is-cur' : ''}`;
+          return done
+            ? `<button type="button" class="${cls}" data-act="selecttx" data-arg="${ev.id}" title="${esc(ev.id + ' · ' + ev.band)}" aria-label="${esc(ev.id)}">${String(idx + 1).padStart(2, '0')}</button>`
+            : `<span class="${cls}" title="${esc(T('Uncommitted slot', 'Slot belum committed'))}">${String(idx + 1).padStart(2, '0')}</span>`;
+        }).join('')
+    + `</div>`
     + `<div class="bento">`
     + panel(T('Committed event stream', 'Aliran event committed'), txTable([...txs()].reverse()), T('Manual replay · no fake socket connection', 'Replay manual · tanpa koneksi socket palsu'), '', true, 'span-8')
     + panel(T('Decision inspector', 'Inspektur keputusan'), txSummary(x, true), T('Selected committed event', 'Event committed terpilih'), '', false, 'span-4 docked')
@@ -2952,13 +3085,15 @@ function live() {
 function engine() {
   const x = current(), un = x.risk === null;
   const steps = [
-    [T('Input validation', 'Validasi input'), T('Schema fixture accepted', 'Schema fixture diterima'), 'good'],
-    [T('Point-in-time feature snapshot', 'Snapshot fitur point-in-time'), un ? T('Unavailable fixture', 'Fixture tidak tersedia') : 'FSNAP-' + x.id, 'info'],
-    [T('Pinned bundle verification', 'Verifikasi bundle terkunci'), x.bundle, 'info'],
-    [T('Inference & calibration', 'Inferensi dan kalibrasi'), un ? T('No probability', 'Tanpa probabilitas') : `p = ${num(x.risk / 100, 4)} · ${T('illustrative', 'ilustratif')}`, un ? 'warn' : 'ml'],
-    [T('Policy guard', 'Guard kebijakan'), un ? T('Mandatory review on failure', 'Wajib tinjau jika gagal') : T(...reasons[x.reason]), 'warn'],
-    [T('Decision', 'Keputusan'), status(x.action), x.action === 'DECLINE' ? 'bad' : 'good']
+    [T('Input validation', 'Validasi input'), T('Schema fixture accepted', 'Schema fixture diterima'), 'good', T('Validates currency, amount > 0, and required synthetic identifiers before feature lookup.', 'Memvalidasi mata uang, nominal > 0, dan pengenal sintetis wajib sebelum pencarian fitur.')],
+    [T('Point-in-time snapshot', 'Snapshot point-in-time'), un ? T('Unavailable fixture', 'Fixture tidak tersedia') : 'FSNAP-' + x.id, 'info', T('Reads strictly bounded causal features at event cutoff time; zero future leakage.', 'Membaca fitur kausal terbatas pada batas waktu event; nol kebocoran masa depan.')],
+    [T('Pinned bundle', 'Bundle terkunci'), x.bundle, 'info', T('Pins immutable model & policy artifact identifiers to the transaction record.', 'Mengunci pengenal artefak model dan kebijakan imutabel pada rekaman transaksi.')],
+    [T('Inference & calibration', 'Inferensi dan kalibrasi'), un ? T('No probability', 'Tanpa probabilitas') : `p = ${num(x.risk / 100, 4)}`, un ? 'warn' : 'ml', T('Illustrative calibrated probability; unscored rows retain null risk without imputation.', 'Probabilitas terkalibrasi ilustratif; baris tanpa skor mempertahankan risiko null tanpa imputasi.')],
+    [T('Policy guard', 'Guard kebijakan'), un ? T('Mandatory review', 'Wajib tinjau') : T(...reasons[x.reason]), 'warn', T('Enforces deterministic policy overrides and capacity-aware fallback actions.', 'Menerapkan override kebijakan deterministik dan tindakan fallback sadar kapasitas.')],
+    [T('Decision', 'Keputusan'), status(x.action), x.action === 'DECLINE' ? 'bad' : 'good', T('Final committed synthetic disposition recorded in the scope ledger.', 'Disposisi sintetis final yang dicatat pada buku besar cakupan.')]
   ];
+  const activeStep = Math.max(0, Math.min(steps.length - 1, S.engineStep || 0));
+  const sel = steps[activeStep];
   return heading(btn(T('Change transaction', 'Ganti transaksi'), 'go', 'transactions', '', 'table'))
     + contextBar()
     + `<div class="metricstrip">`
@@ -2968,7 +3103,10 @@ function engine() {
     + metric(T('Bundle', 'Bundle'), x.bundle, T('Illustrative only', 'Hanya ilustratif'))
     + `</div>`
     + `<div class="bento">`
-    + panel(T('Decision trace', 'Jejak keputusan'), `<div class="list">${steps.map((s, i) => `<div class="listitem"><span class="tag info">${String(i + 1).padStart(2, '0')}</span><div class="lead"><strong>${esc(s[0])}</strong><p class="mono">${esc(s[1])}</p></div>${tag(s[2] === 'warn' ? T('Check', 'Periksa') : T('Fixture', 'Fixture'), s[2])}</div>`).join('')}</div>`, T('Not an executed engine trace', 'Bukan jejak mesin yang dieksekusi'), '', false, 'span-7')
+    + panel(T('Decision trace', 'Jejak keputusan'),
+        `<div class="dag" style="margin-bottom:12px">${steps.map((s, i) => `${i ? '<span class="arrow">→</span>' : ''}<button type="button" data-act="enginestep" data-arg="${i}" class="node ${activeStep === i ? 'selected' : ''}" style="display:block;text-align:left"><small>0${i + 1}</small><strong>${esc(s[0])}</strong><small class="mono">${esc(s[1])}</small></button>`).join('')}</div>`
+        + `<div class="callout"><div class="row between" style="margin-bottom:6px"><strong>0${activeStep + 1} · ${esc(sel[0])}</strong>${tag(sel[2] === 'warn' ? T('Check', 'Periksa') : T('Fixture', 'Fixture'), sel[2])}</div><p>${esc(sel[3])}</p></div>`,
+        T('Click any stage to inspect · not an executed engine trace', 'Klik tahap mana saja untuk memeriksa · bukan jejak mesin nyata'), '', false, 'span-7')
     + panel(T('Disposition and reason', 'Hasil dan alasan'), txSummary(x, true), '', '', false, 'span-5 docked')
     + `</div>`
     + banner(T('No actual scoring engine runs in this HTML. Invalid or paused attempts have no committed decision; unscored has null risk.', 'Tidak ada mesin scoring aktual pada HTML ini. Percobaan tidak valid atau dijeda tidak memiliki keputusan committed; tanpa skor berarti risiko null.'));
@@ -2985,11 +3123,34 @@ function explain() {
   const z = Math.log(x.risk / (100 - x.risk));
   const v = [z * 0.62, z * 0.28, -0.14, z * 0.1 + 0.14];
   const labels = [T('Amount deviation', 'Deviasi nominal'), T('Prior count 24h', 'Jumlah 24 jam'), T('Known device', 'Perangkat dikenal'), T('Merchant context', 'Konteks merchant')];
-  const max = Math.max(...v.map(Math.abs), 0.5);
-  const graph = `<svg class="chart" viewBox="0 0 560 235" role="img" aria-label="${T('Illustrative feature contributions to raw margin', 'Kontribusi fitur ilustratif pada margin mentah')}"><line x1="292" y1="22" x2="292" y2="205" class="axis"/>${v.map((n, i) => {
-    const w = Math.abs(n) / max * 150;
-    return `<text x="5" y="${47 + i * 43}">${esc(labels[i])}</text><rect x="${n >= 0 ? 292 : 292 - w}" y="${31 + i * 43}" width="${w}" height="25" rx="3" fill="${n >= 0 ? 'var(--red)' : 'var(--green)'}" opacity=".8"/><text x="${n >= 0 ? 300 + w : 284 - w}" y="${47 + i * 43}" text-anchor="${n >= 0 ? 'start' : 'end'}">${n >= 0 ? '+' : ''}${num(n, 3)}</text>`;
-  }).join('')}<text x="292" y="224" text-anchor="middle">0 · ${T('raw margin', 'margin mentah')}</text></svg>`;
+  let cum = 0;
+  const segs = v.map((val, i) => {
+    const start = cum;
+    cum += val;
+    return { label: labels[i], val, start, end: cum };
+  });
+  const minX = Math.min(0, ...segs.flatMap(s => [s.start, s.end])) - 0.35;
+  const maxX = Math.max(0.5, ...segs.flatMap(s => [s.start, s.end])) + 0.35;
+  const mapX = val => 170 + ((val - minX) / (maxX - minX)) * 420;
+  const zeroX = mapX(0);
+  const graph = `<div class="chart-wrap"><svg class="chart" viewBox="0 0 640 245" role="group" aria-label="${T('Illustrative log-odds waterfall contributions', 'Waterfall kontribusi log-odds ilustratif')}">`
+    + `<line x1="${zeroX}" y1="18" x2="${zeroX}" y2="212" class="axis"/>`
+    + segs.map((s, i) => {
+        const y = 26 + i * 38;
+        const x1 = mapX(Math.min(s.start, s.end));
+        const x2 = mapX(Math.max(s.start, s.end));
+        const w = Math.max(4, x2 - x1);
+        const endX = mapX(s.end);
+        const conn = i < segs.length - 1 ? `<line x1="${endX}" y1="${y + 24}" x2="${endX}" y2="${y + 38}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>` : '';
+        return `${conn}<text x="8" y="${y + 16}">${esc(s.label)}</text>`
+          + `<rect x="${x1}" y="${y}" width="${w}" height="24" rx="4" fill="${s.val >= 0 ? 'var(--red)' : 'var(--green)'}" opacity="0.84"/>`
+          + `<text x="${s.val >= 0 ? x2 + 6 : x1 - 6}" y="${y + 16}" text-anchor="${s.val >= 0 ? 'start' : 'end'}">${s.val >= 0 ? '+' : ''}${num(s.val, 3)}</text>`
+          + `<rect class="chart-hit" x="4" y="${y - 2}" width="632" height="30" tabindex="0" role="button" aria-label="${esc(s.label + ': ' + (s.val >= 0 ? '+' : '') + num(s.val, 3))}" data-bucket="${i}" data-bx="${endX}" data-range="${esc(s.label)}" data-vals="${num(s.val, 3)}" data-hrs="${num(s.end, 3)}"/>`;
+      }).join('')
+    + `<line x1="${mapX(cum)}" y1="178" x2="${mapX(cum)}" y2="212" stroke="var(--link)" stroke-width="1.5" stroke-dasharray="2 2"/>`
+    + `<text x="${zeroX}" y="232" text-anchor="middle">0.00 · ${T('base', 'dasar')}</text>`
+    + `<text x="${mapX(cum)}" y="232" text-anchor="middle" style="fill:var(--link);font-weight:600">z = ${num(z, 3)}</text>`
+    + `</svg><div class="chart-tip" hidden></div></div>`;
   return heading(btn(T('Decision trace', 'Jejak keputusan'), 'go', 'engine', '', 'cpu'))
     + contextBar()
     + banner(T('Illustrative additive decomposition, not computed SHAP. Actual exact explanation and cache evidence unavailable until technical gates.', 'Dekomposisi aditif ilustratif, bukan SHAP terhitung. Penjelasan eksak aktual dan bukti cache belum tersedia hingga gate teknis.'))
@@ -3009,13 +3170,36 @@ function explain() {
 function network() {
   const d = D(), x = current();
   const names = [x.customer, x.merchant, 'DEV-' + S.scope + '-07', 'CUS-' + S.scope + '-042', 'MRC-208', 'DEV-' + S.scope + '-12'];
-  const pos = [[250, 150], [100, 70], [405, 80], [100, 250], [410, 240], [260, 280]];
+  const kinds = ['CUST', 'MERCH', 'DEV', 'CUST', 'MERCH', 'DEV'];
+  const pos = [[300, 160], [115, 68], [485, 72], [115, 255], [485, 248], [300, 285]];
   const edges = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 4], [0, 4], [3, 5], [4, 5]];
   const nn = d.graphExpand ? 6 : 5;
-  const graph = `<div class="graphbox"><svg viewBox="0 0 510 330" role="group" aria-label="${T('Synthetic relationship network', 'Jaringan relasi sintetis')}" style="width:${d.zoom * 100}%">`
-    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => `<line class="edge ${a === d.selectedEntity || b === d.selectedEntity ? 'edge-hot' : 'edge-dim'}" data-a="${a}" data-b="${b}" pathLength="100" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`).join('')
-    + names.slice(0, nn).map((n, i) => `<g tabindex="${d.selectedEntity === i ? '0' : '-1'}" role="button" aria-label="${esc(n)}${d.selectedEntity === i ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}"><circle class="nodec ${d.selectedEntity === i ? 'chosen' : ''}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i === 0 ? 30 : 21}"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle">${i === 0 ? 'C' : (i === 1 || i === 4) ? 'M' : 'E'}</text><text x="${pos[i][0]}" y="${pos[i][1] + 43}" text-anchor="middle">${d.selectedEntity === i ? '* ' : ''}${n}</text></g>`).join('')
-    + `</svg></div>`;
+  const panX = d.panX || 0, panY = d.panY || 0;
+  const graph = `<div class="graphbox" data-net-pan="1">`
+    + `<svg viewBox="0 0 600 340" role="group" aria-label="${T('Synthetic relationship network', 'Jaringan relasi sintetis')}">`
+    + `<g class="net-cam" transform="translate(${panX} ${panY}) scale(${d.zoom})">`
+    + edges.filter(e => e.every(i => i < nn)).map(([a, b]) => {
+        const [x1, y1] = pos[a], [x2, y2] = pos[b];
+        const cx = (x1 + x2) / 2;
+        return `<path class="edge ${a === d.selectedEntity || b === d.selectedEntity ? 'edge-hot' : 'edge-dim'}" data-a="${a}" data-b="${b}" d="M${x1} ${y1} C${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}"/>`;
+      }).join('')
+    + names.slice(0, nn).map((n, i) => {
+        const [nx, ny] = pos[i], sel = d.selectedEntity === i;
+        return `<g tabindex="${d.selectedEntity === i ? '0' : '-1'}" role="button" aria-label="${esc(n)}${sel ? ` (${T('Selected', 'Terpilih')})` : ''}" data-act="node" data-arg="${i}">`
+          + `<rect class="node-card ${sel ? 'chosen' : ''}" x="${nx - 62}" y="${ny - 22}" width="124" height="44" rx="7"/>`
+          + `<rect class="node-badge" x="${nx - 54}" y="${ny - 14}" width="38" height="16" rx="3"/>`
+          + `<text x="${nx - 35}" y="${ny - 3}" text-anchor="middle" style="font-size:9px;fill:var(--muted)">${kinds[i]}</text>`
+          + `<text x="${nx - 54}" y="${ny + 14}" style="font-size:11px;font-weight:${sel ? '700' : '500'}">${esc(n)}</text>`
+          + `</g>`;
+      }).join('')
+    + `</g></svg>`
+    + `<div class="net-hud" role="group" aria-label="${esc(T('Graph camera controls', 'Kontrol kamera graf'))}">`
+      + iconBtn(T('Zoom out', 'Perkecil'), 'zoom', '-1', 'minus')
+      + `<span class="mono">${Math.round(d.zoom * 100)}%</span>`
+      + iconBtn(T('Zoom in', 'Perbesar'), 'zoom', '1', 'plus')
+      + iconBtn(T('Reset view', 'Atur ulang tampilan'), 'graphreset', '', 'refresh')
+    + `</div>`
+    + `</div>`;
   const name = names[d.selectedEntity] || names[0];
   return heading(btn(T('Inspect transaction', 'Periksa transaksi'), 'go', 'transactions', '', 'table'))
     + contextBar()
@@ -3134,7 +3318,10 @@ function cases() {
     + `<div class="row between" style="margin-bottom:6px"><label for="case-note" style="margin:0">${T('Append evidence / note', 'Tambah bukti / catatan')}</label>${UI.Button({ label: T('Use observed signal note', 'Pakai catatan sinyal'), action: 'quicknote', variant: 'ghost btn--sm', icon: 'plus', disabled: !canEditCase })}</div>`
     + `<textarea id="case-note"${errAttr('case-note')}${!canEditCase ? ' disabled' : ''} placeholder="${T('Describe the observed evidence…', 'Jelaskan bukti yang teramati…')}">${esc(S.caseDraft)}</textarea>${errHtml('case-note')}`
     + `<div class="row" style="margin-top:8px">${UI.Button({ label: T('Append note', 'Tambah catatan'), action: 'appendnote', icon: 'plus', disabled: !canEditCase })}</div>`;
-  const decision = kv([
+  const govSteps = ['OPEN', 'INVESTIGATING', 'PENDING_APPROVAL', 'CLOSED'];
+  const gIdx = Math.max(0, govSteps.indexOf(c.state));
+  const stepper = `<div class="gov-stepper" aria-label="${esc(T('Case governance lifecycle', 'Siklus tata kelola kasus'))}">${govSteps.map((st, idx) => `<div class="gov-step ${idx < gIdx ? 'is-done' : idx === gIdx ? 'is-active' : ''}">${esc(status(st).split(' ')[0])}</div>`).join('')}</div>`;
+  const decision = stepper + kv([
     [T('State', 'Status'), tag(status(c.state), c.state === 'CLOSED' ? 'good' : 'warn')],
     [T('Revision', 'Revisi'), `v${c.rev}`],
     [T('Assigned to', 'Ditugaskan ke'), esc(c.assignee || T('Unassigned', 'Belum ditugaskan'))],
@@ -3150,7 +3337,7 @@ function cases() {
               : makerBlocked ? disabled(T('Checker decision', 'Keputusan checker'), T('Maker-checker guard: creator cannot self-approve own case (R10).', 'Guard maker-checker: pembuat tidak dapat menyetujui kasus sendiri (R10).'))
                 : `<div class="row">${UI.Button({ label: T('Simulate checker approve', 'Simulasikan checker setuju'), action: 'checker', arg: 'approve', variant: 'primary', icon: 'check', disabled: isStale })}${UI.Button({ label: T('Simulate checker return', 'Simulasikan checker kembalikan'), action: 'checker', arg: 'return', disabled: isStale })}</div>`)
           : `<div class="stack"><div class="row between"><label for="case-assignee" style="margin:0">${T('Assignee', 'Penanggung jawab')}</label><div class="chipbar" role="group" aria-label="${esc(T('Quick assign analyst', 'Tugaskan analis cepat'))}">${['Analyst 01', 'Analyst 02'].map(an => UI.Button({ label: an, action: 'pickassignee', arg: an, variant: `chip ${activeAss === an ? 'selected' : ''}`, disabled: !canEditCase, extra: `aria-pressed="${activeAss === an ? 'true' : 'false'}"` })).join('')}</div></div>${select(T('Assignee', 'Penanggung jawab'), 'case-assignee', [['', T('Select analyst', 'Pilih analis')], ['Analyst 01', 'Analyst 01'], ['Analyst 02', 'Analyst 02']], activeAss, !canEditCase ? 'disabled' : '')}${UI.Button({ label: T('Assign & investigate', 'Tugaskan & investigasi'), action: 'caseassign', icon: 'check', disabled: !canEditCase })}<label for="case-disposition">${T('Proposed disposition', 'Usulan hasil')}</label>${select(T('Disposition', 'Hasil'), 'case-disposition', [['CONFIRMED_FRAUD', T('Confirmed fraud (fixture)', 'Fraud terkonfirmasi (fixture)')], ['CONFIRMED_LEGITIMATE', T('Confirmed legitimate (fixture)', 'Sah terkonfirmasi (fixture)')], ['INCONCLUSIVE', T('Inconclusive (excluded from negatives)', 'Tidak konklusif (dikecualikan dari negatif)')]], S.caseReason, !canEditCase ? 'disabled' : '')}<div class="row">${UI.Button({ label: T('Assign, Save & Submit', 'Tugaskan, Simpan & Ajukan'), action: 'casequicksubmit', variant: 'primary', icon: 'arrow', disabled: !canEditCase })}${UI.Button({ label: T('Submit for approval', 'Ajukan persetujuan'), action: 'casesubmit', icon: 'arrow', disabled: !canEditCase })}</div></div>`)
-    + `<details class="disclosure"><summary>${T('Revision timeline', 'Lini masa revisi')} (${c.timeline.length})</summary><div class="disclosure-body"><ul class="timeline">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul></div></details>`;
+    + `<details class="disclosure"><summary>${T('Revision timeline', 'Lini masa revisi')} (${c.timeline.length})</summary><div class="disc-body"><div class="disc-inner"><ul class="timeline">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul></div></div></details>`;
   const rail = panel(T('Decision & timeline', 'Keputusan dan lini masa'), decision, T('Distinct checker · simulation only', 'Checker terpisah · hanya simulasi'), '', false, 'third docked');
   const work = panel(T('Evidence workspace', 'Ruang bukti'), ev, c.id);
   return heading(btn(T('Back to alerts', 'Kembali ke peringatan'), 'go', 'alerts', '', 'arrow')) + contextBar() + `<div class="triple" style="--queue-w:${S.queueWidth}px;--insp-w:${S.inspectorWidth}px">${q}${sashHandle('queue', T('Resize case queue', 'Ubah ukuran antrean kasus'), S.queueWidth, 180, 380)}${work}${sashHandle('insp', T('Resize case rail', 'Ubah ukuran panel kanan kasus'), S.inspectorWidth, 240, 540)}${rail}</div>`;
@@ -3161,9 +3348,19 @@ function policies() {
   const diff = `<div class="diff"><div class="old"><small>${T('Pinned active', 'Aktif terkunci')}</small><div class="mono">POL-001</div><strong>${T('threshold', 'ambang')} ≥ ${p.active}</strong></div><div class="new"><small>${T('Draft candidate', 'Kandidat draf')}</small><div class="mono">POL-002 · v${p.rev}</div><strong>${T('threshold', 'ambang')} ≥ ${p.threshold}</strong></div></div>`;
   const canPol = rolePerm.canPolicyWrite();
   const isStale = S.viewState === 'stale';
+  const liveHits = txs().filter(x => x.risk !== null && x.risk >= p.threshold).length;
+  const hist = `<div class="policy-hist" aria-label="${esc(T('16-event threshold hit preview', 'Pratinjau hit ambang 16 event'))}">${FIX[S.scope].map(ev => {
+    const h = ev.risk === null ? 16 : Math.max(12, ev.risk);
+    const hit = ev.risk !== null && ev.risk >= p.threshold;
+    const crit = hit && ev.band === 'CRITICAL';
+    return `<div class="policy-bar ${crit ? 'is-crit' : hit ? 'is-hit' : ''}" style="height:${Math.round(h * 0.42)}px" title="${esc(ev.id + ' · ' + (ev.risk ?? 'N/A'))}"></div>`;
+  }).join('')}</div>`;
   const form = !canPol
     ? banner(T('403 Forbidden: policy drafting and approval require Risk Manager (R) or own Demo scope (D).', '403 Ditolak: penyusunan dan persetujuan kebijakan memerlukan Risk Manager (R) atau cakupan Demo (D).'), 'bad')
     : `<div class="stack">`
+      + `<div class="row between"><label for="policy-threshold-range" style="margin:0">${T('Threshold scrubber (0–100)', 'Penggeser ambang (0–100)')}</label><span class="mono">${liveHits}/${txs().filter(x => x.risk !== null).length} ${T('scored hits', 'hit berskor')}</span></div>`
+      + `<input id="policy-threshold-range" class="range-scrubber" type="range" min="0" max="100" step="1" value="${p.threshold}" aria-label="${esc(T('Candidate review threshold scrubber', 'Penggeser ambang tinjauan kandidat'))}"${isStale || ['SUBMITTED', 'APPROVED'].includes(p.state) ? ' disabled' : ''}>`
+      + hist
       + field(T('Candidate review threshold (0–100)', 'Ambang tinjauan kandidat (0–100)'), 'policy-threshold', p.threshold, 'number', 'min="0" max="100" step="1"' + (isStale || ['SUBMITTED', 'APPROVED'].includes(p.state) ? ' disabled' : ''))
       + `<div class="codebox">WHEN risk_score &gt;= ${p.threshold}\nTHEN REVIEW\nELSE baseline_action\n// mandatory guards preserved</div>`
       + `<div class="row">${UI.Button({ label: T('Validate draft', 'Validasi draf'), action: 'policyvalidate', variant: 'primary', icon: 'check', disabled: isStale })}${UI.Button({ label: T('Dry-run', 'Uji coba'), action: 'policydry', icon: 'play', disabled: isStale })}</div>`
@@ -3195,7 +3392,18 @@ function strategyCalc(s) {
 }
 
 function strategy() {
-  const s = S.scenario, r = S.result;
+  const s = S.scenario, r = S.result || strategyCalc(s);
+  const frontier = [35, 50, 65, 75, 85, 95].map(th => {
+    const cr = strategyCalc({ ...s, threshold: th });
+    return { th, cost: cr.feasible ? cr.candidate : cr.baseline };
+  });
+  const maxCost = Math.max(1, r.baseline, ...frontier.map(f => f.cost));
+  const fPts = frontier.map((f, i) => `${54 + i * 76},${118 - (f.cost / maxCost) * 92}`).join(' ');
+  const frontierSvg = `<svg class="chart" viewBox="0 0 480 142" role="img" aria-label="${esc(T('Cost frontier across review thresholds', 'Kurva biaya lintas ambang tinjauan'))}">`
+    + `<line class="grid" x1="42" y1="26" x2="450" y2="26"/><line class="grid" x1="42" y1="72" x2="450" y2="72"/><line class="grid" x1="42" y1="118" x2="450" y2="118"/>`
+    + `<polyline fill="none" stroke="var(--link)" stroke-width="2.2" points="${fPts}"/>`
+    + frontier.map((f, i) => `<circle cx="${54 + i * 76}" cy="${118 - (f.cost / maxCost) * 92}" r="3.5" fill="${Math.abs(f.th - s.threshold) <= 7 ? 'var(--red)' : 'var(--link)'}"/><text x="${54 + i * 76}" y="134" text-anchor="middle">≥${f.th}</text>`).join('')
+    + `</svg>`;
   const form = `<div class="formgrid">`
     + field(T('Review threshold', 'Ambang tinjauan'), 'str-threshold', s.threshold, 'number', 'min="0" max="100"')
     + field(T('Admission K', 'Penerimaan K'), 'str-k', s.k, 'number', 'min="0" max="16" step="1"')
@@ -3207,17 +3415,16 @@ function strategy() {
     + `</div>`
     + `<div class="row" style="margin-top:14px">${btn(T('Run scenario', 'Jalankan skenario'), 'simulate', '', 'primary', 'play')}${btn(T('Reset assumptions', 'Reset asumsi'), 'resetstrategy', '', '', 'refresh')}</div>`
     + `<p class="muted" style="margin-top:8px">${T('IDR only. Baseline approve, candidate review. Decline cost shown for context but not used in this simplified comparison.', 'Hanya IDR. Baseline setujui, kandidat tinjau. Biaya tolak ditampilkan sebagai konteks namun tidak digunakan pada komparasi sederhana ini.')}</p>`;
-  const result = r
-    ? `<div class="metricstrip" style="grid-template-columns:repeat(2,minmax(0,1fr))">${metric(T('Baseline expected loss', 'Kerugian ekspektasian baseline'), shortMoney(r.baseline), T('Scored cohort only', 'Hanya kohor berskor'))}${metric(T('Candidate expected cost', 'Biaya ekspektasian kandidat'), r.feasible ? shortMoney(r.candidate) : 'N/A', r.feasible ? T('Illustrative estimate', 'Estimasi ilustratif') : T('Infeasible capacity', 'Kapasitas tidak layak'), 'warn')}</div>`
-      + `<div class="stack" style="margin-top:15px"><div><div class="row between"><strong>${T('Baseline', 'Baseline')}</strong>${money(r.baseline)}</div><div class="barline"><i style="width:100%"></i></div></div>`
+  const result = `<div class="metricstrip" style="grid-template-columns:repeat(2,minmax(0,1fr))">${metric(T('Baseline expected loss', 'Kerugian ekspektasian baseline'), shortMoney(r.baseline), T('Scored cohort only', 'Hanya kohor berskor'))}${metric(T('Candidate expected cost', 'Biaya ekspektasian kandidat'), r.feasible ? shortMoney(r.candidate) : 'N/A', r.feasible ? T('Illustrative estimate', 'Estimasi ilustratif') : T('Infeasible capacity', 'Kapasitas tidak layak'), 'warn')}</div>`
+      + `<div class="stack" style="margin-top:12px"><div><div class="row between"><strong>${T('Baseline', 'Baseline')}</strong>${money(r.baseline)}</div><div class="barline"><i style="width:100%"></i></div></div>`
       + (r.feasible ? `<div><div class="row between"><strong>${T('Candidate', 'Kandidat')}</strong>${money(r.candidate)}</div><div class="barline"><i style="background:var(--green);width:${Math.min(100, r.candidate / Math.max(1, r.baseline) * 100)}%"></i></div></div>` : '')
       + (r.feasible ? tag(T('Capacity feasible in fixture', 'Kapasitas layak pada fixture'), 'good') : banner(T('Infeasible: requested reviews exceed K. Increase K or change threshold; no realized savings.', 'Tidak layak: tinjauan yang diminta melebihi K. Naikkan K atau ubah ambang; bukan penghematan nyata.'), 'warn'))
-      + kv([[T('Requested reviews', 'Tinjauan diminta'), r.wanted], [T('Budget K', 'Anggaran K'), s.k], [T('Unscored mandatory', 'Wajib tanpa skor'), r.un], [T('Estimated benefit', 'Estimasi manfaat'), r.feasible ? money(r.avoided) : 'N/A'], [T('Mode', 'Mode'), esc(s.mode)]]) + `</div>`
-    : UI.EmptyState({ icon: 'sliders', title: T('No scenario simulated yet', 'Belum ada skenario disimulasikan'), desc: T('Set assumptions and run a local scenario. No model or backend runs.', 'Atur asumsi dan jalankan skenario lokal. Tidak ada model atau backend yang berjalan.') });
-  return heading(r ? btn(T('Export comparison', 'Ekspor komparasi'), 'exportstrategy', '', '', 'download') : '')
+      + frontierSvg
+      + kv([[T('Requested reviews', 'Tinjauan diminta'), r.wanted], [T('Budget K', 'Anggaran K'), s.k], [T('Unscored mandatory', 'Wajib tanpa skor'), r.un], [T('Estimated benefit', 'Estimasi manfaat'), r.feasible ? money(r.avoided) : 'N/A'], [T('Mode', 'Mode'), esc(s.mode)]]) + `</div>`;
+  return heading(btn(T('Export comparison', 'Ekspor komparasi'), 'exportstrategy', '', '', 'download'))
     + contextBar()
     + `<div class="bento">${panel(T('Scenario assumptions', 'Asumsi skenario'), form, '', '', false, 'span-5')}${panel(T('Baseline vs candidate', 'Baseline vs kandidat'), result, T('Expected cost · illustrative, not actual savings', 'Biaya ekspektasian · ilustratif, bukan penghematan aktual'), '', false, 'span-7 docked')}</div>`
-    + `<details class="disclosure"><summary>${T('Calculation contract & methodology', 'Kontrak perhitungan & metodologi')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body"><div class="codebox">EL = p × amount × LGF\nEC(REVIEW) = review_cost + p × amount × LGF × (1 − prevention)\nbenefit = baseline expected loss − candidate expected cost</div><p class="muted" style="margin-top:8px">${T('Historical hindsight is not proof of online feasibility. Unscored p is null; no financial cost imputed.', 'Hindsight historis bukan bukti kelayakan online. p tanpa skor null; biaya finansial tidak diimputasi.')}</p></div></details>`;
+    + `<details class="disclosure"><summary>${T('Calculation contract & methodology', 'Kontrak perhitungan & metodologi')}</summary><div class="disc-body"><div class="disc-inner"><div class="codebox">EL = p × amount × LGF\nEC(REVIEW) = review_cost + p × amount × LGF × (1 − prevention)\nbenefit = baseline expected loss − candidate expected cost</div><p class="muted" style="margin-top:8px">${T('Historical hindsight is not proof of online feasibility. Unscored p is null; no financial cost imputed.', 'Hindsight historis bukan bukti kelayakan online. p tanpa skor null; biaya finansial tidak diimputasi.')}</p></div></div></details>`;
 }
 
 function analytics() {
@@ -3240,7 +3447,7 @@ function mlLab() {
     + contextBar()
     + banner(T('No trained experiment or verified ML metric is available. G0b is deferred; this is an evidence inventory.', 'Belum ada eksperimen terlatih atau metrik ML terverifikasi. G0b ditunda; ini inventaris bukti.'))
     + panel(T('Experiment inventory', 'Inventaris eksperimen'), table([T('Candidate', 'Kandidat'), T('Dataset / split', 'Dataset / split'), T('AP', 'AP'), T('Brier', 'Brier'), T('Evidence', 'Bukti'), T('Inspect', 'Periksa')], [['Dummy / rules', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'baseline')], ['LightGBM candidate', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'candidate')], ['XGBoost candidate', 'DS-A / pending', 'N/A', 'N/A', tag(T('Not run', 'Belum dijalankan')), btn(T('Inspect', 'Periksa'), 'experiment', 'alternative')]], '', T('Experiment inventory table', 'Tabel inventaris eksperimen')), T('No fabricated comparison or metric', 'Tanpa komparasi atau metrik rekaan'), '', true)
-    + `<div class="bento">${panel(T('Precision–recall and calibration', 'Precision–recall dan kalibrasi'), `<svg class="chart" viewBox="0 0 480 190" role="img" aria-label="${T('Empty plot, no verified metrics', 'Plot kosong, tanpa metrik terverifikasi')}">${[30, 65, 100, 135, 170].map(y => `<path d="M42 ${y} H462" class="grid"/>`).join('')}<path d="M42 20 V170 H462" class="axis" fill="none"/><text x="245" y="93" text-anchor="middle" style="font-size:14px">${T('No verified report', 'Tidak ada laporan terverifikasi')}</text><text x="245" y="185" text-anchor="middle">${T('Recall / probability', 'Recall / probabilitas')}</text></svg><details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}<span aria-hidden="true">▾</span></summary><div class="disclosure-body">${table([T('Metric', 'Metrik'), T('Status', 'Status')], [[T('Precision–Recall AUC (AP)', 'Precision–Recall AUC (AP)'), 'N/A'], [T('Brier calibration score', 'Skor kalibrasi Brier'), 'N/A']], T('G0b verification deferred; zero fabricated scores', 'Verifikasi G0b ditunda; nol skor rekaan'), T('Calibration chart table alternative', 'Alternatif tabel grafik kalibrasi'))}</div></details>`, '', '', false, 'span-7')}${panel(T('Selected research record', 'Rekaman riset terpilih'), kv([[T('Candidate', 'Kandidat'), v === 'candidate' ? 'LightGBM' : v === 'baseline' ? 'Dummy / rules' : 'XGBoost'], [T('Dataset admission', 'Penerimaan dataset'), T('G3 pending', 'G3 tertunda')], [T('Champion evaluation', 'Evaluasi champion'), T('G4 pending', 'G4 tertunda')], [T('Report hash', 'Hash laporan'), 'N/A'], [T('Public model training', 'Training model publik'), T('Unavailable', 'Tidak tersedia')]]) + `<hr class="hr">` + btn(T('Locate evidence index', 'Cari indeks bukti'), 'go', 'about', '', 'arrow'), '', '', false, 'span-5 docked')}</div>`;
+    + `<div class="bento">${panel(T('Precision–recall and calibration', 'Precision–recall dan kalibrasi'), `<svg class="chart" viewBox="0 0 480 190" role="img" aria-label="${T('Empty plot, no verified metrics', 'Plot kosong, tanpa metrik terverifikasi')}">${[30, 65, 100, 135, 170].map(y => `<path d="M42 ${y} H462" class="grid"/>`).join('')}<path d="M42 20 V170 H462" class="axis" fill="none"/><text x="245" y="93" text-anchor="middle" style="font-size:14px">${T('No verified report', 'Tidak ada laporan terverifikasi')}</text><text x="245" y="185" text-anchor="middle">${T('Recall / probability', 'Recall / probabilitas')}</text></svg><details class="disclosure"><summary>${T('Chart data table', 'Tabel data grafik')}</summary><div class="disc-body"><div class="disc-inner">${table([T('Metric', 'Metrik'), T('Status', 'Status')], [[T('Precision–Recall AUC (AP)', 'Precision–Recall AUC (AP)'), 'N/A'], [T('Brier calibration score', 'Skor kalibrasi Brier'), 'N/A']], T('G0b verification deferred; zero fabricated scores', 'Verifikasi G0b ditunda; nol skor rekaan'), T('Calibration chart table alternative', 'Alternatif tabel grafik kalibrasi'))}</div></div></details>`, '', '', false, 'span-7')}${panel(T('Selected research record', 'Rekaman riset terpilih'), kv([[T('Candidate', 'Kandidat'), v === 'candidate' ? 'LightGBM' : v === 'baseline' ? 'Dummy / rules' : 'XGBoost'], [T('Dataset admission', 'Penerimaan dataset'), T('G3 pending', 'G3 tertunda')], [T('Champion evaluation', 'Evaluasi champion'), T('G4 pending', 'G4 tertunda')], [T('Report hash', 'Hash laporan'), 'N/A'], [T('Public model training', 'Training model publik'), T('Unavailable', 'Tidak tersedia')]]) + `<hr class="hr">` + btn(T('Locate evidence index', 'Cari indeks bukti'), 'go', 'about', '', 'arrow'), '', '', false, 'span-5 docked')}</div>`;
 }
 
 function dataEngineering() {
@@ -3266,11 +3473,19 @@ function models() {
 }
 
 function access() {
-  const yes = () => tag(T('Allowed', 'Diizinkan'), 'good'), no = () => tag(T('Denied', 'Ditolak'), 'bad'), sim = () => tag(T('Simulated', 'Simulasi'), 'info');
+  const yes = () => tag('OK', 'good'), no = () => tag('NO', 'bad'), sim = () => tag('SIM', 'info');
+  const roles = ['D', 'F', 'R', 'E', 'A', 'V'];
+  const matrixRows = [
+    [T('Read scoped fixture', 'Baca fixture tercakup'), ...roles.map(() => yes())],
+    [T('Replay control', 'Kontrol replay'), sim(), sim(), sim(), no(), no(), no()],
+    [T('Case write & evidence', 'Tulis kasus & bukti'), sim(), sim(), sim(), no(), no(), no()],
+    [T('Approve case / policy', 'Setujui kasus / kebijakan'), sim(), no(), sim(), no(), no(), no()],
+    [T('Grant roles / promote', 'Beri peran / promosi'), no(), no(), no(), no(), no(), no()]
+  ];
   return heading(btn(T('End simulated session', 'Akhiri sesi simulasi'), 'logout', '', '', 'logout'))
     + contextBar()
     + banner(T(`Active preview role '${S.role}' is constrained to synthetic fixtures. This HTML does not authenticate, authorize, issue JWTs or grant privileges.`, `Peran pratinjau aktif '${S.role}' terbatas pada fixture sintetis. HTML ini tidak melakukan autentikasi, otorisasi, penerbitan JWT, atau pemberian hak.`))
-    + `<div class="bento">${panel(T('Session profile', 'Profil sesi'), kv([[T('Subject', 'Subjek'), 'UX-DEMO-' + S.scope], [T('Access profile / role', 'Profil akses / peran'), S.role], [T('Scope', 'Cakupan'), `${T('Scope', 'Cakupan')} ${S.scope}`], [T('Session state', 'Status sesi'), tag(T('Simulated active', 'Simulasi aktif'), 'good')], [T('Role grant', 'Pemberian peran'), T('Fixture only', 'Hanya fixture')], [T('Reduced motion', 'Kurangi gerakan'), isReducedMotion() ? tag(T('Active', 'Aktif'), 'info') : tag(T('Standard', 'Standar'))], [T('Expires', 'Kedaluwarsa'), T('Manual expiry scenario', 'Skenario kedaluwarsa manual')]]) + `<hr class="hr"><div class="row">${btn(T('Theme preference', 'Preferensi tema'), 'theme', '', '', 'sun')}${btn(T('Language preference', 'Preferensi bahasa'), 'language')}${UI.Button({ label: T('Reduce motion', 'Kurangi gerakan'), action: 'reducemotion', variant: S.reduceMotion ? 'selected' : '', extra: `aria-pressed="${S.reduceMotion ? 'true' : 'false'}"` })}${btn(T('Simulate expired session', 'Simulasikan sesi kedaluwarsa'), 'expire', '', '', 'clock')}</div>`, '', '', false, 'span-5')}${panel(T('Permission matrix', 'Matriks izin'), table([T('Capability', 'Kapabilitas'), S.role, T('Real authority', 'Otoritas nyata')], [[T('Read scoped fixture', 'Baca fixture tercakup'), yes(), T('Not implemented', 'Belum diimplementasikan')], [T('Replay control', 'Kontrol replay'), rolePerm.canReplay() ? sim() : no(), T('Operational roles only', 'Hanya peran operasional')], [T('Case write & evidence', 'Tulis kasus & bukti'), rolePerm.canCaseWrite() ? sim() : no(), T('Fraud Ops / Manager / Demo', 'Ops Fraud / Manajer / Demo')], [T('Approve case / policy', 'Setujui kasus / kebijakan'), rolePerm.canCaseApprove() ? sim() : no(), T('Distinct checker (R / Demo)', 'Checker terpisah (R / Demo)')], [T('Grant roles / global promote', 'Beri peran / promosi global'), no(), T('Admin view only; no fraud approval', 'Hanya tampilan Admin; tanpa persetujuan fraud')]], '', T('Permission matrix for role ', 'Matriks izin peran ') + S.role), '', '', true, 'span-7')}</div>`;
+    + `<div class="bento">${panel(T('Session profile', 'Profil sesi'), kv([[T('Subject', 'Subjek'), 'UX-DEMO-' + S.scope], [T('Access profile / role', 'Profil akses / peran'), S.role], [T('Scope', 'Cakupan'), `${T('Scope', 'Cakupan')} ${S.scope}`], [T('Session state', 'Status sesi'), tag(T('Simulated active', 'Simulasi aktif'), 'good')], [T('Role grant', 'Pemberian peran'), T('Fixture only', 'Hanya fixture')], [T('Motion mode', 'Mode gerakan'), tag(S.motionMode.toUpperCase(), 'info')], [T('Expires', 'Kedaluwarsa'), T('Manual expiry scenario', 'Skenario kedaluwarsa manual')]]) + `<hr class="hr"><div class="row">${btn(T('Theme preference', 'Preferensi tema'), 'theme', '', '', 'sun')}${btn(T('Language preference', 'Preferensi bahasa'), 'language')}${UI.Button({ label: T('Reduce motion', 'Kurangi gerakan'), action: 'reducemotion', variant: isReducedMotion() ? 'selected' : '', extra: `aria-pressed="${isReducedMotion() ? 'true' : 'false'}"` })}${btn(T('Simulate expired session', 'Simulasikan sesi kedaluwarsa'), 'expire', '', '', 'clock')}</div>`, '', '', false, 'span-5')}${panel(T('6-Role comparison matrix', 'Matriks perbandingan 6 peran'), table([T('Capability', 'Kapabilitas'), ...roles.map(r => r === S.role ? `${r} *` : r)], matrixRows, '', T('6-role permission comparison matrix', 'Matriks perbandingan izin 6 peran')), T('Active preview role marked with * · D=Demo F=Analyst R=Manager E=ML A=Admin V=Auditor', 'Peran aktif ditandai * · D=Demo F=Analis R=Manajer E=ML A=Admin V=Auditor'), '', true, 'span-7')}</div>`;
 }
 
 function system() {
@@ -3303,7 +3518,7 @@ const renderers = { overview, live, transactions, engine, explainability: explai
 const tourPages = ['overview', 'live', 'alerts', 'cases', 'strategy', 'models', 'about'];
 
 function login() {
-  return `<main id="main" class="login" tabindex="-1"><section class="intro">${brand()}<div><div class="eyebrow">CARBON / ${T('DESIGN EXPLORATION', 'EKSPLORASI DESAIN')}</div><h1>${T('Risk intelligence, in focus.', 'Inteligensi risiko, dalam fokus.')}</h1><p class="muted" style="margin-top:15px">${T('Financial operations and evidence-led investigation. Local synthetic prototype.', 'Operasi finansial dan investigasi berbasis bukti. Prototipe sintetis lokal.')}</p></div><div class="miniflow"><div>${I('pulse')} <strong>${T('Monitor', 'Pantau')}</strong><p class="muted">${T('Bounded replay and decision trace', 'Replay terbatas dan jejak keputusan')}</p></div><div>${I('folder')} <strong>${T('Investigate', 'Investigasi')}</strong><p class="muted">${T('Evidence and distinct checker simulation', 'Bukti dan simulasi checker terpisah')}</p></div></div><small>FS-BP-001 R03 · G0b PASS · G1 PROVISIONAL CARBON</small></section><section class="entry"><div class="entryinner"><div class="row between"><span class="eyebrow">FS / UX-FS-001</span><div class="row">${iconBtn(T('Switch theme', 'Ganti tema'), 'theme', '', S.theme === 'dark' ? 'sun' : 'moon')}${btn(S.lang.toUpperCase(), 'language')}</div></div><h2>${T('Enter the prototype', 'Masuk ke prototipe')}</h2>${S.expired || S.loginState === 'expired' ? banner(T('Simulated session expired (410 SESSION_EXPIRED). Start a new fixture session.', 'Sesi simulasi kedaluwarsa (410 SESSION_EXPIRED). Mulai sesi fixture baru.'), 'warn') : ''}${S.loginState === 'auth_error' ? banner(T('Simulated auth failure (401 AUTH_REQUIRED): invalid or missing JWT signature.', 'Simulasi gagal autentikasi (401 AUTH_REQUIRED): tanda tangan JWT tidak valid.'), 'bad') : ''}${S.loginState === 'admission_cap' ? banner(T('Simulated cap (429 ACTIVE_SESSION_EXISTS / cap 3): retry after active session expires.', 'Simulasi batas sesi (429 ACTIVE_SESSION_EXISTS / maks 3): coba lagi setelah sesi aktif selesai.'), 'warn') : ''}<div><label for="login-state">${T('Entry state preview', 'Pratinjau status masuk')}</label>${select(T('Entry state preview', 'Pratinjau status masuk'), 'login-state', [['normal', T('Normal', 'Normal')], ['auth_error', T('Auth error (401)', 'Galat autentikasi (401)')], ['admission_cap', T('Admission cap (429)', 'Batas sesi (429)')], ['expired', T('Expired (410)', 'Kedaluwarsa (410)')]], S.loginState)}</div><p class="muted">${T('No credentials, CAPTCHA or network request. Continue as a constrained synthetic demo profile.', 'Tanpa kredensial, CAPTCHA atau permintaan jaringan. Lanjutkan sebagai profil demo sintetis terbatas.')}</p><div><label for="login-scope">${T('Synthetic scope', 'Cakupan sintetis')}</label>${select(T('Synthetic scope', 'Cakupan sintetis'), 'login-scope', [['A', T('Scope A', 'Cakupan A')], ['B', T('Scope B', 'Cakupan B')]], S.scope)}</div>${btn(T('Start local demo', 'Mulai demo lokal'), 'login', '', 'primary', 'arrow')}<div class="callout">${T('Actual authentication and bootstrap security are not implemented. No data from a real account is used.', 'Autentikasi aktual dan keamanan bootstrap belum diimplementasikan. Tidak ada data akun nyata yang digunakan.')}</div></div></section></main>`;
+  return `<main id="main" class="login" tabindex="-1"><section class="intro">${brand()}<div><div class="eyebrow">CARBON PRECISION WORKSTATION / ${T('OFFLINE TERMINAL', 'TERMINAL LURING')}</div><h1>${T('Risk intelligence, in focus.', 'Inteligensi risiko, dalam fokus.')}</h1><p class="muted" style="margin-top:15px">${T('Financial operations and evidence-led investigation. Local synthetic prototype.', 'Operasi finansial dan investigasi berbasis bukti. Prototipe sintetis lokal.')}</p></div><div class="miniflow"><div>${I('pulse')} <strong>${T('Monitor', 'Pantau')}</strong><p class="muted">${T('Bounded replay, calibrated risk gauge, and decision trace', 'Replay terbatas, pengukur risiko terkalibrasi, dan jejak keputusan')}</p></div><div>${I('folder')} <strong>${T('Investigate', 'Investigasi')}</strong><p class="muted">${T('Evidence ledger and distinct maker-checker simulation', 'Buku besar bukti dan simulasi maker-checker terpisah')}</p></div></div><small class="mono">FS-BP-001 R03 · UX-FS-001 · OFFLINE STANDALONE</small></section><section class="entry"><div class="entryinner"><div class="row between"><span class="eyebrow">FS / TERMINAL GATE</span><div class="row">${iconBtn(T('Switch theme', 'Ganti tema'), 'theme', '', S.theme === 'dark' ? 'sun' : 'moon')}${btn(S.lang.toUpperCase(), 'language')}</div></div><h2>${T('Enter the workstation', 'Masuk ke workstation')}</h2>${S.expired || S.loginState === 'expired' ? banner(T('Simulated session expired (410 SESSION_EXPIRED). Start a new fixture session.', 'Sesi simulasi kedaluwarsa (410 SESSION_EXPIRED). Mulai sesi fixture baru.'), 'warn') : ''}${S.loginState === 'auth_error' ? banner(T('Simulated auth failure (401 AUTH_REQUIRED): invalid or missing JWT signature.', 'Simulasi gagal autentikasi (401 AUTH_REQUIRED): tanda tangan JWT tidak valid.'), 'bad') : ''}${S.loginState === 'admission_cap' ? banner(T('Simulated cap (429 ACTIVE_SESSION_EXISTS / cap 3): retry after active session expires.', 'Simulasi batas sesi (429 ACTIVE_SESSION_EXISTS / maks 3): coba lagi setelah sesi aktif selesai.'), 'warn') : ''}<div><label for="login-state">${T('Entry state preview', 'Pratinjau status masuk')}</label>${select(T('Entry state preview', 'Pratinjau status masuk'), 'login-state', [['normal', T('Normal', 'Normal')], ['auth_error', T('Auth error (401)', 'Galat autentikasi (401)')], ['admission_cap', T('Admission cap (429)', 'Batas sesi (429)')], ['expired', T('Expired (410)', 'Kedaluwarsa (410)')]], S.loginState)}</div><p class="muted">${T('No credentials, CAPTCHA or network request. Continue as a constrained synthetic demo profile.', 'Tanpa kredensial, CAPTCHA atau permintaan jaringan. Lanjutkan sebagai profil demo sintetis terbatas.')}</p><div><label for="login-scope">${T('Synthetic scope', 'Cakupan sintetis')}</label>${select(T('Synthetic scope', 'Cakupan sintetis'), 'login-scope', [['A', T('Scope A', 'Cakupan A')], ['B', T('Scope B', 'Cakupan B')]], S.scope)}</div>${btn(T('Start local demo', 'Mulai demo lokal'), 'login', '', 'primary', 'arrow')}<div class="callout">${T('Actual authentication and bootstrap security are not implemented. No data from a real account is used.', 'Autentikasi aktual dan keamanan bootstrap belum diimplementasikan. Tidak ada data akun nyata yang digunakan.')}</div></div></section></main>`;
 }
 
 /* ==========================================================================
@@ -4329,7 +4544,7 @@ function action(a, arg, el = null) {
     case 'node': d.selectedEntity = +arg; render(); break;
     case 'graphexpand': d.graphExpand = true; render(); break;
     case 'zoom': d.zoom = Math.min(1.8, Math.max(1, d.zoom + (+arg) * 0.2)); render(); break;
-    case 'graphreset': d.zoom = 1; d.graphExpand = false; d.selectedEntity = 0; render(); break;
+    case 'graphreset': d.zoom = 1; d.panX = 0; d.panY = 0; d.graphExpand = false; d.selectedEntity = 0; render(); break;
     case 'attachentity':
       if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden: active role cannot attach evidence to cases.', '403 Ditolak: peran aktif tidak dapat melampirkan bukti ke kasus.')); break; }
       assign(current().id);
@@ -4542,6 +4757,7 @@ function action(a, arg, el = null) {
     case 'cohort': S.channel = arg; go('transactions'); break;
     case 'experiment': d.experiment = arg; render(); break;
     case 'datastep': d.dataStep = +arg; render(); break;
+    case 'enginestep': S.engineStep = +arg; render(); break;
     case 'modeldetail':
       dialog(T('Bundle evidence', 'Bukti bundle'), kv([[T('Reference', 'Referensi'), arg === 'prior' ? `BND-${S.scope}-001` : `BND-${S.scope}-002`], [T('Model', 'Model'), arg === 'prior' ? 'LGBM-FIX-001' : 'LGBM-CANDIDATE'], [T('Evidence', 'Bukti'), T('No actual artifact or report in this HTML', 'Tidak ada artefak atau laporan aktual pada HTML ini')], [T('Hash', 'Hash'), 'N/A']]) + btn(T('Evidence index', 'Indeks bukti'), 'go', 'about', '', 'arrow'));
       break;
@@ -4713,6 +4929,7 @@ function handleControlChange(id, value) {
     case 'queue-width': S.queueWidth = Number(value); break;
     case 'meter-scenario': S.meter = value; render(); break;
     case 'policy-threshold': D().policy.validated = false; D().policy.dry = null; break;
+    case 'str-mode': S.scenario.mode = value; S.result = strategyCalc(S.scenario); render(); break;
   }
 }
 
@@ -4735,6 +4952,26 @@ document.addEventListener('input', e => {
     else e.target.removeAttribute('aria-activedescendant');
   }
   else if (e.target.id === 'case-note') S.caseDraft = e.target.value;
+  else if (e.target.id === 'policy-threshold-range' || e.target.id === 'policy-threshold') {
+    const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+    D().policy.threshold = v;
+    D().policy.validated = false;
+    D().policy.dry = null;
+    if (e.target.id === 'policy-threshold-range') {
+      const numEl = document.getElementById('policy-threshold');
+      if (numEl) numEl.value = String(v);
+    }
+    render();
+  }
+  else if (/^str-(threshold|k|lgf|review|decline|prevention)$/.test(e.target.id)) {
+    const key = e.target.id.slice(4);
+    const val = Number(e.target.value);
+    if (Number.isFinite(val)) {
+      S.scenario[key] = val;
+      S.result = strategyCalc(S.scenario);
+      render();
+    }
+  }
 });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); return; }
@@ -4881,7 +5118,16 @@ document.addEventListener('keydown', e => {
 });
 
 let activeSash = null;
+let activePan = null;
 document.addEventListener('pointerdown', e => {
+  const gBox = e.target.closest?.('.graphbox[data-net-pan="1"]');
+  if (gBox && !e.target.closest?.('g[data-act="node"], .net-hud')) {
+    e.preventDefault();
+    activePan = { el: gBox, startX: e.clientX, startY: e.clientY, origX: D().panX || 0, origY: D().panY || 0 };
+    gBox.dataset.panning = '1';
+    gBox.setPointerCapture?.(e.pointerId);
+    return;
+  }
   const h = e.target.closest?.('.sash-handle');
   if (!h) return;
   e.preventDefault();
@@ -4896,6 +5142,15 @@ document.addEventListener('pointerdown', e => {
   h.setPointerCapture?.(e.pointerId);
 });
 document.addEventListener('pointermove', e => {
+  if (activePan) {
+    const dx = e.clientX - activePan.startX;
+    const dy = e.clientY - activePan.startY;
+    D().panX = Math.max(-240, Math.min(240, Math.round(activePan.origX + dx)));
+    D().panY = Math.max(-180, Math.min(180, Math.round(activePan.origY + dy)));
+    const cam = activePan.el.querySelector('.net-cam');
+    cam?.setAttribute('transform', `translate(${D().panX} ${D().panY}) scale(${D().zoom})`);
+    return;
+  }
   if (!activeSash) return;
   const dx = e.clientX - activeSash.startX;
   const grid = activeSash.el.parentElement;
@@ -4910,10 +5165,25 @@ document.addEventListener('pointermove', e => {
   }
 });
 document.addEventListener('pointerup', () => {
+  if (activePan) {
+    delete activePan.el.dataset.panning;
+    activePan = null;
+  }
   if (!activeSash) return;
   delete activeSash.el.dataset.dragging;
   activeSash = null;
 });
+document.addEventListener('wheel', e => {
+  const gBox = e.target.closest?.('.graphbox[data-net-pan="1"]');
+  if (!gBox) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.12 : -0.12;
+  D().zoom = Math.min(1.8, Math.max(0.75, Number((D().zoom + delta).toFixed(2))));
+  const cam = gBox.querySelector('.net-cam');
+  cam?.setAttribute('transform', `translate(${D().panX || 0} ${D().panY || 0}) scale(${D().zoom})`);
+  const pctEl = gBox.querySelector('.net-hud .mono');
+  if (pctEl) pctEl.textContent = Math.round(D().zoom * 100) + '%';
+}, { passive: false });
 document.addEventListener('dblclick', e => {
   const h = e.target.closest?.('.sash-handle');
   if (!h) return;
