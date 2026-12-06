@@ -1,6 +1,35 @@
 # Changelog — FRAUDSHIELD v1.0
 
-All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. **`G0a` (`R03`)** and **`G0b` (`FS-G0B-001`, `P0`–`P7`, `$0.00`)** are **PASS**; **`G1` (Human UI Prototype Selection)** (`P-01 Carbon v1.1` upgraded and Chrome-verified as provisional candidate), full frontend app (`apps/web/`), and model training (`G3`–`G4`) remain **pending**.
+All notable specification, governance, verification, PoC, and documentation changes are recorded chronologically below. **`G0a` (`R03`)** and **`G0b` (`FS-G0B-001`, `P0`–`P7`, `$0.00`)** are **PASS**; **`G1` (Human UI Prototype Selection)** (`P-01 Carbon v1.2` upgraded and Chrome/reviewer-verified candidate alongside `v1.1`/`v1.0` history), full frontend app (`apps/web/`), and model training (`G3`–`G4`) remain **pending**.
+
+---
+
+## [1.2-carbon] — 2026-12-06
+
+Elevated [`FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html`](docs/design/prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) (`7a8cee0`) into [`FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html`](docs/design/prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html) (`f582e02` → `ae554a8` → `e5d1f8f` → `4a75a47` → `16d4229`) to eliminate uniform boxed grids and static charts/inspectors while preserving strict single-file offline HTML, `FIX`, `rolePerm`, `esc()`, `csvCell()`, `18` views, and **Zero AI-Slop**.
+
+### Mapped Improvements (`v1.1 -> v1.2`)
+
+- **12-Column Asymmetric Bento Grid & Tonal Depth — FASE A (`f582e02`, `16d4229`):**
+  - Replaced repeated `.split` containers across `Overview`, `Live`, `Engine`, `Explainability`, `Network`, `Policies`, `Strategy`, `Analytics`, `ML Lab`, `Data`, `Models`, `Access`, `System`, and `About` with `.bento` (`repeat(12, minmax(0, 1fr))` + `.span-8/4`, `.span-7/5`, `.span-6/6`, `.bento-col`) and equal-height flex panel stretching.
+  - Deepened 3-layer Carbon tonal separation (`--sunken: #05080d`, `--bg: #080c12`, `--surface: #0f1621` + `--shadow-card` specular hairline; Light `--bg: #eef2f6`, `--sunken: #e4e9f0`, `--surface: #ffffff`) without gradients, neon glow, or blur.
+  - Streamlined `.pagehead` + recessed slim `.contextbar` + `.filter-dock` (saving vertical above-the-fold chrome on `Overview` & `Analytics`).
+- **Master-Detail Live Inspector, Segmented Controls & KPI Micro-Bars — FASE B (`ae554a8`, `16d4229`):**
+  - Added default-open collapsible `.master-detail.has-inspector` (`368px` sticky Side Inspector on `>=1200px` in `Transactions` & `Alerts`, live-synced on row click and `j`/`k`, with matched empty-filter fallback).
+  - Upgraded `.tabs` and `.chipbar` to recessed `--sunken` segmented tracks with elevated `--surface` active capsules and `aria-pressed` / `aria-controls` / `aria-labelledby` wiring (`#network-view-panel`).
+  - Added deterministic `FIX`-computed `.metric-bar` micro-bars inside `UI.Metric`.
+- **Interactive SVG Charts, Edge Highlights & Compositor Choreography — FASE C (`e5d1f8f`, `16d4229`):**
+  - Added hover + keyboard-operable `.chart-hit` (`role="button"` inside `<svg role="group">`) vertical crosshair + floating `.chart-tip` (`Escape` dismissible, `.bad` color contrast & narrow wrap) on `trend()`.
+  - Made `distribution()` band bars 1-click `.dist-btn` filter controls with persistent `id="dist-band-*"` focus retention.
+  - Added `network()` SVG connected-edge focus (`.edge-hot`/`.edge-dim`) on selection, pointer hover, and keyboard `focusin`/`focusout`.
+  - Added compositor-only route stagger choreography (`cardEnter` `<=84ms` KPI stagger + `45ms` bento reveal), button `:active` `scale(0.985)`, and dialog pop/slide easing while respecting `body.reduced-motion` and `@media (prefers-reduced-motion: reduce)`.
+- **Mobile Bottom Sheet & Coarse Touch Hardening — FASE D + Hardening (`4a75a47`, `16d4229`):**
+  - Added `@media (max-width: 767px)` `.overlay:not(.center) .dialog` bottom-sheet slide-up (`slideSheetUp` + `env(safe-area-inset-bottom)`), mobile full-width wrapping `.chipbar`, subtle table row left-accent hover highlight, restored `.banner`/`.banner.warn`/`.banner.bad` CSS rules, hoisted `hideChartTip`/`showChartTip`/`setGraphFocus`, moved `#command-empty` outside `role="listbox"`, and expanded `@media (pointer: coarse)` specificity.
+
+### Verification Evidence (`v1.2-carbon`)
+- **Automated (`16d4229`):** [`scripts/verify/verify-v12-carbon.js`](scripts/verify/verify-v12-carbon.js) (`864` renders + `.banner`/morph/`role="group"`/`dist-band-HIGH`/Side Inspector/security assertions) & [`scripts/verify/verify-prototypes.js`](scripts/verify/verify-prototypes.js) -> **PASS**.
+- **Independent Reviewers (`16d4229`):** `code-reviewer` (`9693bdb6`) -> **`APPROVE`** (`0/0/0`); `ux-engineer` (`45b084a5`) -> **`APPROVED`** (`WCAG 2.2 AA PASS`, `0` S1/S2/S3, `1` S4 `.ctxmenu` cascade nit).
+- **Live Chrome DevTools (`38d35bdf` @ `4a75a47`):** Lighthouse `snapshot` **Accessibility `100/100`** & **Best Practices `100/100`** (Dark & Light), Bento 12-col + `.chart-tip` + `.dist-btn` + Live Side Inspector + Flows 1–3 (`5`/`6` clicks Alert triage, `2` clicks High-risk, `16/16 STOPPED`), `18/18` views, `517.5px` bottom-sheet verification; `.mp4` & JSON archived in [`CHROME_VERIFICATION_REPORT_V12.md`](docs/design/prototypes/after/CHROME_VERIFICATION_REPORT_V12.md) (*disclosure:* post-hardening Chrome reconnect on `16d4229` hit `DevToolsActivePort` `BLOCKED` after server restart).
 
 ---
 

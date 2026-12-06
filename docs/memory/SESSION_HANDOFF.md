@@ -1,5 +1,14 @@
 # Session Handoff — FRAUDSHIELD
 
+## `P-01 Carbon Risk Terminal v1.2` Bento Studio Upgrade & Audit — 06 December 2026
+- **Tracked Task ID:** `0d01f2ca-06d3-4264-8c93-1dcdc75a89e4`
+- **Completed (`Rp0`, Offline Single HTML):**
+  - Executed FASE A–D plus post-review hardening (`f582e02`..`16d4229`) producing [`FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html`](../design/prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html) while keeping [`v1.0`](../design/prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) (`f2a51dd`) and [`v1.1`](../design/prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) (`7a8cee0`) untouched.
+  - Key upgrades: 12-column asymmetric `.bento` grids (`span-8/4`, `span-7/5`, `span-6/6`), 3-layer Carbon tonal depth (`#05080d`/`#080c12`/`#0f1621`/`#172130` & Light `#eef2f6`/`#ffffff`), slim `.contextbar` + `.filter-dock`, KPI `.metric-bar` micro-telemetry derived from `FIX`, default collapsible `.master-detail.has-inspector` Live Side Inspector on `Transactions` & `Alerts`, recessed segmented `.tabs` & `.chipbar`, interactive SVG `trend()` crosshair + `.chart-tip` (`role="group"`, `Escape` dismiss), 1-click `distribution()` `.dist-btn` filter bars (`dist-band-*` focus retention), `network()` edge highlight (`.edge-hot`/`.edge-dim` on select/hover/`focusout`), compositor route stagger (`cardEnter`), and mobile `.overlay:not(.center) .dialog` slide-up bottom sheet.
+  - **Verification:** `verify-v12-carbon.js` (`864` renders + `.banner`/morph/`role="group"`/inspector/security checks) & `verify-prototypes.js` -> **PASS** on `16d4229`; `code-reviewer` (`9693bdb6`) -> **`APPROVE`** (`0/0/0`); `ux-engineer` (`45b084a5`) -> **`APPROVED`** (`WCAG 2.2 AA PASS`, `0` S1/S2/S3, `1` S4 `.ctxmenu` cascade nit). Live Chrome DevTools (`38d35bdf`) on `4a75a47` passed Bento, `.chart-tip`, `.dist-btn`, Live Side Inspector, Flows 1–3 (`5`/`6` clicks Alert triage, `2` clicks High-risk, `16/16`), `517.5px` bottom sheet, and Dark/Light Lighthouse **`100/100` Accessibility & Best Practices** (`carbon_v12_flows.mp4` + JSONs archived in [`CHROME_VERIFICATION_REPORT_V12.md`](../design/prototypes/after/CHROME_VERIFICATION_REPORT_V12.md)). *Disclosure:* Post-hardening Chrome spot-check on `16d4229` hit `BLOCKED` (`DevToolsActivePort` missing after MCP server restart).
+- **Next Step to Close `G1`:**
+  1. Owner (`adjiehf231`) completes moderated rubric sign-off in [G1_REVIEW_RUBRIC_TEMPLATE.md](../design/G1_REVIEW_RUBRIC_TEMPLATE.md) (`>= 90/100`) confirming `P-01 Carbon (v1.2)` as `D-UX03` before `G2`.
+
 ## `P-01 Carbon Risk Terminal v1.1` Industrial Enhancement & Live Chrome Audit — 05 December 2026
 - **Tracked Task ID:** `be6ab81e-e65d-448d-8f2f-70d27aa187a4`
 - **Completed (`Rp0`, Offline Single HTML):**
