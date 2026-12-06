@@ -46,12 +46,12 @@
   --r-lg: 8px;
 
   /* Layout Metrics */
-  --nav: 230px;
-  --head: 52px;
+  --nav: 224px;
+  --head: 46px;
   --gap: clamp(12px, 1.05vw, 16px);
   --pad: clamp(14px, 1.25vw, 18px);
-  --row: 38px;
-  --ctrl-h: 34px;
+  --row: 40px;
+  --ctrl-h: 32px;
   --radius: var(--r-lg);
 
   /* Z-Index Scale */
@@ -64,12 +64,14 @@
   --z-toast: 50;
   --z-skip: 60;
 
-  /* Carbon Dark Palette — 3-Layer Tonal Depth (Contrast Verified >=4.5:1 text, >=3:1 UI borders) */
-  --bg: #080c12;
-  --sunken: #05080d;
-  --surface: #0f1621;
+  /* Carbon Dark Palette — Inset Workstation & 3-Layer Tonal Depth */
+  --frame: #05080d;
+  --bg: #0a0f18;
+  --sunken: #070b11;
+  --surface: #101722;
   --raised: #172130;
-  --line: #273444;
+  --line: #233042;
+  --line-ctrl: #4d617a;
   --line-strong: #5b7088;
   --text: #eaf0f7;
   --muted: #98a8b8;
@@ -113,11 +115,13 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #eef2f6;
-  --sunken: #e4e9f0;
+  --frame: #e3e8ef;
+  --bg: #f6f8fb;
+  --sunken: #eceff4;
   --surface: #ffffff;
-  --raised: #e8edf2;
-  --line: #cfd8e3;
+  --raised: #eef2f7;
+  --line: #d4dce6;
+  --line-ctrl: #8896a8;
   --line-strong: #64748b;
   --text: #111c2d;
   --muted: #4b5b6e;
@@ -165,9 +169,12 @@ html {
 body {
   margin: 0;
   font: var(--fs-base)/1.5 var(--sans);
-  background: var(--bg);
+  background: var(--frame);
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-width: 0;
   overflow-x: clip;
 }
@@ -225,14 +232,15 @@ textarea:focus-visible, a:focus-visible, summary:focus-visible,
    States: default, hover, active, focus-visible, disabled, loading, error
    ========================================================================== */
 
-/* UI.Button */
+/* UI.Button — Layered Tactile Bevel Surfaces */
 button, .btn {
   cursor: pointer;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  border: 1px solid var(--line-ctrl);
+  background: var(--raised);
   color: var(--text);
   border-radius: var(--r-sm);
-  padding: 6px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.14);
+  padding: 5px 11px;
   min-height: var(--ctrl-h);
   display: inline-flex;
   align-items: center;
@@ -246,11 +254,12 @@ button, .btn {
     background-color var(--dur-fast) var(--ease-enter),
     border-color var(--dur-fast) var(--ease-enter),
     color var(--dur-fast) var(--ease-enter),
+    box-shadow var(--dur-fast) var(--ease-enter),
     transform var(--dur-micro) var(--ease-enter);
 }
 button:hover:not(:disabled):not(.is-loading),
 .btn:hover:not(:disabled):not(.is-loading) {
-  background: var(--raised);
+  background: var(--surface);
   border-color: var(--link);
 }
 button:active:not(:disabled),
@@ -263,6 +272,7 @@ button.is-disabled, .btn.is-disabled {
   color: var(--muted);
   border-color: var(--line);
   background: var(--sunken);
+  box-shadow: none;
   opacity: 0.65;
 }
 button.is-loading, .btn.is-loading {
@@ -274,6 +284,7 @@ button.primary, .btn--primary {
   background: var(--accent);
   color: var(--accent-fg);
   border-color: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(37, 99, 235, 0.30);
   font-weight: 600;
 }
 button.primary:hover:not(:disabled), .btn--primary:hover:not(:disabled) {
@@ -289,6 +300,7 @@ button.danger, .btn--danger {
 button.ghost, .btn--ghost {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--muted);
 }
 button.ghost:hover:not(:disabled), .btn--ghost:hover:not(:disabled) {
@@ -428,10 +440,10 @@ textarea { min-height: 92px; resize: vertical; }
   container-type: inline-size;
   transition: border-color var(--dur-fast) var(--ease-enter), box-shadow var(--dur-fast) var(--ease-enter);
 }
-.panel.docked { border-left: 3px solid var(--link); }
+.panel.docked { border-color: var(--line); }
 .panel.is-error { border-color: var(--red); }
 .panelhead {
-  padding: var(--sp-3) var(--pad);
+  padding: 11px var(--pad);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -448,19 +460,19 @@ textarea { min-height: 92px; resize: vertical; }
 .banner {
   display: flex;
   gap: var(--sp-2);
-  align-items: flex-start;
+  align-items: center;
   border: 1px solid var(--line);
-  padding: var(--sp-3);
-  background: var(--surface);
-  border-radius: var(--radius);
+  padding: 8px 12px;
+  background: var(--sunken);
+  border-radius: var(--r-md);
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
 }
-.banner.warn { border-left: 3px solid var(--amber); background: var(--amberbg); color: var(--amber); }
-.banner.info { border-left: 3px solid var(--link); color: var(--link); }
-.banner.bad { border-left: 3px solid var(--red); color: var(--red); background: var(--redbg); }
+.banner.warn { border-color: var(--amber-bd); background: var(--amberbg); color: var(--amber); }
+.banner.info { border-color: var(--line); color: var(--link); }
+.banner.bad { border-color: var(--red-bd); color: var(--red); background: var(--redbg); }
 
-/* Slim Recessed Filter Dock (FASE A: frees above-the-fold space vs stacked panels) */
+/* Slim Recessed Filter Dock */
 .filter-dock {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -470,45 +482,47 @@ textarea { min-height: 92px; resize: vertical; }
 }
 .filter-dock .toolbar { border-bottom: 0; padding: 7px var(--sp-3); }
 
-/* UI.Metric (FASE A: Card depth + crisp flex/subgrid row alignment) */
+/* UI.Metric — Unified 1px Hairline Ledger Grid (Kills Borderitis) */
 .metricstrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gap);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
   align-items: stretch;
 }
 .metric {
-  padding: 14px var(--pad);
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--line);
-  border-radius: var(--radius);
+  padding: 13px var(--pad);
+  border: 0;
+  border-radius: 0;
   background: var(--surface);
-  box-shadow: var(--shadow-card);
   min-width: 0;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: border-color var(--dur-fast) var(--ease-enter), box-shadow var(--dur-fast) var(--ease-enter), transform var(--dur-fast) var(--ease-enter);
+  transition: background-color var(--dur-fast) var(--ease-enter);
 }
-.metric:hover { border-color: var(--line-strong); }
-.metric--good { border-top-color: var(--green); }
-.metric--warn { border-top-color: var(--amber); }
-.metric--bad, .metric.is-error { border-top-color: var(--red); }
+.metric:hover { background: var(--raised); }
+.metric.is-error { box-shadow: inset 0 0 0 1px var(--red); }
+.metric-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.metric-spark { width: 46px; height: 18px; flex: none; opacity: 0.9; }
 .metric .metric-label {
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--muted);
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--sp-1);
+  gap: 5px;
 }
 .metric strong {
   display: block;
-  font: 650 var(--fs-kpi)/1.18 var(--heading);
-  letter-spacing: -0.65px;
-  margin: 7px 0 4px;
+  font: 650 clamp(20px, 1.25rem + 0.65vw, 26px)/1.18 var(--heading);
+  letter-spacing: -0.6px;
+  margin: 6px 0 3px;
   overflow-wrap: anywhere;
   word-break: normal;
   font-variant-numeric: tabular-nums;
@@ -519,8 +533,7 @@ textarea { min-height: 92px; resize: vertical; }
   height: 3px;
   border-radius: var(--r-xs);
   background: var(--sunken);
-  border: 1px solid var(--line);
-  margin-top: 9px;
+  margin-top: 8px;
   overflow: hidden;
 }
 .metric .metric-bar > i {
@@ -698,11 +711,56 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
   min-height: 100dvh;
   display: grid;
   grid-template-columns: var(--nav) minmax(0, 1fr);
-  grid-template-rows: var(--head) minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--frame);
 }
-.topbar {
+.viewport-sheet {
   grid-column: 2;
   grid-row: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+@media (min-width: 1024px) and (min-height: 680px) {
+  .shell {
+    height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr) 30px;
+  }
+  .viewport-sheet {
+    margin: 6px 6px 0 0;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+body.nav-collapsed { --nav: 60px; }
+body.nav-collapsed .sidebar-head { padding: 10px; justify-content: center; }
+body.nav-collapsed .sidebar .brand > span,
+body.nav-collapsed .sidebarfoot .modebox span,
+body.nav-collapsed .navlink .modnum,
+body.nav-collapsed .navlabel .navlong { display: none; }
+body.nav-collapsed .navlink .navtext {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+body.nav-collapsed .navlabel { padding: 4px; justify-content: center; }
+body.nav-collapsed .navscroll { padding: 8px 6px; }
+body.nav-collapsed .navlink { justify-content: center; padding: 8px; }
+body.nav-collapsed .sidebarfoot { padding: 6px; }
+body.nav-collapsed .sidebarfoot .modebox { padding: 6px; text-align: center; }
+
+.topbar {
+  flex: none;
+  min-height: var(--head);
   position: sticky;
   top: 0;
   z-index: var(--z-topbar);
@@ -719,35 +777,66 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+.omnibar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(320px, 32vw);
+  min-height: 30px;
+  padding: 4px 10px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  box-shadow: none;
+  justify-content: flex-start;
+}
+.omnibar-btn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.omnibar-btn kbd {
+  margin-left: auto;
+  font: 10px var(--mono);
+  padding: 1px 5px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
 }
 .topbar .controls {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
-.topbar select { width: auto; min-width: 86px; font-size: var(--fs-sm); }
-.topbar .theme { min-width: 34px; }
+.topbar select { width: auto; min-width: 80px; min-height: 28px; padding: 3px 8px; font-size: var(--fs-xs); }
+.topbar .theme { min-width: 32px; }
 
 .sidebar {
-  grid-row: 1 / 4;
+  grid-row: 1;
   grid-column: 1;
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  background: var(--frame);
+  border-right: 0;
   z-index: var(--z-sidebar);
   min-width: 0;
+  transition: width var(--dur-med) var(--ease-move);
 }
 .sidebar-head {
-  padding: 12px var(--sp-4);
+  padding: 10px var(--sp-3);
   min-height: var(--head);
-  border-bottom: 1px solid var(--line);
-  gap: 0;
+  border-bottom: 0;
+  gap: 6px;
 }
 .navscroll {
   overflow: auto;
@@ -809,11 +898,9 @@ td button { min-height: 28px; padding: 4px 8px; font-size: var(--fs-xs); }
 .mobile-nav { display: none; }
 
 .main {
-  grid-column: 2;
-  grid-row: 2;
   min-width: 0;
   max-width: 100%;
-  padding: 16px var(--sp-6) var(--sp-6);
+  padding: 14px var(--sp-5) var(--sp-5);
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -1170,22 +1257,73 @@ body.tab-hidden .live-pulse { animation-play-state: paused !important; }
 .diff .old { background: var(--redbg); color: var(--red); }
 .diff .new { background: var(--greenbg); color: var(--green); }
 #footer-slot {
-  grid-column: 2;
-  grid-row: 3;
-  padding: 0 var(--sp-6) var(--sp-4);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  background: var(--frame);
+  border-top: 1px solid var(--line);
+  padding: 0 12px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
 }
-@media (max-width: 1279px) { #footer-slot { padding: 0 16px 16px; } }
-@media (max-width: 767px) { #footer-slot { padding: 0 12px 72px; } }
+@media (max-width: 1023px) { #footer-slot { grid-column: 2; padding: 6px 12px; } }
+@media (max-width: 767px) { #footer-slot { padding: 6px 12px 68px; } }
 .footer {
+  width: 100%;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-  font: 10px var(--mono);
+  padding: 2px 0;
+  border-top: 0;
+  font: 11px var(--mono);
   color: var(--muted);
 }
+.status-hud-left, .status-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.footer select {
+  width: auto;
+  min-height: 22px;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.footer .hud-btn {
+  min-height: 22px;
+  padding: 1px 8px;
+  font-size: 11px;
+  box-shadow: none;
+}
+.cell-sub { display: block; font-size: var(--fs-xs); color: var(--muted); margin-top: 1px; }
+.chan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  font: 10px var(--mono);
+  color: var(--text);
+}
+.risk-cell { display: inline-flex; align-items: center; gap: 7px; }
+.score-meter {
+  width: 38px;
+  height: 5px;
+  border-radius: var(--r-xs);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+.score-meter > i { display: block; height: 100%; background: var(--link); }
 
 /* Overlays, Drawers, Toasts, Login */
 @keyframes slideIn { from { transform: translate3d(18px, 0, 0); opacity: 0.75; } to { transform: translate3d(0, 0, 0); opacity: 1; } }
@@ -1448,7 +1586,7 @@ tr[data-row-key] { cursor: pointer; }
     grid-column: span 12;
   }
   .split, .equal { grid-template-columns: minmax(0, 1fr); }
-  .topbar .context .subcontext { display: none; }
+  .topbar .context .subcontext, .omnibar-btn { display: none; }
   .topbar { padding: 0 12px; gap: 7px; }
   .triple { grid-template-columns: minmax(0, 1fr); }
   .triple > .third { grid-column: auto; }
@@ -1457,7 +1595,8 @@ tr[data-row-key] { cursor: pointer; }
 @media (max-width: 767px) {
   :root { --gap: 12px; --pad: 12px; --head: 56px; --ctrl-h: 44px; }
   .shell { display: flex; flex-direction: column; min-width: 0; }
-  .topbar { min-height: 56px; top: 0; padding: 6px 10px; gap: 5px; flex-wrap: wrap; }
+  .viewport-sheet { margin: 0; border: 0; border-radius: 0; }
+  .topbar { min-height: 52px; top: 0; padding: 6px 10px; gap: 5px; flex-wrap: wrap; }
   .topbar .context, .topbar .searchlabel, .topbar .mode-top, .topbar .brand small { display: none; }
   .topbar .controls { gap: 4px; margin-left: auto; }
   .topbar .controls button { padding: 6px; min-width: 44px; min-height: 44px; }
@@ -1978,7 +2117,7 @@ const UI = {
       + `</section>`;
   },
 
-  Metric({ id = '', label, value, meta, kind = '', icon = 'chart', ratio = null, loading = false, error = '' } = {}) {
+  Metric({ id = '', label, value, meta, kind = '', icon = 'chart', ratio = null, spark = null, loading = false, error = '' } = {}) {
     const keyAttr = id ? ` data-metric-key="${esc(id)}"` : '';
     const valStr = String(error ? 'N/A' : value);
     const toneCls = !error && ['good', 'warn', 'bad'].includes(kind) ? `metric--${kind}` : '';
@@ -1988,8 +2127,15 @@ const UI = {
     const barHtml = !error && typeof ratio === 'number' && Number.isFinite(ratio)
       ? `<div class="metric-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, ratio)).toFixed(1)}%"></i></div>`
       : '';
+    let sparkHtml = '';
+    if (!error && Array.isArray(spark) && spark.length > 1) {
+      const mx = Math.max(1, ...spark);
+      const pts = spark.map((v, idx) => `${(idx / (spark.length - 1) * 44 + 1).toFixed(1)},${(16 - v / mx * 13).toFixed(1)}`).join(' ');
+      const col = kind === 'bad' ? 'var(--red)' : kind === 'warn' ? 'var(--amber)' : kind === 'good' ? 'var(--green)' : 'var(--link)';
+      sparkHtml = `<svg class="metric-spark" viewBox="0 0 46 18" aria-hidden="true"><polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+    }
     return `<div class="metric ${toneCls} ${error ? 'is-error' : ''}"${keyAttr} data-metric-val="${esc(valStr)}">`
-      + `<div class="metric-label"><span>${esc(label)}</span>${I(icon)}</div>`
+      + `<div class="metric-head-row"><div class="metric-label">${I(icon)}<span>${esc(label)}</span></div>${sparkHtml}</div>`
       + `<strong class="${error ? 'bad' : kind}">${esc(valStr)}</strong>`
       + `<div class="meta">${esc(error || meta)}</div>`
       + barHtml
@@ -2098,7 +2244,7 @@ const kv = items => `<dl class="kv">${items.map(([k, v]) => `<dt>${esc(k)}</dt><
 const field = (label, id, value, type = 'text', extra = '') => UI.Field({ label, id, value, type, extra });
 const select = (label, id, opts, val, extra = '') => UI.Select({ label, id, options: opts, value: val, extra });
 const table = (headers, rows, foot = '', label = '') => UI.Table({ headers, rows, foot, label });
-const metric = (label, value, meta, kind = '', icon = 'chart', ratio = null) => UI.Metric({ label, value, meta, kind, icon, ratio });
+const metric = (label, value, meta, kind = '', icon = 'chart', ratio = null, spark = null) => UI.Metric({ label, value, meta, kind, icon, ratio, spark });
 const list = items => `<div class="list">${items.map(([title, desc, tail]) => `<div class="listitem"><div class="lead"><strong>${esc(title)}</strong><p>${esc(desc)}</p></div>${tail || ''}</div>`).join('')}</div>`;
 const tabs = items => UI.Tabs({ items });
 
@@ -2200,6 +2346,7 @@ const defaults = () => ({
   selected: 'TX-A-0107',
   selectedAlerts: [],
   navOpen: false,
+  navCollapsed: false,
   navGroup: -1,
   navFlyTop: 72,
   compact: false,
@@ -2300,45 +2447,25 @@ const rolePerm = {
 };
 
 function contextBar() {
-  return `<div class="contextbar">`
-    + `<span>${I('layers')} <strong>${esc(T('Scope', 'Cakupan'))} ${S.scope}</strong></span>`
-    + tag('UX-FS-001 v1.2', 'info')
-    + `<span>DS-UX-${S.scope} · IDR · UTC</span>`
-    + `<span>${esc(T('Cutoff', 'Batas'))} <span class="mono">${cutoff()}</span></span>`
-    + `<div class="state-controls">`
-    + `<label for="role-preview" style="margin:0">${esc(T('Role', 'Peran'))}</label>`
-    + select(T('Role preview', 'Pratinjau peran'), 'role-preview', [
-        ['D', 'D · Demo'],
-        ['F', T('F · Analyst', 'F · Analis')],
-        ['R', T('R · Manager', 'R · Manajer')],
-        ['E', T('E · ML Eng', 'E · Rekayasa ML')],
-        ['A', 'A · Admin'],
-        ['V', T('V · Auditor', 'V · Auditor')]
-      ], S.role)
-    + `<label for="view-state" style="margin:0">${esc(T('State', 'Status'))}</label>`
-    + select(T('View state', 'Status tampilan'), 'view-state', [
-        ['normal', T('Normal', 'Normal')],
-        ['loading', T('Loading (CLS=0)', 'Memuat (CLS=0)')],
-        ['error', T('Error 503', 'Galat 503')],
-        ['stale', T('Stale / Offline', 'Basi / Luring')]
-      ], S.viewState)
-    + `</div></div>`;
+  return '';
 }
 
 function controls() {
-  return `<div class="controls">`
-    + `<button type="button" class="ghost" aria-label="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" title="${esc(T('Search modules (Ctrl+K)', 'Cari modul (Ctrl+K)'))}" data-act="command" data-arg="">${I('search')}<span class="searchlabel">${esc(T('Search', 'Cari'))}</span></button>`
+  return `<button type="button" class="omnibar-btn" aria-label="${esc(T('Search transactions, cases, or modules (Ctrl+K)', 'Cari transaksi, kasus, atau modul (Ctrl+K)'))}" data-act="command" data-arg="">${I('search')}<span>${esc(T('Search TX, cases, modules…', 'Cari TX, kasus, modul…'))}</span><kbd>⌘K</kbd></button>`
+    + `<div class="controls">`
+    + `<button type="button" class="icon ghost mobile-only-search" aria-label="${esc(T('Search (Ctrl+K)', 'Cari (Ctrl+K)'))}" data-act="command" data-arg="">${I('search')}</button>`
     + select(T('Scope', 'Cakupan'), 'scope-top', [['A', T('Scope A', 'Cakupan A')], ['B', T('Scope B', 'Cakupan B')]], S.scope, 'class="scope-top"')
     + UI.Button({ label: S.compact ? T('Dense', 'Padat') : T('Comfy', 'Nyaman'), action: 'compact', variant: `${S.compact ? 'selected' : 'ghost'} btn--sm hide-xs`, title: T('Toggle table density (c)', 'Ganti densitas tabel (c)'), extra: `aria-pressed="${S.compact ? 'true' : 'false'}"` })
     + UI.Button({ label: '?', action: 'shortcuts', variant: 'ghost btn--sm hide-xs', title: T('Keyboard shortcuts (?)', 'Pintasan keyboard (?)'), ariaLabel: T('Keyboard shortcuts', 'Pintasan keyboard') })
     + iconBtn(T('Switch theme', 'Ganti tema'), 'theme', '', S.theme === 'dark' ? 'sun' : 'moon')
-    + btn(S.lang === 'en' ? 'EN' : 'ID', 'language', '', '', '')
+    + btn(S.lang === 'en' ? 'EN' : 'ID', 'language', '', 'ghost btn--sm', '')
     + iconBtn(T('Session and access', 'Sesi dan akses'), 'go', 'access', 'shield')
     + `</div>`;
 }
 
 function navigationHead() {
-  return `${brand()}${S.navOpen ? `<button type="button" class="icon sidebar-close" aria-label="${esc(T('Close navigation', 'Tutup navigasi'))}" data-act="mobileclose">${I('close')}</button>` : ''}`;
+  const collapseBtn = `<button type="button" class="icon ghost hide-xs" aria-label="${esc(T('Toggle sidebar ([)', 'Lipat bilah samping ([)'))}" title="${esc(T('Toggle sidebar ([)', 'Lipat bilah samping ([)'))}" data-act="navcollapse">${I(S.navCollapsed ? 'chevron' : 'menu')}</button>`;
+  return `${brand()}${S.navOpen ? `<button type="button" class="icon sidebar-close" aria-label="${esc(T('Close navigation', 'Tutup navigasi'))}" data-act="mobileclose">${I('close')}</button>` : collapseBtn}`;
 }
 
 function navigationList() {
@@ -2383,16 +2510,41 @@ function navigation() {
 }
 
 function topbar() {
+  const p = pages.find(it => it[0] === S.page);
   return `<header class="topbar">`
     + `<button type="button" class="icon mobile-nav" aria-label="${esc(T('Open navigation', 'Buka navigasi'))}" title="${esc(T('Open navigation', 'Buka navigasi'))}" data-act="mobile" data-arg="">${I('menu')}</button>`
-    + `<div class="context"><span class="mono">FS / CARBON</span> <span class="subcontext muted"> / ${esc(pageTitle())}</span></div>`
-    + `<span class="mode-top">${tag(T('OFFLINE PROTOTYPE', 'PROTOTIPE LURING'), 'info')}</span>`
+    + `<div class="context"><span class="mono muted">FS</span><span class="muted"> / </span><strong>${esc(pageTitle())}</strong>${p?.[6] ? ` <span class="tag">${p[6]}</span>` : ''}</div>`
     + controls()
     + `</header>`;
 }
 
 function footer() {
-  return `<footer class="footer"><span>FRAUDSHIELD v1.2 · R03 · CARBON PRECISION STUDIO · UX-FS-001</span><span>${T('G0b PASS · G1 CANDIDATE · no backend', 'G0b PASS · KANDIDAT G1 · tanpa backend')}</span></footer>`;
+  return `<footer class="footer">`
+    + `<div class="status-hud-left">`
+      + `<span class="live-pulse" aria-hidden="true"></span>`
+      + `<span>UX-FS-001 · DS-UX-${S.scope}</span>`
+      + `<span class="hide-xs">${esc(cutoff())}</span>`
+      + `<span class="hide-xs">${T('Cursor', 'Kursor')} ${D().cursor}/16 · BND-${S.scope}-001</span>`
+      + `<span class="hide-xs">${T('Synthetic offline', 'Luring sintetis')}</span>`
+    + `</div>`
+    + `<div class="status-hud-right">`
+      + `<label for="role-preview" style="margin:0">${esc(T('Role', 'Peran'))}</label>`
+      + select(T('Role preview', 'Pratinjau peran'), 'role-preview', [
+          ['D', 'D · Demo'],
+          ['F', T('F · Analyst', 'F · Analis')],
+          ['R', T('R · Manager', 'R · Manajer')],
+          ['E', T('E · ML Eng', 'E · Rekayasa ML')],
+          ['A', 'A · Admin'],
+          ['V', T('V · Auditor', 'V · Auditor')]
+        ], S.role)
+      + `<label for="view-state" style="margin:0">${esc(T('State', 'Status'))}</label>`
+      + select(T('View state', 'Status tampilan'), 'view-state', [
+          ['normal', T('Normal', 'Normal')],
+          ['loading', T('Loading (CLS=0)', 'Memuat (CLS=0)')],
+          ['error', T('Error 503', 'Galat 503')],
+          ['stale', T('Stale / Offline', 'Basi / Luring')]
+        ], S.viewState)
+    + `</div></footer>`;
 }
 
 const fixtureNote = () => banner(T('Synthetic prototype · all records and calculations are illustrative; no live inference, verified reports or provider usage.', 'Prototipe sintetis · seluruh data dan perhitungan bersifat ilustratif; tanpa inferensi langsung, laporan terverifikasi, atau penggunaan provider.'));
@@ -2431,15 +2583,20 @@ function txTable(arr, opts = {}) {
       { label: T('Action', 'Keputusan') },
       { label: T('Inspect', 'Periksa') }
     ],
-    rows: arr.map(x => [
-      `<span class="mono">${x.id}</span>`,
-      x.time,
-      x.channel,
-      money(x.amount),
-      `${riskTag(x.band)} <span class="mono">${x.risk == null ? '—' : num(x.risk)}</span>`,
-      tag(status(x.action), x.action === 'APPROVE' ? 'good' : x.action === 'DECLINE' ? 'bad' : 'warn'),
-      btn(T('Details', 'Detail'), 'tx', x.id, '', 'arrow')
-    ]),
+    rows: arr.map(x => {
+      const chIcon = x.channel === 'CARD' ? 'rules' : x.channel === 'TRANSFER' ? 'arrow' : 'layers';
+      const rPct = x.risk == null ? 0 : x.risk;
+      const rCol = x.risk == null ? 'var(--muted)' : x.risk >= 60 ? 'var(--red)' : x.risk >= 30 ? 'var(--amber)' : 'var(--green)';
+      return [
+        `<span class="mono">${x.id}</span><span class="cell-sub">${esc(x.customer)} · ${esc(x.merchant)}</span>`,
+        x.time,
+        `<span class="chan-pill">${I(chIcon)}${x.channel}</span>`,
+        money(x.amount),
+        `<span class="risk-cell">${riskTag(x.band)}<span class="score-meter" aria-hidden="true"><i style="width:${rPct}%;background:${rCol}"></i></span><span class="mono">${x.risk == null ? '—' : num(x.risk)}</span></span>`,
+        tag(status(x.action), x.action === 'APPROVE' ? 'good' : x.action === 'DECLINE' ? 'bad' : 'warn'),
+        btn(T('Details', 'Detail'), 'tx', x.id, 'ghost btn--sm', 'chevron')
+      ];
+    }),
     rowKeys: arr.map(x => x.id),
     activeKey: S.selected,
     sortKey: S.sort,
@@ -2490,11 +2647,15 @@ function overview() {
   const a = filtered(), h = high(a), r = reviews(a);
   const scored = a.filter(x => x.risk != null), mature = a.filter(x => x.label !== 'IMMATURE');
   const loss = scored.reduce((s, x) => s + x.amount * x.risk / 100 * 0.8, 0);
+  const buckets = Array.from({ length: 6 }, (_, i) => a.filter(x => Math.floor((x.n - 1) / 3) === i));
+  const sparkTotal = buckets.map(b => b.length);
+  const sparkHigh = buckets.map(b => high(b).length);
+  const sparkRev = buckets.map(b => reviews(b).length);
   const strip = `<div class="metricstrip">`
-    + metric(T('Processed events', 'Event diproses'), num(a.length), T('Scoped fixture · committed', 'Fixture tercakup · committed'), '', 'pulse', a.length / 16 * 100)
-    + metric(T('Predicted high risk', 'Prediksi risiko tinggi'), num(h.length), `${pct(h.length, scored.length)} ${T('of scored', 'dari berskor')}`, 'bad', 'warn', scored.length ? h.length / scored.length * 100 : 0)
+    + metric(T('Processed events', 'Event diproses'), num(a.length), T('Scoped fixture · committed', 'Fixture tercakup · committed'), '', 'pulse', a.length / 16 * 100, sparkTotal)
+    + metric(T('Predicted high risk', 'Prediksi risiko tinggi'), num(h.length), `${pct(h.length, scored.length)} ${T('of scored', 'dari berskor')}`, 'bad', 'warn', scored.length ? h.length / scored.length * 100 : 0, sparkHigh)
     + metric(T('Estimated loss', 'Estimasi kerugian'), scored.length ? shortMoney(loss) : 'N/A', T('Σ p × amount × 0.8 · illustrative', 'Σ p × nominal × 0,8 · ilustratif'), '', 'chart')
-    + metric(T('Review required', 'Perlu tinjauan'), num(r.length), `${num(a.filter(x => x.risk === null).length)} ${T('unscored', 'tanpa skor')}`, 'warn', 'folder', a.length ? r.length / a.length * 100 : 0)
+    + metric(T('Review required', 'Perlu tinjauan'), num(r.length), `${num(a.filter(x => x.risk === null).length)} ${T('unscored', 'tanpa skor')}`, 'warn', 'folder', a.length ? r.length / a.length * 100 : 0, sparkRev)
     + `</div>`;
   const tr = panel(T('Transaction activity', 'Aktivitas transaksi'), trend(a), T('Counts by source order · synthetic', 'Jumlah menurut urutan sumber · sintetis'), btn(T('Analytics', 'Analitik'), 'go', 'analytics', '', 'arrow'), false, 'span-8');
   const dist = panel(T('Risk distribution', 'Distribusi risiko'), distribution(a), `${num(a.length)} ${T('events incl. unscored', 'event termasuk tanpa skor')}`, '', false, 'span-4');
@@ -3267,17 +3428,19 @@ function mountShell() {
   if (!app) return;
   app.innerHTML = `<a id="skip-link" class="skip" href="#main">${T('Skip to content', 'Lewati ke konten')}</a>`
     + `<div id="shell" class="shell">`
-    + `<header id="topbar-slot" class="topbar"></header>`
     + `<div id="nav-backdrop" class="nav-backdrop" data-act="mobileclose" aria-hidden="true"></div>`
     + `<aside id="mobile-drawer" class="sidebar" aria-label="${esc(T('Primary navigation', 'Navigasi utama'))}">`
     + `<div id="nav-head" class="row between sidebar-head"></div>`
     + `<nav id="nav-scroll" class="navscroll"></nav>`
     + `<div id="nav-foot" class="sidebarfoot"></div>`
     + `</aside>`
+    + `<div class="viewport-sheet">`
+    + `<header id="topbar-slot" class="topbar"></header>`
     + `<main id="main" class="main" tabindex="-1">`
     + `<div id="tour-slot"></div>`
     + `<div id="workspace-slot" class="stack"></div>`
     + `</main>`
+    + `</div>`
     + `<div id="footer-slot"></div>`
     + `<nav id="mobile-bottom" class="mobile-bottom" aria-label="${esc(T('Quick navigation', 'Navigasi cepat'))}"></nav>`
     + `</div>`;
@@ -3326,7 +3489,7 @@ function render(focus = false, scrollRestoreY = null) {
   const prev = focus ? null : captureFocus();
   document.documentElement.lang = S.lang;
   document.documentElement.dataset.theme = S.theme;
-  document.body.className = C + (S.compact ? ' compact' : '') + (S.reduceMotion ? ' reduced-motion' : '') + (typeof document.hidden === 'boolean' && document.hidden ? ' tab-hidden' : '');
+  document.body.className = C + (S.compact ? ' compact' : '') + (S.navCollapsed ? ' nav-collapsed' : '') + (S.reduceMotion ? ' reduced-motion' : '') + (typeof document.hidden === 'boolean' && document.hidden ? ' tab-hidden' : '');
   document.title = `FraudShield · ${pageTitle()} · Carbon`;
   const app = document.getElementById('app');
   if (!S.auth || S.page === 'login') {
@@ -3371,7 +3534,11 @@ function render(focus = false, scrollRestoreY = null) {
   const commit = () => {
     if (focus) document.getElementById('main')?.focus({ preventScroll: true });
     else restoreFocus(prev);
-    if (scrollRestoreY !== null && typeof window !== 'undefined') window.scrollTo(0, scrollRestoreY);
+    if (scrollRestoreY !== null && typeof window !== 'undefined') {
+      const m = document.getElementById('main');
+      if (m) m.scrollTop = scrollRestoreY;
+      window.scrollTo(0, scrollRestoreY);
+    }
   };
 
   patchWorkspace(stateView(), routeChanged, commit, pageChanged);
@@ -3409,7 +3576,7 @@ function go(page) {
   if (!pages.some(p => p[0] === page)) return;
   closeCtxMenu(false);
   closeDialog(false);
-  if (typeof window !== 'undefined' && S.page) SCROLL_POS.set(S.page, window.scrollY || 0);
+  if (typeof window !== 'undefined' && S.page) SCROLL_POS.set(S.page, document.getElementById('main')?.scrollTop || window.scrollY || 0);
   S.page = page;
   S.navOpen = false;
   S.navGroup = -1;
@@ -3614,6 +3781,7 @@ function action(a, arg, el = null) {
     case 'viewstale': S.viewState = 'stale'; render(); break;
     case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; savePrefs(); render(); break;
     case 'language': S.lang = S.lang === 'en' ? 'id' : 'en'; savePrefs(); render(); break;
+    case 'navcollapse': S.navCollapsed = !S.navCollapsed; render(); break;
     case 'mobile':
       S.navOpen = !S.navOpen;
       render();
@@ -4200,6 +4368,7 @@ document.addEventListener('keydown', e => {
   const editing = e.target.matches('input,textarea,select,[contenteditable="true"]');
   if (!dialogOpen && !editing && S.auth && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key === '?') { e.preventDefault(); action('shortcuts', ''); return; }
+    if (e.key === '[') { e.preventDefault(); action('navcollapse', ''); return; }
     if (e.key.toLowerCase() === 'c') { e.preventDefault(); action('compact', ''); return; }
     if (e.key.toLowerCase() === 'j') { e.preventDefault(); stepTableSelection(1); return; }
     if (e.key.toLowerCase() === 'k') { e.preventDefault(); stepTableSelection(-1); return; }
