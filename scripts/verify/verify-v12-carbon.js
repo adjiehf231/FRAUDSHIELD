@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const V10_PATH = path.join(ROOT, 'docs/design/prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html');
-const V11_PATH = path.join(ROOT, 'docs/design/prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html');
+const V12_PATH = path.join(ROOT, 'docs/design/prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html');
 
 const htmlV10 = fs.readFileSync(V10_PATH, 'utf8');
-const htmlV11 = fs.readFileSync(V11_PATH, 'utf8');
+const htmlV12 = fs.readFileSync(V12_PATH, 'utf8');
 
 function extractScript(html) {
   const m = html.match(/<script>([\s\S]*?)<\/script>/);
@@ -76,6 +76,7 @@ function makeFakeDom() {
       }
       if (s === '.metric[data-delta]') return node.classList.contains('metric') && node.hasAttribute('data-delta');
       if (s === 'strong') return node.tagName === 'STRONG';
+      if (s === 'tr[data-row-key]') return node.tagName === 'TR' && node.hasAttribute('data-row-key');
       return false;
     });
   }
@@ -205,7 +206,13 @@ function makeFakeDom() {
       if (sel === '#main') return els.get('main') || null;
       return null;
     },
-    querySelectorAll() { return []; },
+    querySelectorAll(sel) {
+      if (sel === '#workspace-slot tr[data-row-key]') {
+        const ws = els.get('workspace-slot');
+        return ws ? walk(ws, n => matchSimple(n, 'tr[data-row-key]')) : [];
+      }
+      return [];
+    },
     createElement(tag) { return mkEl('', tag); },
     addEventListener(type, fn) { (listeners[type] ||= []).push(fn); }
   };
@@ -245,11 +252,11 @@ function boot(html) {
 }
 
 // 1. Static checks
-assert(!/https?:\/\//i.test(htmlV11), 'v1.1 must be strictly offline with zero http(s) URLs');
-assert(!/<link[^>]+rel=["']stylesheet["']/i.test(htmlV11), 'v1.1 must not load external stylesheets');
-assert(!/<script[^>]+src=/i.test(htmlV11), 'v1.1 must not load external scripts');
-assert(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(htmlV11.replace(/[\u2190-\u21FF\u2260-\u22FF]/g, '')),
-  'v1.1 must not contain decorative emoji');
+assert(!/https?:\/\//i.test(htmlV12), 'v1.2 must be strictly offline with zero http(s) URLs');
+assert(!/<link[^>]+rel=["']stylesheet["']/i.test(htmlV12), 'v1.2 must not load external stylesheets');
+assert(!/<script[^>]+src=/i.test(htmlV12), 'v1.2 must not load external scripts');
+assert(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(htmlV12.replace(/[\u2190-\u21FF\u2260-\u22FF]/g, '')),
+  'v1.2 must not contain decorative emoji');
 
 // 2. Contrast check on dark & light CSS tokens
 function parseVars(cssBlock) {
@@ -272,8 +279,8 @@ function cr(a, b) {
   const l1 = lum(a), l2 = lum(b);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
-const rootCss = htmlV11.match(/:root\s*\{([\s\S]*?)\}/)?.[1] || '';
-const lightCss = htmlV11.match(/\[data-theme="light"\]\s*\{([\s\S]*?)\}/)?.[1] || '';
+const rootCss = htmlV12.match(/:root\s*\{([\s\S]*?)\}/)?.[1] || '';
+const lightCss = htmlV12.match(/\[data-theme="light"\]\s*\{([\s\S]*?)\}/)?.[1] || '';
 const darkV = parseVars(rootCss);
 const lightV = parseVars(lightCss);
 for (const [name, vars] of [['dark', darkV], ['light', lightV]]) {
@@ -286,15 +293,15 @@ for (const [name, vars] of [['dark', darkV], ['light', lightV]]) {
   assert(cr(vars['--line-strong'], vars['--surface']) >= 3.0, `${name} line-strong/surface UI contrast < 3.0`);
 }
 
-// 3. Boot both v1.0 & v1.1 and compare immutable fixtures & csvCell/esc
+// 3. Boot both v1.0 & v1.2 and compare immutable fixtures & csvCell/esc
 const b10 = boot(htmlV10);
-const b11 = boot(htmlV11);
+const b12 = boot(htmlV12);
 const fix10 = JSON.stringify(vm.runInContext('FIX', b10.ctx));
-const fix11 = JSON.stringify(vm.runInContext('FIX', b11.ctx));
-assert.equal(fix11, fix10, 'FIX dataset in v1.1 must stay identical to v1.0 baseline');
+const fix12 = JSON.stringify(vm.runInContext('FIX', b12.ctx));
+assert.equal(fix12, fix10, 'FIX dataset in v1.2 must stay identical to v1.0 baseline');
 
-assert.equal(vm.runInContext("csvCell('=cmd()')", b11.ctx), '"\'=cmd()"');
-assert.equal(vm.runInContext("esc('<script>alert(1)</script>')", b11.ctx), '&lt;script&gt;alert(1)&lt;/script&gt;');
+assert.equal(vm.runInContext("csvCell('=cmd()')", b12.ctx), '"\'=cmd()"');
+assert.equal(vm.runInContext("esc('<script>alert(1)</script>')", b12.ctx), '&lt;script&gt;alert(1)&lt;/script&gt;');
 
 // 4. Unified UI component checks
 const uiCheck = vm.runInContext(`
@@ -304,7 +311,7 @@ const uiCheck = vm.runInContext(`
     emptyHtml: UI.EmptyState({ title: 'T', desc: 'D' }).includes('empty-state'),
     skelHtml: UI.Skeleton({ kind: 'metrics' }).includes('aria-busy="true"')
   })
-`, b11.ctx);
+`, b12.ctx);
 assert(uiCheck.hasAll, 'UI component API missing required primitives');
 assert(uiCheck.bandSvg, 'UI.Band must include non-color SVG glyphs for every band');
 assert(uiCheck.emptyHtml, 'UI.EmptyState missing class');
@@ -468,9 +475,33 @@ const matrixCount = vm.runInContext(`
     if (!alHtml.includes('inspector-pane')) throw new Error('Expected Alert Inspector pane when reopened on Alerts');
     go('overview');
     const ovHtml = document.getElementById('workspace-slot').innerHTML;
-    if (!ovHtml.includes('bento') || !ovHtml.includes('chart-hit') || !ovHtml.includes('dist-btn') || !ovHtml.includes('metric-bar')) {
+    if (!ovHtml.includes('bento') || !ovHtml.includes('chart-hit') || !ovHtml.includes('dist-band-HIGH') || !ovHtml.includes('metric-bar')) {
       throw new Error('Missing v1.2 Overview Bento / Interactive Chart / KPI micro-bar elements');
     }
+    if (ovHtml.includes('<svg class="chart"') && ovHtml.includes('role="img"')) {
+      throw new Error('trend() SVG must use role="group" instead of role="img" when containing focusable chart-hit controls');
+    }
+    action('quickfilter', 'HIGH');
+    if (S.filter !== 'HIGH') throw new Error('dist-btn quickfilter HIGH failed');
+    action('quickfilter', 'all');
+    if (S.filter !== 'all') throw new Error('dist-btn quickfilter reset to all failed');
+    go('transactions');
+    const beforeStep = S.selected;
+    if (!stepTableSelection(1) || S.selected === beforeStep) throw new Error('stepTableSelection failed to advance selection in Transactions');
+    const inspStepHtml = document.getElementById('workspace-slot').innerHTML;
+    if (!inspStepHtml.includes(S.selected)) throw new Error('Side inspector failed to reflect stepped transaction');
+    go('alerts');
+    S.role = 'V'; render(false);
+    const alHtmlV = document.getElementById('workspace-slot').innerHTML;
+    if (!alHtmlV.includes('data-act="assign"') || !/data-act="assign"[^>]*disabled/.test(alHtmlV)) {
+      throw new Error('Alerts inspector Triage CTA must be disabled for role V');
+    }
+    S.role = 'D'; S.viewState = 'stale'; render(false);
+    const alHtmlStale = document.getElementById('workspace-slot').innerHTML;
+    if (!/data-act="assign"[^>]*disabled/.test(alHtmlStale)) {
+      throw new Error('Alerts inspector Triage CTA must be disabled in stale mode');
+    }
+    S.viewState = 'normal';
     go('network');
     const netHtml = document.getElementById('workspace-slot').innerHTML;
     if (!netHtml.includes('edge-hot') || !netHtml.includes('network-view-panel')) {
@@ -479,31 +510,35 @@ const matrixCount = vm.runInContext(`
 
     return count;
   })()
-`, b11.ctx);
+`, b12.ctx);
 
-assert(htmlV11.includes('slideSheetUp'), 'Missing native mobile bottom sheet transition');
-assert(htmlV11.includes('aria-controls="'), 'Missing aria-controls wiring on UI.Tabs');
-assert(htmlV11.includes("removeAttribute('aria-activedescendant')"), 'Missing S4 empty command-query aria-activedescendant cleanup');
-assert(htmlV11.includes('chart-crosshair'), 'Missing interactive chart crosshair SVG element');
+assert(htmlV12.includes('slideSheetUp'), 'Missing native mobile bottom sheet transition');
+assert(htmlV12.includes('aria-controls="'), 'Missing aria-controls wiring on UI.Tabs');
+assert(htmlV12.includes("removeAttribute('aria-activedescendant')"), 'Missing S4 empty command-query aria-activedescendant cleanup');
+assert(htmlV12.includes('chart-crosshair'), 'Missing interactive chart crosshair SVG element');
+assert(/\.banner\s*\{[\s\S]*display:\s*flex/.test(htmlV12), 'Missing .banner base CSS rules');
+assert(htmlV12.includes('.banner.warn') && htmlV12.includes('.banner.bad'), 'Missing .banner semantic variant CSS rules');
+assert(htmlV12.includes('.chart-tip .bad'), 'Missing .chart-tip .bad CSS rule');
+assert(htmlV12.includes('button.btn--sm, button.inline, td button'), 'Missing coarse-pointer specificity rules for small/inline buttons');
 
-assert(htmlV11.includes('data-rows="keyed"'), 'Missing keyed tbody support');
-assert(htmlV11.includes('data-metric-val='), 'Missing metric delta attribute');
-assert(htmlV11.includes('@container'), 'Missing container query support');
-assert(htmlV11.includes('mobile-bottom'), 'Missing mobile bottom bar');
-assert(htmlV11.includes('resp-table'), 'Missing responsive card table class');
-assert(htmlV11.includes('pointer: coarse'), 'Missing coarse pointer rules');
-assert(htmlV11.includes('overscroll-behavior'), 'Missing overscroll-behavior native feel');
-assert(htmlV11.includes('safe-area-inset'), 'Missing safe-area insets');
-assert(htmlV11.includes('SCROLL_POS'), 'Missing per-page scroll restoration');
-assert(htmlV11.includes('ctx-menu'), 'Missing context menu');
-assert(htmlV11.includes('id="replay-live"'), 'Missing aria-live polite replay announcement region');
-assert(htmlV11.includes('forced-colors: active'), 'Missing forced-colors support');
-assert(htmlV11.includes('scroll-padding-bottom'), 'Missing bottom sticky scroll padding');
-assert(htmlV11.includes("d.selectedEntity === i ? '0' : '-1'"), 'Missing roving tabindex on network SVG graph');
-assert(htmlV11.includes('startViewTransition'), 'Missing View Transitions API integration');
-assert(htmlV11.includes('animateMetricsInWorkspace'), 'Missing delta metric count-up animation');
-assert(htmlV11.includes('reduced-motion'), 'Missing reduced-motion setting & CSS class');
-assert(htmlV11.includes('tab-hidden'), 'Missing tab-hidden pause guard for live pulse');
-assert(htmlV11.includes('criticalPulse'), 'Missing single-iteration CRITICAL pulse');
+assert(htmlV12.includes('data-rows="keyed"'), 'Missing keyed tbody support');
+assert(htmlV12.includes('data-metric-val='), 'Missing metric delta attribute');
+assert(htmlV12.includes('@container'), 'Missing container query support');
+assert(htmlV12.includes('mobile-bottom'), 'Missing mobile bottom bar');
+assert(htmlV12.includes('resp-table'), 'Missing responsive card table class');
+assert(htmlV12.includes('pointer: coarse'), 'Missing coarse pointer rules');
+assert(htmlV12.includes('overscroll-behavior'), 'Missing overscroll-behavior native feel');
+assert(htmlV12.includes('safe-area-inset'), 'Missing safe-area insets');
+assert(htmlV12.includes('SCROLL_POS'), 'Missing per-page scroll restoration');
+assert(htmlV12.includes('ctx-menu'), 'Missing context menu');
+assert(htmlV12.includes('id="replay-live"'), 'Missing aria-live polite replay announcement region');
+assert(htmlV12.includes('forced-colors: active'), 'Missing forced-colors support');
+assert(htmlV12.includes('scroll-padding-bottom'), 'Missing bottom sticky scroll padding');
+assert(htmlV12.includes("d.selectedEntity === i ? '0' : '-1'"), 'Missing roving tabindex on network SVG graph');
+assert(htmlV12.includes('startViewTransition'), 'Missing View Transitions API integration');
+assert(htmlV12.includes('animateMetricsInWorkspace'), 'Missing delta metric count-up animation');
+assert(htmlV12.includes('reduced-motion'), 'Missing reduced-motion setting & CSS class');
+assert(htmlV12.includes('tab-hidden'), 'Missing tab-hidden pause guard for live pulse');
+assert(htmlV12.includes('criticalPulse'), 'Missing single-iteration CRITICAL pulse');
 
 console.log(`PASS verify-v12-carbon: ${matrixCount} matrix renders OK; FIX invariant matched v1.0; offline/security/contrast/UI API verified.`);

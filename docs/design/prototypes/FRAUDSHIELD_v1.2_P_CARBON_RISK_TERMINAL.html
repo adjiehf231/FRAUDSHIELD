@@ -444,6 +444,22 @@ textarea { min-height: 92px; resize: vertical; }
 .panelbody { padding: var(--pad); min-width: 0; }
 .panelbody.flush { padding: 0; }
 
+/* UI.Banner */
+.banner {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.banner.warn { border-left: 3px solid var(--amber); background: var(--amberbg); color: var(--amber); }
+.banner.info { border-left: 3px solid var(--link); color: var(--link); }
+.banner.bad { border-left: 3px solid var(--red); color: var(--red); background: var(--redbg); }
+
 /* Slim Recessed Filter Dock (FASE A: frees above-the-fold space vs stacked panels) */
 .filter-dock {
   background: var(--surface);
@@ -901,7 +917,6 @@ main:focus { outline: none; }
   gap: var(--gap);
   align-items: start;
 }
-.strategy-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
 .equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
 .triple {
   display: grid;
@@ -947,7 +962,7 @@ main:focus { outline: none; }
 }
 .chart .chart-crosshair.is-visible { opacity: 0.85; }
 .chart .chart-hit { fill: transparent; cursor: crosshair; outline: none; }
-.chart .chart-hit:focus-visible { stroke: var(--link); stroke-width: 1; stroke-dasharray: 2 2; }
+.chart .chart-hit:focus-visible { stroke: var(--link); stroke-width: 2; stroke-dasharray: none; }
 .chart-tip {
   position: absolute;
   top: 6px;
@@ -959,10 +974,12 @@ main:focus { outline: none; }
   padding: 5px 9px;
   font-size: var(--fs-xs);
   box-shadow: var(--shadow-sm);
+  max-width: calc(100% - 16px);
   white-space: nowrap;
   z-index: 4;
   font-variant-numeric: tabular-nums;
 }
+.chart-tip .bad { color: var(--red); font-weight: 600; }
 .chart-tip[hidden] { display: none; }
 .dist-btn {
   width: 100%;
@@ -1430,7 +1447,7 @@ tr[data-row-key] { cursor: pointer; }
   .bento > .span-8, .bento > .span-7, .bento > .span-6, .bento > .span-5, .bento > .span-4, .bento > .span-3 {
     grid-column: span 12;
   }
-  .split, .strategy-split, .equal { grid-template-columns: minmax(0, 1fr); }
+  .split, .equal { grid-template-columns: minmax(0, 1fr); }
   .topbar .context .subcontext { display: none; }
   .topbar { padding: 0 12px; gap: 7px; }
   .triple { grid-template-columns: minmax(0, 1fr); }
@@ -1494,6 +1511,7 @@ tr[data-row-key] { cursor: pointer; }
     max-height: 88dvh;
     animation: slideSheetUp var(--dur-med) var(--ease-enter);
   }
+  .overlay:not(.center) .dialogbody { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .dialog { width: 100%; }
   .overlay.center { padding: 8px; }
   .login { display: flex; flex-direction: column; }
@@ -1619,6 +1637,7 @@ tr[data-row-key] { cursor: pointer; }
 }
 
 @media (max-width: 380px) {
+  .chart-tip { white-space: normal; text-align: center; }
   .topbar { flex-wrap: nowrap; min-height: 56px; padding: 4px 6px; gap: 3px; }
   .topbar .controls { gap: 2px; }
   .topbar .controls button { min-width: 44px; min-height: 44px; padding: 4px; }
@@ -1642,11 +1661,12 @@ tr[data-row-key] { cursor: pointer; }
 }
 
 @media (pointer: coarse) {
-  button, .btn, input:not([type="checkbox"]), select, summary,
+  button, .btn, button.btn--sm, button.inline, td button, .sorthead, .dist-btn, .ctxmenu button,
+  input:not([type="checkbox"]), select, summary,
   .navlink, .queuebtn, .chip, .tabs button {
     min-height: 44px;
   }
-  .btn--icon, .icon { min-width: 44px; min-height: 44px; }
+  .btn--icon, .icon, button.btn--sm.icon, button[data-act="shortcuts"] { min-width: 44px; min-height: 44px; }
   .checkcell { min-width: 44px; min-height: 44px; }
   .rowcheck { width: 22px; height: 22px; min-height: 22px; }
 }
@@ -1997,7 +2017,7 @@ const UI = {
   Tabs({ items, label = '', panelId = '' } = {}) {
     return `<div class="tabs" role="tablist" aria-label="${esc(label || T('View options', 'Pilihan tampilan'))}">`
       + items.map(([lab, act, arg, active]) =>
-          `<button type="button" role="tab" tabindex="${active ? '0' : '-1'}" aria-selected="${active ? 'true' : 'false'}"${panelId ? ` aria-controls="${esc(panelId)}"` : ''} class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
+          `<button type="button" id="${panelId ? esc(panelId + '-tab-' + arg) : ''}" role="tab" tabindex="${active ? '0' : '-1'}" aria-selected="${active ? 'true' : 'false'}"${panelId ? ` aria-controls="${esc(panelId)}"` : ''} class="${active ? 'selected' : ''}" data-act="${act}" data-arg="${esc(arg)}">${esc(lab)}</button>`
         ).join('')
       + `</div>`;
   },
@@ -2439,14 +2459,14 @@ function trend(arr) {
   const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const hp = hrs.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   return `<div class="chart-wrap">`
-    + `<svg class="chart" viewBox="0 0 530 215" role="img" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
+    + `<svg class="chart" viewBox="0 0 530 215" role="group" aria-label="${esc(T('Transaction count and high-risk count by order window', 'Jumlah transaksi dan risiko tinggi per rentang order'))}">`
     + [0, 1, 2, 3].map(i => `<line class="grid" x1="42" y1="${y(max * i / 3)}" x2="510" y2="${y(max * i / 3)}"/><text x="28" y="${y(max * i / 3) + 4}" text-anchor="end">${num(max * i / 3, 0)}</text>`).join('')
     + `<path class="area" d="M${x(0)} 180 L${pts.replaceAll(' ', ' L')} L${x(5)} 180 Z"/>`
     + `<polyline class="series" pathLength="100" points="${pts}"/>`
     + `<polyline points="${hp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/>`
     + `<line class="chart-crosshair" x1="62" y1="24" x2="62" y2="180" aria-hidden="true"/>`
     + vals.map((v, i) => `<circle class="point" data-point-idx="${i}" cx="${x(i)}" cy="${y(v)}" r="3.5"/><text x="${x(i)}" y="202" text-anchor="middle">${i * 3 + 1}–${i * 3 + 3}</text>`).join('')
-    + vals.map((v, i) => `<rect class="chart-hit" x="${x(i) - 42}" y="20" width="84" height="168" tabindex="0" role="group" aria-label="${esc(T('Orders', 'Order') + ` ${i * 3 + 1}–${i * 3 + 3}: ${v} ` + T('events', 'event') + `, ${hrs[i]} ` + T('high risk', 'risiko tinggi'))}" data-bucket="${i}" data-bx="${x(i)}" data-range="${i * 3 + 1}–${i * 3 + 3}" data-vals="${v}" data-hrs="${hrs[i]}"/>`).join('')
+    + vals.map((v, i) => `<rect class="chart-hit" x="${x(i) - 42}" y="20" width="84" height="168" tabindex="0" role="button" aria-label="${esc(T('Orders', 'Order') + ` ${i * 3 + 1}–${i * 3 + 3}: ${v} ` + T('events', 'event') + `, ${hrs[i]} ` + T('high risk', 'risiko tinggi'))}" data-bucket="${i}" data-bx="${x(i)}" data-range="${i * 3 + 1}–${i * 3 + 3}" data-vals="${v}" data-hrs="${hrs[i]}"/>`).join('')
     + `</svg>`
     + `<div class="chart-tip" hidden></div>`
     + `</div>`
@@ -2459,7 +2479,7 @@ function distribution(arr) {
   return `<div class="stack">` + bandEn.map((b, i) => {
     const n = arr.filter(x => x.band === b).length;
     const isAct = S.filter === b;
-    return `<button type="button" class="dist-btn ${isAct ? 'is-active' : ''}" data-act="quickfilter" data-arg="${isAct ? 'all' : b}" aria-pressed="${isAct ? 'true' : 'false'}"><div class="row between">${riskTag(b)}<strong>${num(n)} <small>· ${pct(n, arr.length)}</small></strong></div><div class="barline" style="margin-top:6px"><i style="background:${colors[i]};width:${arr.length ? n / arr.length * 100 : 0}%"></i></div></button>`;
+    return `<button type="button" id="dist-band-${b}" class="dist-btn ${isAct ? 'is-active' : ''}" data-act="quickfilter" data-arg="${isAct ? 'all' : b}" aria-pressed="${isAct ? 'true' : 'false'}"><div class="row between">${riskTag(b)}<strong>${num(n)} <small>· ${pct(n, arr.length)}</small></strong></div><div class="barline" style="margin-top:6px"><i style="background:${colors[i]};width:${arr.length ? n / arr.length * 100 : 0}%"></i></div></button>`;
   }).join('') + `</div>`;
 }
 
@@ -2520,7 +2540,7 @@ function txSummary(x, full = false) {
 
 function transactions() {
   const a = sorted(filtered());
-  const x = current();
+  const x = a.length ? (a.find(it => it.id === S.selected) || a[0]) : null;
   const inspBtn = UI.Button({
     label: S.inspectorOpen ? T('Hide inspector', 'Sembunyikan inspektur') : T('Show inspector', 'Tampilkan inspektur'),
     action: 'toggleinspector',
@@ -2532,8 +2552,11 @@ function transactions() {
     filterBar() + txTable(a)
     + `<div class="toolbar">${btn(T('Save scoped view', 'Simpan tampilan'), 'saveview', '', '', 'check')}${btn(T('Restore saved view', 'Pulihkan tampilan'), 'restoreview', '', '', 'refresh')}${D().savedFilter ? tag(T('View saved', 'Tampilan tersimpan'), 'good') : ''}</div>`,
     T('Bounded synthetic data · click row or j/k to preview', 'Data sintetis terbatas · klik baris atau j/k untuk pratinjau'), inspBtn, true);
+  const inspBody = x
+    ? txSummary(x, true)
+    : UI.EmptyState({ icon: 'search', title: T('No matching transaction', 'Tidak ada transaksi cocok'), desc: T('Adjust active filters to inspect rows here.', 'Sesuaikan filter aktif untuk memeriksa baris di sini.') });
   const inspector = S.inspectorOpen
-    ? `<aside class="inspector-pane" aria-label="${esc(T('Live transaction inspector', 'Inspektur transaksi langsung'))}">${panel(T('Live inspector', 'Inspektur langsung'), txSummary(x, true), x ? `${x.id} · ${x.time} UTC` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`
+    ? `<aside class="inspector-pane" aria-label="${esc(T('Live transaction inspector', 'Inspektur transaksi langsung'))}">${panel(T('Live inspector', 'Inspektur langsung'), inspBody, x ? `${x.id} · ${x.time} UTC` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`
     : '';
   return heading(btn(T('Export filtered CSV', 'Ekspor CSV terfilter'), 'export', '', '', 'download'))
     + contextBar()
@@ -2649,7 +2672,7 @@ function network() {
     + panel(T('Entity relationship map', 'Peta relasi entitas'),
         UI.Tabs({ items: [[T('Graph', 'Graf'), 'graphview', 'graph', !d.graphList], [T('Accessible list', 'Daftar aksesibel'), 'graphview', 'list', d.graphList]], label: T('Network view mode', 'Mode tampilan jaringan'), panelId: 'network-view-panel' })
         + `<div class="row" style="margin:10px 0">${btn(T('Expand', 'Perluas'), 'graphexpand', '', '', 'plus')}${iconBtn(T('Zoom in', 'Perbesar'), 'zoom', '1', 'plus')}${iconBtn(T('Zoom out', 'Perkecil'), 'zoom', '-1', 'minus')}${btn(T('Reset', 'Atur ulang'), 'graphreset', '', '', 'refresh')}</div>`
-        + `<div id="network-view-panel" role="tabpanel">`
+        + `<div id="network-view-panel" role="tabpanel" aria-labelledby="${d.graphList ? 'network-view-panel-tab-list' : 'network-view-panel-tab-graph'}">`
         + (d.graphList ? table([T('Entity', 'Entitas'), T('Source', 'Sumber'), T('Inspect', 'Periksa')], names.slice(0, nn).map((n, i) => [n, 'UX-FS-001', btn(T('Inspect', 'Periksa'), 'node', i)]), '', T('Network entities list', 'Daftar entitas jaringan')) : graph)
         + `</div>`
         + `<div class="legend">${nn} ${T('displayed nodes', 'node ditampilkan')} · ${edges.filter(e => e.every(i => i < nn)).length} ${T('edges', 'edge')} · ${T('Prototype subset; production cap 200 / 400 / depth 2', 'Subset prototipe; batas produksi 200 / 400 / kedalaman 2')}</div>`
@@ -2706,7 +2729,7 @@ function alerts() {
     + `</div>`
     + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}">`
     + panel(T('Priority queue', 'Antrean prioritas'),
-        `<div class="toolbar"><div class="chipbar" role="group" aria-label="${esc(T('Alert presets', 'Preset peringatan'))}">${[['all', T('All', 'Semua')], ['high', T('High + Critical', 'Tinggi + Kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa Skor')]].map(([v, l]) => UI.Button({ label: l, action: 'quickfilter', arg: v, variant: `chip ${S.filter === v ? 'selected' : ''}` })).join('')}</div>${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'CRITICAL', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${UI.Button({ label: allChecked ? T('Unselect all', 'Batal pilih semua') : T('Select all', 'Pilih semua'), action: 'alertall', variant: 'ghost btn--sm mobile-select-all', disabled: !canOps })}${canUndoBar ? UI.Button({ label: T('Undo last ack', 'Urungkan akui terakhir'), action: 'undo', variant: 'ghost btn--sm', icon: 'refresh' }) : ''}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
+        `<div class="toolbar"><div class="chipbar" role="group" aria-label="${esc(T('Alert presets', 'Preset peringatan'))}">${[['all', T('All', 'Semua')], ['high', T('High + Critical', 'Tinggi + Kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa Skor')]].map(([v, l]) => UI.Button({ label: l, action: 'quickfilter', arg: v, variant: `chip ${S.filter === v ? 'selected' : ''}`, extra: `aria-pressed="${S.filter === v ? 'true' : 'false'}"` })).join('')}</div>${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'CRITICAL', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${UI.Button({ label: allChecked ? T('Unselect all', 'Batal pilih semua') : T('Select all', 'Pilih semua'), action: 'alertall', variant: 'ghost btn--sm mobile-select-all', disabled: !canOps })}${canUndoBar ? UI.Button({ label: T('Undo last ack', 'Urungkan akui terakhir'), action: 'undo', variant: 'ghost btn--sm', icon: 'refresh' }) : ''}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
         + bulkBar
         + UI.Table({
             headers: [
@@ -2731,13 +2754,16 @@ function alerts() {
         UI.Button({ label: S.inspectorOpen ? T('Hide inspector', 'Sembunyikan inspektur') : T('Show inspector', 'Tampilkan inspektur'), action: 'toggleinspector', variant: S.inspectorOpen ? 'selected btn--sm' : 'ghost btn--sm', icon: 'layers', extra: `aria-expanded="${S.inspectorOpen ? 'true' : 'false'}"` }),
         true)
     + (S.inspectorOpen ? (() => {
-        const ax = alertsSorted.find(it => it.id === S.selected) || alertsSorted[0] || current();
+        const ax = alertsSorted.length ? (alertsSorted.find(it => it.id === S.selected) || alertsSorted[0]) : null;
         const c = ax ? caseFor(ax.id) : null;
         const acked = ax ? D().ack.includes(ax.id) : false;
         const quickAct = ax
           ? `<div class="row" style="margin-bottom:10px">${UI.Button({ label: T('Triage', 'Triase'), action: 'assign', arg: ax.id, variant: 'primary btn--sm', icon: 'folder', disabled: !canOps })}${UI.Button({ label: T('Acknowledge', 'Akui'), action: 'ack', arg: ax.id, variant: 'btn--sm', disabled: acked || !canOps })}${c ? tag(c.id, 'info') : ''}</div>`
           : '';
-        return `<aside class="inspector-pane" aria-label="${esc(T('Alert inspector', 'Inspektur peringatan'))}">${panel(T('Alert inspector', 'Inspektur peringatan'), quickAct + txSummary(ax, true), ax ? `AL-${ax.id.slice(3)} · ${acked ? T('Acknowledged', 'Diakui') : T('Open', 'Terbuka')}` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`;
+        const body = ax
+          ? quickAct + txSummary(ax, true)
+          : UI.EmptyState({ icon: 'search', title: T('No matching alerts', 'Tidak ada peringatan cocok'), desc: T('Reset alert filters to inspect priority records.', 'Atur ulang filter peringatan untuk memeriksa data prioritas.') });
+        return `<aside class="inspector-pane" aria-label="${esc(T('Alert inspector', 'Inspektur peringatan'))}">${panel(T('Alert inspector', 'Inspektur peringatan'), body, ax ? `AL-${ax.id.slice(3)} · ${acked ? T('Acknowledged', 'Diakui') : T('Open', 'Terbuka')}` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`;
       })() : '')
     + `</div>`;
 }
@@ -2770,7 +2796,7 @@ function cases() {
             + (!canApprove ? disabled(T('Checker decision', 'Keputusan checker'), T('Analyst maker cannot self-approve (R10).', 'Analis pembuat tidak dapat menyetujui sendiri (R10).'))
               : makerBlocked ? disabled(T('Checker decision', 'Keputusan checker'), T('Maker-checker guard: creator cannot self-approve own case (R10).', 'Guard maker-checker: pembuat tidak dapat menyetujui kasus sendiri (R10).'))
                 : `<div class="row">${UI.Button({ label: T('Simulate checker approve', 'Simulasikan checker setuju'), action: 'checker', arg: 'approve', variant: 'primary', icon: 'check', disabled: isStale })}${UI.Button({ label: T('Simulate checker return', 'Simulasikan checker kembalikan'), action: 'checker', arg: 'return', disabled: isStale })}</div>`)
-          : `<div class="stack"><div class="row between"><label for="case-assignee" style="margin:0">${T('Assignee', 'Penanggung jawab')}</label><div class="chipbar">${['Analyst 01', 'Analyst 02'].map(an => UI.Button({ label: an, action: 'pickassignee', arg: an, variant: `chip ${activeAss === an ? 'selected' : ''}`, disabled: !canEditCase })).join('')}</div></div>${select(T('Assignee', 'Penanggung jawab'), 'case-assignee', [['', T('Select analyst', 'Pilih analis')], ['Analyst 01', 'Analyst 01'], ['Analyst 02', 'Analyst 02']], activeAss, !canEditCase ? 'disabled' : '')}${UI.Button({ label: T('Assign & investigate', 'Tugaskan & investigasi'), action: 'caseassign', icon: 'check', disabled: !canEditCase })}<label for="case-disposition">${T('Proposed disposition', 'Usulan hasil')}</label>${select(T('Disposition', 'Hasil'), 'case-disposition', [['CONFIRMED_FRAUD', T('Confirmed fraud (fixture)', 'Fraud terkonfirmasi (fixture)')], ['CONFIRMED_LEGITIMATE', T('Confirmed legitimate (fixture)', 'Sah terkonfirmasi (fixture)')], ['INCONCLUSIVE', T('Inconclusive (excluded from negatives)', 'Tidak konklusif (dikecualikan dari negatif)')]], S.caseReason, !canEditCase ? 'disabled' : '')}<div class="row">${UI.Button({ label: T('Assign, Save & Submit', 'Tugaskan, Simpan & Ajukan'), action: 'casequicksubmit', variant: 'primary', icon: 'arrow', disabled: !canEditCase })}${UI.Button({ label: T('Submit for approval', 'Ajukan persetujuan'), action: 'casesubmit', icon: 'arrow', disabled: !canEditCase })}</div></div>`)
+          : `<div class="stack"><div class="row between"><label for="case-assignee" style="margin:0">${T('Assignee', 'Penanggung jawab')}</label><div class="chipbar" role="group" aria-label="${esc(T('Quick assign analyst', 'Tugaskan analis cepat'))}">${['Analyst 01', 'Analyst 02'].map(an => UI.Button({ label: an, action: 'pickassignee', arg: an, variant: `chip ${activeAss === an ? 'selected' : ''}`, disabled: !canEditCase, extra: `aria-pressed="${activeAss === an ? 'true' : 'false'}"` })).join('')}</div></div>${select(T('Assignee', 'Penanggung jawab'), 'case-assignee', [['', T('Select analyst', 'Pilih analis')], ['Analyst 01', 'Analyst 01'], ['Analyst 02', 'Analyst 02']], activeAss, !canEditCase ? 'disabled' : '')}${UI.Button({ label: T('Assign & investigate', 'Tugaskan & investigasi'), action: 'caseassign', icon: 'check', disabled: !canEditCase })}<label for="case-disposition">${T('Proposed disposition', 'Usulan hasil')}</label>${select(T('Disposition', 'Hasil'), 'case-disposition', [['CONFIRMED_FRAUD', T('Confirmed fraud (fixture)', 'Fraud terkonfirmasi (fixture)')], ['CONFIRMED_LEGITIMATE', T('Confirmed legitimate (fixture)', 'Sah terkonfirmasi (fixture)')], ['INCONCLUSIVE', T('Inconclusive (excluded from negatives)', 'Tidak konklusif (dikecualikan dari negatif)')]], S.caseReason, !canEditCase ? 'disabled' : '')}<div class="row">${UI.Button({ label: T('Assign, Save & Submit', 'Tugaskan, Simpan & Ajukan'), action: 'casequicksubmit', variant: 'primary', icon: 'arrow', disabled: !canEditCase })}${UI.Button({ label: T('Submit for approval', 'Ajukan persetujuan'), action: 'casesubmit', icon: 'arrow', disabled: !canEditCase })}</div></div>`)
     + `<details class="disclosure"><summary>${T('Revision timeline', 'Lini masa revisi')} (${c.timeline.length})</summary><div class="disclosure-body"><ul class="timeline">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul></div></details>`;
   const rail = panel(T('Decision & timeline', 'Keputusan dan lini masa'), decision, T('Distinct checker · simulation only', 'Checker terpisah · hanya simulasi'), '', false, 'third docked');
   const work = panel(T('Evidence workspace', 'Ruang bukti'), ev, c.id);
@@ -2970,7 +2996,7 @@ function stateView() {
   if (S.viewState === 'loading') {
     return heading() + contextBar()
       + banner(T('Synchronizing bounded risk snapshot & policy cache (CLS = 0 layout reserved).', 'Menyinkronkan snapshot risiko terbatas & cache kebijakan (tata letak CLS = 0 terpesan).'))
-      + (S.page === 'cases' ? UI.Skeleton({ kind: 'cases' }) : UI.Skeleton({ kind: 'metrics' }) + `<div class="split"><section class="panel"><div class="panelbody"><div class="skel h-xl"></div></div></section><section class="panel"><div class="panelbody"><div class="skel h-xl"></div></div></section></div>`);
+      + (S.page === 'cases' ? UI.Skeleton({ kind: 'cases' }) : UI.Skeleton({ kind: 'metrics' }) + `<div class="bento"><section class="panel span-8"><div class="panelbody"><div class="skel h-xl"></div></div></section><section class="panel span-4"><div class="panelbody"><div class="skel h-xl"></div></div></section></div>`);
   }
   if (S.viewState === 'error') {
     return heading() + contextBar() + panel(
@@ -3608,7 +3634,7 @@ function action(a, arg, el = null) {
       render();
       break;
     case 'command':
-      dialog(T('Command palette', 'Palet perintah'), `<input id="command-query" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command-results" aria-activedescendant="cmd-opt-0" placeholder="${T('Search modules or commands…', 'Cari modul atau perintah…')}" aria-label="${T('Search modules or commands', 'Cari modul atau perintah')}"><div class="command-results" id="command-results" role="listbox">${commandResults('')}</div><small>${T('Ctrl / ⌘ + K · ↑↓ navigate · Enter run · Esc close', 'Ctrl / ⌘ + K · ↑↓ navigasi · Enter jalankan · Esc tutup')}</small>`, true);
+      dialog(T('Command palette', 'Palet perintah'), `<input id="command-query" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command-results" aria-activedescendant="cmd-opt-0" placeholder="${T('Search modules or commands…', 'Cari modul atau perintah…')}" aria-label="${T('Search modules or commands', 'Cari modul atau perintah')}"><div class="command-results" id="command-results" role="listbox">${commandResults('')}</div><div id="command-empty"></div><small>${T('Ctrl / ⌘ + K · ↑↓ navigate · Enter run · Esc close', 'Ctrl / ⌘ + K · ↑↓ navigasi · Enter jalankan · Esc tutup')}</small>`, true);
       document.getElementById('command-query').focus();
       break;
     case 'compact':
@@ -3987,8 +4013,10 @@ function commandResults(q) {
     .map(p => ['go', p[0], T(p[1], p[2]), p[5], p[6] ? 'M' + p[6] : '']);
   const all = [...mods, ...quick];
   cmdIdx = 0;
-  return all.map((c, idx) => `<button id="cmd-opt-${idx}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" type="button" class="${idx === 0 ? 'active-cmd' : ''}" data-act="${c[0]}" data-arg="${esc(c[1])}">${I(c[3])}${esc(c[2])}<span class="spacer"></span><span class="mono muted">${c[4]}</span></button>`).join('')
-    || UI.EmptyState({ icon: 'search', title: T('No matching workspace', 'Tidak ada ruang kerja cocok') });
+  return all.map((c, idx) => `<button id="cmd-opt-${idx}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" type="button" class="${idx === 0 ? 'active-cmd' : ''}" data-act="${c[0]}" data-arg="${esc(c[1])}">${I(c[3])}${esc(c[2])}<span class="spacer"></span><span class="mono muted">${c[4]}</span></button>`).join('');
+}
+function commandEmptyHtml(hasAny) {
+  return hasAny ? '' : `<div role="status">${UI.EmptyState({ icon: 'search', title: T('No matching workspace', 'Tidak ada ruang kerja cocok') })}</div>`;
 }
 
 function stepTableSelection(delta) {
@@ -4080,7 +4108,10 @@ document.addEventListener('input', e => {
     document.getElementById(e.target.id + '-err')?.remove();
   }
   if (e.target.id === 'command-query') {
-    document.getElementById('command-results').innerHTML = commandResults(e.target.value);
+    const resHtml = commandResults(e.target.value);
+    document.getElementById('command-results').innerHTML = resHtml;
+    const emptyEl = document.getElementById('command-empty');
+    if (emptyEl) emptyEl.innerHTML = commandEmptyHtml(!!resHtml);
     if (document.getElementById('cmd-opt-0')) e.target.setAttribute('aria-activedescendant', 'cmd-opt-0');
     else e.target.removeAttribute('aria-activedescendant');
   }
@@ -4089,6 +4120,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); return; }
   if (e.key === 'Escape') {
+    document.querySelectorAll('.chart-wrap').forEach(hideChartTip);
     closeCtxMenu(true);
     if (dialogOpen) closeDialog();
     else if (S.navOpen || S.navGroup >= 0) {
@@ -4204,43 +4236,44 @@ if (toastEl && typeof toastEl.addEventListener === 'function') {
   toastEl.addEventListener('focusout', () => { toastHold = false; startToastTimer(); });
 }
 
+const showChartTip = hit => {
+  const wrap = hit?.closest?.('.chart-wrap');
+  if (!wrap) return;
+  const svg = wrap.querySelector('svg.chart');
+  const tip = wrap.querySelector('.chart-tip');
+  const cross = svg?.querySelector('.chart-crosshair');
+  if (!svg || !tip || !cross) return;
+  const bx = Number(hit.dataset.bx || 62);
+  const idx = hit.dataset.bucket;
+  cross.setAttribute('x1', bx);
+  cross.setAttribute('x2', bx);
+  cross.classList.add('is-visible');
+  svg.querySelectorAll('.point').forEach(pt => pt.classList.toggle('is-hot', pt.dataset.pointIdx === idx));
+  tip.innerHTML = `<strong>${esc(T('Order', 'Order'))} ${esc(hit.dataset.range || '')}</strong> · ${esc(hit.dataset.vals || '0')} ${esc(T('events', 'event'))} · <span class="bad">${esc(hit.dataset.hrs || '0')} ${esc(T('high', 'tinggi'))}</span>`;
+  tip.style.left = `${Math.min(78, Math.max(22, (bx / 530) * 100)).toFixed(1)}%`;
+  tip.hidden = false;
+};
+const hideChartTip = wrap => {
+  if (!wrap) return;
+  wrap.querySelector('.chart-crosshair')?.classList.remove('is-visible');
+  wrap.querySelectorAll('.point.is-hot').forEach(pt => pt.classList.remove('is-hot'));
+  const tip = wrap.querySelector('.chart-tip');
+  if (tip) tip.hidden = true;
+};
+const setGraphFocus = (svg, idxStr) => {
+  if (!svg) return;
+  svg.querySelectorAll('.edge').forEach(ed => {
+    const hot = ed.dataset.a === idxStr || ed.dataset.b === idxStr;
+    ed.classList.toggle('edge-hot', hot);
+    ed.classList.toggle('edge-dim', !hot);
+  });
+};
+
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => {
     document.body?.classList?.toggle('tab-hidden', !!document.hidden);
   });
 
-  const showChartTip = hit => {
-    const wrap = hit?.closest?.('.chart-wrap');
-    if (!wrap) return;
-    const svg = wrap.querySelector('svg.chart');
-    const tip = wrap.querySelector('.chart-tip');
-    const cross = svg?.querySelector('.chart-crosshair');
-    if (!svg || !tip || !cross) return;
-    const bx = Number(hit.dataset.bx || 62);
-    const idx = hit.dataset.bucket;
-    cross.setAttribute('x1', bx);
-    cross.setAttribute('x2', bx);
-    cross.classList.add('is-visible');
-    svg.querySelectorAll('.point').forEach(pt => pt.classList.toggle('is-hot', pt.dataset.pointIdx === idx));
-    tip.innerHTML = `<strong>${esc(T('Order', 'Order'))} ${esc(hit.dataset.range || '')}</strong> · ${esc(hit.dataset.vals || '0')} ${esc(T('events', 'event'))} · <span class="bad">${esc(hit.dataset.hrs || '0')} ${esc(T('high', 'tinggi'))}</span>`;
-    tip.style.left = `${Math.min(78, Math.max(22, (bx / 530) * 100)).toFixed(1)}%`;
-    tip.hidden = false;
-  };
-  const hideChartTip = wrap => {
-    if (!wrap) return;
-    wrap.querySelector('.chart-crosshair')?.classList.remove('is-visible');
-    wrap.querySelectorAll('.point.is-hot').forEach(pt => pt.classList.remove('is-hot'));
-    const tip = wrap.querySelector('.chart-tip');
-    if (tip) tip.hidden = true;
-  };
-  const setGraphFocus = (svg, idxStr) => {
-    if (!svg) return;
-    svg.querySelectorAll('.edge').forEach(ed => {
-      const hot = ed.dataset.a === idxStr || ed.dataset.b === idxStr;
-      ed.classList.toggle('edge-hot', hot);
-      ed.classList.toggle('edge-dim', !hot);
-    });
-  };
   document.addEventListener('mouseover', e => {
     const hit = e.target.closest?.('.chart-hit');
     if (hit) { showChartTip(hit); return; }
@@ -4264,6 +4297,10 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   document.addEventListener('focusout', e => {
     const hit = e.target.closest?.('.chart-hit');
     if (hit && !e.relatedTarget?.closest?.('.chart-hit')) hideChartTip(hit.closest('.chart-wrap'));
+    const gNode = e.target.closest?.('.graphbox svg g[data-act="node"]');
+    if (gNode && !e.relatedTarget?.closest?.('g[data-act="node"]')) {
+      setGraphFocus(gNode.closest('svg'), String(D().selectedEntity));
+    }
   });
 }
 
