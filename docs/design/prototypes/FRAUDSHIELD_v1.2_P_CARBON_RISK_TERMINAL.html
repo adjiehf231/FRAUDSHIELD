@@ -388,7 +388,68 @@ textarea { min-height: 92px; resize: vertical; }
   border-color: var(--red) !important;
   box-shadow: 0 0 0 1px var(--red);
 }
-.select-wrap { display: inline-grid; gap: var(--sp-1); min-width: 0; }
+.select-wrap { display: inline-grid; gap: var(--sp-1); min-width: 0; position: relative; }
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 112px;
+  max-width: 100%;
+  text-align: left;
+}
+.select-trigger:hover:not(:disabled) { border-color: var(--muted); background: var(--raised); }
+.select-trigger[aria-expanded="true"] { border-color: var(--link); box-shadow: 0 0 0 1px var(--link); }
+.select-trigger:disabled { background: var(--sunken); color: var(--muted); border-color: var(--line); cursor: not-allowed; opacity: 0.7; }
+.select-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-chev { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform var(--dur-fast) var(--ease-out); }
+.select-trigger[aria-expanded="true"] .select-chev { transform: rotate(180deg); color: var(--link); }
+.select-pop {
+  position: fixed;
+  z-index: var(--z-toast);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.select-pop[hidden] { display: none; }
+.select-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  text-align: left;
+}
+.select-opt:hover, .select-opt:focus-visible { background: var(--selected); color: var(--link); outline: none; }
+.select-opt[aria-selected="true"] { font-weight: 600; color: var(--link); }
+.select-opt svg { width: 14px; height: 14px; flex: none; }
+@media (pointer: coarse) {
+  .select-trigger, .select-opt { min-height: 44px; }
+}
 
 /* UI.Tag & UI.Band */
 .tag {
@@ -975,7 +1036,7 @@ main:focus { outline: none; }
 .span-4 { grid-column: span 4; }
 .span-3 { grid-column: span 3; }
 
-/* FASE B: Master-Detail Live Split Inspector */
+/* FASE B: Master-Detail Live Split Inspector + Draggable Sashes */
 .master-detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -983,7 +1044,8 @@ main:focus { outline: none; }
   align-items: start;
 }
 .master-detail.has-inspector {
-  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-columns: minmax(0, 1fr) 10px var(--insp-w, 376px);
+  gap: 0;
 }
 .master-detail > * { min-width: 0; }
 .inspector-pane {
@@ -991,10 +1053,37 @@ main:focus { outline: none; }
   top: calc(var(--head) + var(--sp-3));
   min-width: 0;
 }
+.sash-handle {
+  width: 10px;
+  align-self: stretch;
+  cursor: col-resize;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  position: relative;
+}
+.sash-handle::after {
+  content: "";
+  width: 2px;
+  height: 32px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transition: background var(--dur-fast) var(--ease-out), height var(--dur-fast) var(--ease-out);
+}
+.sash-handle:hover::after,
+.sash-handle:focus-visible::after,
+.sash-handle[data-dragging="1"]::after {
+  background: var(--link);
+  height: 56px;
+}
+.sash-handle:focus-visible { outline: none; }
 @media (max-width: 1199px) {
   .master-detail.has-inspector {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
   }
+  .sash-handle { display: none; }
   .inspector-pane { position: static; }
 }
 
@@ -1007,8 +1096,8 @@ main:focus { outline: none; }
 .equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
 .triple {
   display: grid;
-  grid-template-columns: minmax(180px, 0.75fr) minmax(0, 1.45fr) minmax(220px, 1fr);
-  gap: var(--gap);
+  grid-template-columns: var(--queue-w, 240px) 10px minmax(0, 1.45fr) 10px var(--insp-w, 340px);
+  gap: 0;
   align-items: start;
 }
 .formgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
@@ -1497,6 +1586,16 @@ tr[data-row-key] { cursor: pointer; }
 .rowcheck { width: 16px; height: 16px; min-height: 16px; accent-color: var(--accent); cursor: pointer; }
 @media (min-width: 561px) { .mobile-select-all { display: none; } }
 .command-results button.active-cmd { background: var(--selected); color: var(--link); }
+.cmd-group {
+  padding: 6px 10px 4px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--sunken);
+  border-bottom: 1px solid var(--line);
+}
 
 .login {
   min-height: 100dvh;
@@ -1573,7 +1672,7 @@ tr[data-row-key] { cursor: pointer; }
   .sidebarfoot { padding: 7px; }
   .sidebarfoot .modebox { padding: 7px; text-align: center; }
   .main { padding: 16px; }
-  .triple { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.4fr); }
+  .triple { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.4fr); gap: var(--gap); }
   .triple > .third { grid-column: 1 / -1; }
   .split { grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr); }
   .span-8 { grid-column: span 7; }
@@ -1588,7 +1687,7 @@ tr[data-row-key] { cursor: pointer; }
   .split, .equal { grid-template-columns: minmax(0, 1fr); }
   .topbar .context .subcontext, .omnibar-btn { display: none; }
   .topbar { padding: 0 12px; gap: 7px; }
-  .triple { grid-template-columns: minmax(0, 1fr); }
+  .triple { grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   .triple > .third { grid-column: auto; }
 }
 
@@ -1911,6 +2010,7 @@ body.reduced-motion tr[data-entered="1"] .tag.critical { outline: 1px solid var(
 <div id="app"></div>
 <div id="overlay" class="overlay" hidden></div>
 <div id="ctx-menu" class="ctxmenu" role="menu" hidden></div>
+<div id="select-popover" class="select-pop" role="listbox" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <div id="replay-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <noscript>JavaScript is required for this offline interactive prototype. / JavaScript diperlukan untuk prototipe luring ini.</noscript>
@@ -2152,10 +2252,16 @@ const UI = {
   },
 
   Select({ label, id, options, value, extra = '' } = {}) {
-    return `<div class="select-wrap">`
-      + `<select id="${id}" aria-label="${esc(label)}"${errAttr(id)} ${extra}>`
-      + options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')
-      + `</select>`
+    const curVal = String(value ?? (options[0] ? options[0][0] : ''));
+    const match = options.find(([v]) => String(v) === curVal) || options[0] || ['', ''];
+    const isDis = /\bdisabled\b/.test(extra);
+    SELECT_REGISTRY[id] = { label, options: options.map(([v, l]) => [String(v), String(l)]), value: curVal };
+    return `<div class="select-wrap" data-select-id="${id}">`
+      + `<input type="hidden" id="${id}" value="${esc(curVal)}" ${extra}>`
+      + `<button type="button" id="${id}-btn" class="select-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-popover" aria-label="${esc(label)}"${errAttr(id)} data-select-trigger="${id}"${isDis ? ' disabled' : ''}>`
+      + `<span class="select-val">${esc(match[1])}</span>`
+      + `<svg class="select-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      + `</button>`
       + errHtml(id)
       + `</div>`;
   },
@@ -2233,6 +2339,8 @@ const UI = {
 };
 
 /* Shorthand wrappers wired cleanly to UI.* */
+const SELECT_REGISTRY = {};
+const sashHandle = (which, label, val, min, max) => `<div class="sash-handle" role="separator" aria-orientation="vertical" aria-label="${esc(label)}" aria-valuenow="${val}" aria-valuemin="${min}" aria-valuemax="${max}" tabindex="0" data-sash="${which}"></div>`;
 const tag = (txt, kind = '') => UI.Tag({ label: txt, kind });
 const riskTag = r => UI.Band(r);
 const btn = (label, action, arg = '', cls = '', ic = '') => UI.Button({ label, action, arg, variant: cls, icon: ic });
@@ -2362,7 +2470,8 @@ const defaults = () => ({
   scenario: { threshold: 75, k: 3, lgf: 0.8, review: 25000, decline: 150000, prevention: 0.9, mode: 'online' },
   result: null,
   data: { A: mkScope('A'), B: mkScope('B') },
-  queueWidth: 240
+  queueWidth: 240,
+  inspectorWidth: 376
 });
 
 let S = defaults();
@@ -2719,9 +2828,10 @@ function transactions() {
   const inspector = S.inspectorOpen
     ? `<aside class="inspector-pane" aria-label="${esc(T('Live transaction inspector', 'Inspektur transaksi langsung'))}">${panel(T('Live inspector', 'Inspektur langsung'), inspBody, x ? `${x.id} · ${x.time} UTC` : '', iconBtn(T('Close inspector', 'Tutup inspektur'), 'toggleinspector', '', 'close'), false, 'docked')}</aside>`
     : '';
+  const inspSash = S.inspectorOpen ? sashHandle('insp', T('Resize inspector pane', 'Ubah ukuran panel inspektur'), S.inspectorWidth, 240, 540) : '';
   return heading(btn(T('Export filtered CSV', 'Ekspor CSV terfilter'), 'export', '', '', 'download'))
     + contextBar()
-    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}">${recordsPanel}${inspector}</div>`;
+    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}" style="--insp-w:${S.inspectorWidth}px">${recordsPanel}${inspSash}${inspector}</div>`;
 }
 
 function live() {
@@ -2888,7 +2998,7 @@ function alerts() {
     + metric(T('Unscored review', 'Tinjauan tanpa skor'), a.filter(x => x.risk === null).length, T('Probability unavailable', 'Probabilitas tidak tersedia'), '', 'info', a.length ? a.filter(x => x.risk === null).length / a.length * 100 : 0)
     + metric(T('Active cases', 'Kasus aktif'), nActive(), T('Illustrative workload', 'Beban kerja ilustratif'))
     + `</div>`
-    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}">`
+    + `<div class="master-detail ${S.inspectorOpen ? 'has-inspector' : ''}" style="--insp-w:${S.inspectorWidth}px">`
     + panel(T('Priority queue', 'Antrean prioritas'),
         `<div class="toolbar"><div class="chipbar" role="group" aria-label="${esc(T('Alert presets', 'Preset peringatan'))}">${[['all', T('All', 'Semua')], ['high', T('High + Critical', 'Tinggi + Kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa Skor')]].map(([v, l]) => UI.Button({ label: l, action: 'quickfilter', arg: v, variant: `chip ${S.filter === v ? 'selected' : ''}`, extra: `aria-pressed="${S.filter === v ? 'true' : 'false'}"` })).join('')}</div>${select(T('Alert filter', 'Filter peringatan'), 'alert-filter', [['all', T('All alerts', 'Semua peringatan')], ['high', T('High + critical', 'Tinggi + kritis')], ['CRITICAL', T('Critical', 'Kritis')], ['UNSCORED', T('Unscored', 'Tanpa skor')]], ['all', 'high', 'CRITICAL', 'UNSCORED'].includes(S.filter) ? S.filter : 'all')}${UI.Button({ label: allChecked ? T('Unselect all', 'Batal pilih semua') : T('Select all', 'Pilih semua'), action: 'alertall', variant: 'ghost btn--sm mobile-select-all', disabled: !canOps })}${canUndoBar ? UI.Button({ label: T('Undo last ack', 'Urungkan akui terakhir'), action: 'undo', variant: 'ghost btn--sm', icon: 'refresh' }) : ''}${btn(T('Reset', 'Atur ulang'), 'resetfilters', '', 'ghost', 'refresh')}</div>`
         + bulkBar
@@ -2914,6 +3024,7 @@ function alerts() {
         T('Select alerts for bulk acknowledgement or click row / Triage directly', 'Pilih peringatan untuk pengakuan massal atau klik baris / Triase langsung'),
         UI.Button({ label: S.inspectorOpen ? T('Hide inspector', 'Sembunyikan inspektur') : T('Show inspector', 'Tampilkan inspektur'), action: 'toggleinspector', variant: S.inspectorOpen ? 'selected btn--sm' : 'ghost btn--sm', icon: 'layers', extra: `aria-expanded="${S.inspectorOpen ? 'true' : 'false'}"` }),
         true)
+    + (S.inspectorOpen ? sashHandle('insp', T('Resize inspector pane', 'Ubah ukuran panel inspektur'), S.inspectorWidth, 240, 540) : '')
     + (S.inspectorOpen ? (() => {
         const ax = alertsSorted.length ? (alertsSorted.find(it => it.id === S.selected) || alertsSorted[0]) : null;
         const c = ax ? caseFor(ax.id) : null;
@@ -2961,7 +3072,7 @@ function cases() {
     + `<details class="disclosure"><summary>${T('Revision timeline', 'Lini masa revisi')} (${c.timeline.length})</summary><div class="disclosure-body"><ul class="timeline">${[...c.timeline].reverse().map(a => `<li><strong>${esc(status(a[1]))}</strong><p>${esc(a[0])} UTC · ${esc(a[2])}</p></li>`).join('')}</ul></div></details>`;
   const rail = panel(T('Decision & timeline', 'Keputusan dan lini masa'), decision, T('Distinct checker · simulation only', 'Checker terpisah · hanya simulasi'), '', false, 'third docked');
   const work = panel(T('Evidence workspace', 'Ruang bukti'), ev, c.id);
-  return heading(btn(T('Back to alerts', 'Kembali ke peringatan'), 'go', 'alerts', '', 'arrow')) + contextBar() + `<div class="triple">${q}${work}${rail}</div>`;
+  return heading(btn(T('Back to alerts', 'Kembali ke peringatan'), 'go', 'alerts', '', 'arrow')) + contextBar() + `<div class="triple" style="--queue-w:${S.queueWidth}px;--insp-w:${S.inspectorWidth}px">${q}${sashHandle('queue', T('Resize case queue', 'Ubah ukuran antrean kasus'), S.queueWidth, 180, 380)}${work}${sashHandle('insp', T('Resize case rail', 'Ubah ukuran panel kanan kasus'), S.inspectorWidth, 240, 540)}${rail}</div>`;
 }
 
 function policies() {
@@ -3610,6 +3721,63 @@ function toast(msg, canUndo = false) {
   startToastTimer();
 }
 
+let selectReturnFocus = null;
+let activeSelectId = null;
+function closeSelectPopover(restore = false) {
+  const pop = document.getElementById('select-popover');
+  const wasOpen = pop && !pop.hidden;
+  if (pop) { pop.hidden = true; pop.innerHTML = ''; }
+  if (activeSelectId) {
+    document.getElementById(activeSelectId + '-btn')?.setAttribute('aria-expanded', 'false');
+  }
+  const ret = selectReturnFocus;
+  activeSelectId = null;
+  selectReturnFocus = null;
+  if (restore && wasOpen && ret?.isConnected) ret.focus();
+}
+
+function openSelectPopover(id, triggerEl) {
+  const meta = SELECT_REGISTRY[id];
+  const pop = document.getElementById('select-popover');
+  if (!meta || !pop || !triggerEl || triggerEl.disabled) return;
+  if (activeSelectId === id && !pop.hidden) { closeSelectPopover(true); return; }
+  closeCtxMenu(false);
+  closeSelectPopover(false);
+  activeSelectId = id;
+  selectReturnFocus = triggerEl;
+  const curVal = document.getElementById(id)?.value ?? meta.value;
+  pop.innerHTML = meta.options.map(([v, l], i) => {
+    const sel = String(v) === String(curVal);
+    return `<button type="button" role="option" class="select-opt" id="sel-opt-${i}" data-select-opt="${esc(v)}" aria-selected="${sel ? 'true' : 'false'}" tabindex="${sel ? '0' : '-1'}"><span>${esc(l)}</span>${sel ? I('check') : ''}</button>`;
+  }).join('');
+  pop.hidden = false;
+  triggerEl.setAttribute('aria-expanded', 'true');
+  const r = triggerEl.getBoundingClientRect();
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+  pop.style.minWidth = Math.max(r.width, 168) + 'px';
+  const popH = Math.min(260, pop.scrollHeight || 180);
+  const popW = Math.max(r.width, pop.offsetWidth || 180);
+  const left = Math.min(vw - popW - 8, Math.max(8, r.left));
+  const openAbove = r.bottom + popH + 6 > vh && r.top > popH + 12;
+  const top = openAbove ? Math.max(8, r.top - popH - 4) : Math.min(vh - popH - 8, r.bottom + 4);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  const selBtn = pop.querySelector('[aria-selected="true"]') || pop.querySelector('.select-opt');
+  selBtn?.focus();
+}
+
+function selectPopoverChoose(id, val) {
+  const inp = document.getElementById(id);
+  const meta = SELECT_REGISTRY[id];
+  const match = meta?.options.find(([v]) => String(v) === String(val));
+  if (inp) inp.value = val;
+  const valEl = document.querySelector(`#${CSS.escape(id)}-btn .select-val`);
+  if (valEl && match) valEl.textContent = match[1];
+  closeSelectPopover(true);
+  handleControlChange(id, val);
+}
+
 let ctxReturnFocus = null;
 function closeCtxMenu(restore = false) {
   const m = document.getElementById('ctx-menu');
@@ -4033,6 +4201,8 @@ function action(a, arg, el = null) {
     }
     case 'assign': assign(arg); break;
     case 'case': d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; render(); break;
+    case 'casego': S.page = 'cases'; d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; syncHash(); render(true); break;
+    case 'entitygo': S.page = 'transactions'; S.query = arg; syncHash(); render(true); break;
     case 'appendnote':
       if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden', '403 Ditolak')); break; }
       if (c.state === 'CLOSED' || c.state === 'PENDING_APPROVAL') { error(T('Revision locked: this case cannot be edited in its current state. Reopen or wait for checker review.', 'Revisi terkunci: kasus tidak dapat diubah pada status saat ini. Buka kembali atau tunggu tinjauan checker.')); break; }
@@ -4168,7 +4338,7 @@ function action(a, arg, el = null) {
 
 let cmdIdx = 0;
 function commandResults(q) {
-  const ql = q.toLowerCase();
+  const ql = q.trim().toLowerCase();
   const quick = [
     ['highview', '', T('Filter: High + Critical transactions', 'Filter: Transaksi Tinggi + Kritis'), 'filter', 'CMD'],
     ['compact', '', T('Toggle table density (compact/comfy)', 'Ganti densitas tabel (padat/nyaman)'), 'table', 'CMD'],
@@ -4176,12 +4346,47 @@ function commandResults(q) {
     ['theme', '', T('Switch theme (Dark/Light)', 'Ganti tema (Gelap/Terang)'), S.theme === 'dark' ? 'sun' : 'moon', 'CMD'],
     ['language', '', T('Switch language (EN/ID)', 'Ganti bahasa (EN/ID)'), 'info', 'CMD'],
     ['shortcuts', '', T('Open keyboard shortcuts (?)', 'Buka pintasan keyboard (?)'), 'info', 'CMD']
-  ].filter(c => c[2].toLowerCase().includes(ql) || c[0].includes(ql));
-  const mods = pages.filter(p => rolePerm.canViewPage(p[0]) && (T(p[1], p[2]).toLowerCase().includes(ql) || p[0].includes(ql) || p[6] === q))
+  ].filter(c => !ql || c[2].toLowerCase().includes(ql) || c[0].includes(ql));
+
+  const mods = pages.filter(p => rolePerm.canViewPage(p[0]) && (!ql || T(p[1], p[2]).toLowerCase().includes(ql) || p[0].includes(ql) || p[6] === q))
     .map(p => ['go', p[0], T(p[1], p[2]), p[5], p[6] ? 'M' + p[6] : '']);
-  const all = [...mods, ...quick];
+
+  const txMatches = txs()
+    .filter(x => !ql ? (x.band === 'CRITICAL' || x.band === 'HIGH') : (x.id.toLowerCase().includes(ql) || x.customer.toLowerCase().includes(ql) || x.merchant.toLowerCase().includes(ql) || x.band.toLowerCase().includes(ql) || x.channel.toLowerCase().includes(ql)))
+    .slice(0, ql ? 6 : 3)
+    .map(x => ['tx', x.id, `${x.id} · ${money(x.amount)} · ${x.merchant}`, 'layers', x.band]);
+
+  const caseMatches = rolePerm.canViewPage('cases')
+    ? D().cases
+        .filter(c => !ql ? c.state !== 'CLOSED' : (c.id.toLowerCase().includes(ql) || c.tx.toLowerCase().includes(ql) || c.state.toLowerCase().includes(ql) || (c.assignee || '').toLowerCase().includes(ql)))
+        .slice(0, ql ? 5 : 2)
+        .map(c => ['casego', c.id, `${c.id} · ${c.tx} · ${status(c.state)}`, 'folder', c.assignee || 'QUEUE'])
+    : [];
+
+  const entityMatches = ql
+    ? [...new Set(txs().flatMap(x => [x.customer, x.merchant]))]
+        .filter(ent => ent.toLowerCase().includes(ql))
+        .slice(0, 4)
+        .map(ent => ['entitygo', ent, `${T('Filter entity:', 'Filter entitas:')} ${ent}`, 'search', ent.startsWith('CUS-') ? 'CUST' : 'MERCH'])
+    : [];
+
+  const groups = [
+    [T('Modules', 'Modul'), mods],
+    [T('Transactions', 'Transaksi'), txMatches],
+    [T('Cases', 'Kasus'), caseMatches],
+    [T('Entities', 'Entitas'), entityMatches],
+    [T('Commands', 'Perintah'), quick]
+  ].filter(([, list]) => list.length > 0);
+
+  let idx = 0;
   cmdIdx = 0;
-  return all.map((c, idx) => `<button id="cmd-opt-${idx}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" type="button" class="${idx === 0 ? 'active-cmd' : ''}" data-act="${c[0]}" data-arg="${esc(c[1])}">${I(c[3])}${esc(c[2])}<span class="spacer"></span><span class="mono muted">${c[4]}</span></button>`).join('');
+  return groups.map(([title, list]) =>
+    `<div class="cmd-group">${esc(title)}</div>`
+    + list.map(c => {
+      const i = idx++;
+      return `<button id="cmd-opt-${i}" role="option" aria-selected="${i === 0 ? 'true' : 'false'}" type="button" class="${i === 0 ? 'active-cmd' : ''}" data-act="${c[0]}" data-arg="${esc(c[1])}">${I(c[3])}${esc(c[2])}<span class="spacer"></span><span class="mono muted">${esc(c[4])}</span></button>`;
+    }).join('')
+  ).join('');
 }
 function commandEmptyHtml(hasAny) {
   return hasAny ? '' : `<div role="status">${UI.EmptyState({ icon: 'search', title: T('No matching workspace', 'Tidak ada ruang kerja cocok') })}</div>`;
@@ -4213,10 +4418,21 @@ function stepTableSelection(delta) {
 }
 
 document.addEventListener('click', e => {
+  const selOpt = e.target.closest?.('#select-popover [data-select-opt]');
+  if (selOpt && activeSelectId) {
+    selectPopoverChoose(activeSelectId, selOpt.dataset.selectOpt);
+    return;
+  }
+  const selTrig = e.target.closest?.('[data-select-trigger]');
+  if (selTrig) {
+    openSelectPopover(selTrig.dataset.selectTrigger, selTrig);
+    return;
+  }
+  if (!e.target.closest?.('#select-popover')) closeSelectPopover(false);
   const el = e.target.closest('[data-act]');
   if (el && !el.disabled) {
     closeCtxMenu(false);
-    const fromCmd = dialogOpen && el.closest?.('#command-results') && el.dataset.act !== 'shortcuts' && el.dataset.act !== 'go';
+    const fromCmd = dialogOpen && el.closest?.('#command-results') && el.dataset.act !== 'shortcuts' && el.dataset.act !== 'go' && el.dataset.act !== 'casego' && el.dataset.act !== 'entitygo';
     if (fromCmd) closeDialog(true);
     action(el.dataset.act, el.dataset.arg || '', el);
     return;
@@ -4244,29 +4460,32 @@ document.addEventListener('contextmenu', e => {
 document.addEventListener('focusin', e => {
   if (S.navGroup >= 0 && (!e.target.closest || !e.target.closest('.navgroup.open'))) { S.navGroup = -1; render(); }
 });
-document.addEventListener('change', e => {
-  const el = e.target, id = el.id;
+function handleControlChange(id, value) {
   if (S.errors?.[id]) delete S.errors[id];
   switch (id) {
     case 'scope-top':
     case 'login-scope':
-      S.scope = el.value; S.selected = FIX[S.scope][6].id; S.selectedAlerts = []; S.caseDraft = ''; S.caseAssignee = ''; S.caseReason = 'INCONCLUSIVE'; S.result = null; S.errors = {}; resetFilters(); syncHash(); render();
+      S.scope = value; S.selected = FIX[S.scope][6].id; S.selectedAlerts = []; S.caseDraft = ''; S.caseAssignee = ''; S.caseReason = 'INCONCLUSIVE'; S.result = null; S.errors = {}; resetFilters(); syncHash(); render();
       break;
-    case 'role-preview': S.role = el.value; S.errors = {}; render(); break;
-    case 'view-state': S.viewState = el.value; S.errors = {}; render(); break;
-    case 'login-state': S.loginState = el.value; render(); break;
+    case 'role-preview': S.role = value; S.errors = {}; render(); break;
+    case 'view-state': S.viewState = value; S.errors = {}; render(); break;
+    case 'login-state': S.loginState = value; render(); break;
     case 'risk-filter':
-    case 'alert-filter': S.filter = el.value; syncHash(); render(); break;
-    case 'period-filter': S.period = el.value; syncHash(); render(); break;
-    case 'channel-filter': S.channel = el.value; syncHash(); render(); break;
-    case 'sort-filter': S.sort = el.value; syncHash(); render(); break;
-    case 'tx-query': S.query = el.value; syncHash(); render(); break;
-    case 'case-assignee': S.caseAssignee = el.value; break;
-    case 'case-disposition': S.caseReason = el.value; break;
-    case 'queue-width': S.queueWidth = Number(el.value); break;
-    case 'meter-scenario': S.meter = el.value; render(); break;
+    case 'alert-filter': S.filter = value; syncHash(); render(); break;
+    case 'period-filter': S.period = value; syncHash(); render(); break;
+    case 'channel-filter': S.channel = value; syncHash(); render(); break;
+    case 'sort-filter': S.sort = value; syncHash(); render(); break;
+    case 'tx-query': S.query = value; syncHash(); render(); break;
+    case 'case-assignee': S.caseAssignee = value; break;
+    case 'case-disposition': S.caseReason = value; break;
+    case 'queue-width': S.queueWidth = Number(value); break;
+    case 'meter-scenario': S.meter = value; render(); break;
     case 'policy-threshold': D().policy.validated = false; D().policy.dry = null; break;
   }
+}
+
+document.addEventListener('change', e => {
+  handleControlChange(e.target.id, e.target.value);
 });
 document.addEventListener('input', e => {
   if (S.errors?.[e.target.id]) {
@@ -4289,11 +4508,51 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.auth) { e.preventDefault(); action('command', ''); return; }
   if (e.key === 'Escape') {
     document.querySelectorAll('.chart-wrap').forEach(hideChartTip);
+    if (activeSelectId) { closeSelectPopover(true); return; }
     closeCtxMenu(true);
     if (dialogOpen) closeDialog();
     else if (S.navOpen || S.navGroup >= 0) {
       const wasMobile = S.navOpen; S.navOpen = false; S.navGroup = -1; render();
       if (wasMobile) document.querySelector('.mobile-nav')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const popOpt = e.target.closest?.('#select-popover .select-opt');
+  if (popOpt && activeSelectId) {
+    const opts = [...document.querySelectorAll('#select-popover .select-opt')];
+    const cur = opts.indexOf(popOpt);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : (cur + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length;
+      opts[next]?.focus();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      selectPopoverChoose(activeSelectId, popOpt.dataset.selectOpt);
+      return;
+    }
+    if (e.key === 'Tab') { closeSelectPopover(false); }
+  }
+  const trigBtn = e.target.closest?.('[data-select-trigger]');
+  if (trigBtn && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openSelectPopover(trigBtn.dataset.selectTrigger, trigBtn);
+    return;
+  }
+  const sashEl = e.target.closest?.('.sash-handle');
+  if (sashEl && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    const which = sashEl.dataset.sash;
+    const step = e.key === 'ArrowRight' ? 16 : -16;
+    if (which === 'insp') {
+      S.inspectorWidth = Math.max(240, Math.min(540, S.inspectorWidth - step));
+      sashEl.parentElement?.style.setProperty('--insp-w', S.inspectorWidth + 'px');
+      sashEl.setAttribute('aria-valuenow', S.inspectorWidth);
+    } else {
+      S.queueWidth = Math.max(180, Math.min(380, S.queueWidth + step));
+      sashEl.parentElement?.style.setProperty('--queue-w', S.queueWidth + 'px');
+      sashEl.setAttribute('aria-valuenow', S.queueWidth);
     }
     return;
   }
@@ -4314,7 +4573,7 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       const hit = items[cmdIdx] || items[0];
       if (hit) {
-        if (hit.dataset.act !== 'shortcuts' && hit.dataset.act !== 'go') closeDialog(true);
+        if (hit.dataset.act !== 'shortcuts' && hit.dataset.act !== 'go' && hit.dataset.act !== 'casego' && hit.dataset.act !== 'entitygo') closeDialog(true);
         action(hit.dataset.act, hit.dataset.arg || '', hit);
       }
       return;
@@ -4386,6 +4645,56 @@ document.addEventListener('keydown', e => {
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
+  }
+});
+
+let activeSash = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest?.('.sash-handle');
+  if (!h) return;
+  e.preventDefault();
+  const which = h.dataset.sash;
+  activeSash = {
+    el: h,
+    which,
+    startX: e.clientX,
+    startVal: which === 'insp' ? S.inspectorWidth : S.queueWidth
+  };
+  h.dataset.dragging = '1';
+  h.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!activeSash) return;
+  const dx = e.clientX - activeSash.startX;
+  const grid = activeSash.el.parentElement;
+  if (activeSash.which === 'insp') {
+    S.inspectorWidth = Math.max(240, Math.min(540, activeSash.startVal - dx));
+    grid?.style.setProperty('--insp-w', S.inspectorWidth + 'px');
+    activeSash.el.setAttribute('aria-valuenow', S.inspectorWidth);
+  } else {
+    S.queueWidth = Math.max(180, Math.min(380, activeSash.startVal + dx));
+    grid?.style.setProperty('--queue-w', S.queueWidth + 'px');
+    activeSash.el.setAttribute('aria-valuenow', S.queueWidth);
+  }
+});
+document.addEventListener('pointerup', () => {
+  if (!activeSash) return;
+  delete activeSash.el.dataset.dragging;
+  activeSash = null;
+});
+document.addEventListener('dblclick', e => {
+  const h = e.target.closest?.('.sash-handle');
+  if (!h) return;
+  const which = h.dataset.sash;
+  const grid = h.parentElement;
+  if (which === 'insp') {
+    S.inspectorWidth = 376;
+    grid?.style.setProperty('--insp-w', '376px');
+    h.setAttribute('aria-valuenow', 376);
+  } else {
+    S.queueWidth = 240;
+    grid?.style.setProperty('--queue-w', '240px');
+    h.setAttribute('aria-valuenow', 240);
   }
 });
 
