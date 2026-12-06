@@ -133,6 +133,7 @@ function makeFakeDom() {
       focus() {},
       select() {},
       click() {},
+      getBoundingClientRect() { return { left: 100, top: 100, bottom: 130, width: 120, height: 30 }; },
       append() {},
       appendChild(child) { child._parent = el; el._childNodes.push(child); return child; },
       replaceChildren(...nodes) { el._childNodes = []; nodes.forEach(n => el.appendChild(n)); },
@@ -189,6 +190,7 @@ function makeFakeDom() {
   const app = mkEl('app', 'div');
   const overlay = mkEl('overlay', 'div');
   const ctxMenu = mkEl('ctx-menu', 'div');
+  const selectPopover = mkEl('select-popover', 'div'); selectPopover.hidden = true;
   const toast = mkEl('toast', 'div');
   const replayLive = mkEl('replay-live', 'div');
   const main = mkEl('main', 'main');
@@ -519,7 +521,24 @@ const matrixCount = vm.runInContext(`
     if (!cmdHtml.includes('data-act="casego"')) {
       throw new Error('Spotlight commandResults must return casego results for CASE- query');
     }
-    closeDialog(false);
+    action('casego', D().cases[0].id);
+    if (dialogOpen || !document.getElementById('overlay').hidden || S.page !== 'cases') {
+      throw new Error('casego must close Spotlight dialog and navigate to cases');
+    }
+    action('command', '');
+    action('entitygo', FIX[S.scope][0].merchant);
+    if (dialogOpen || !document.getElementById('overlay').hidden || S.page !== 'transactions') {
+      throw new Error('entitygo must close Spotlight dialog and navigate to transactions');
+    }
+    const trig = document.getElementById('motion-mode-btn');
+    openSelectPopover('motion-mode', trig);
+    if (document.getElementById('select-popover').hidden) {
+      throw new Error('openSelectPopover must open #select-popover');
+    }
+    selectPopoverChoose('motion-mode', 'full');
+    if (S.motionMode !== 'full' || document.documentElement.dataset.motion !== 'full') {
+      throw new Error('selectPopoverChoose must sync S.motionMode and <html data-motion>');
+    }
     go('transactions');
     if (!document.getElementById('workspace-slot').innerHTML.includes('risk-gauge-svg')) {
       throw new Error('Missing calibrated riskGaugeSvg in Transaction inspector');

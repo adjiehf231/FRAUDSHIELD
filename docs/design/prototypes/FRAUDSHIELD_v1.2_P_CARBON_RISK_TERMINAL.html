@@ -26,6 +26,7 @@
 
   /* Fluid Type Scale */
   --fs-xs: clamp(10px, 0.61rem + 0.08vw, 11px);
+--fs-2xs: 10px;
   --fs-sm: clamp(11px, 0.67rem + 0.10vw, 12px);
   --fs-base: clamp(12.5px, 0.76rem + 0.12vw, 13.5px);
   --fs-md: clamp(14px, 0.85rem + 0.20vw, 16px);
@@ -399,7 +400,7 @@ textarea { min-height: 92px; resize: vertical; }
   border-radius: var(--r-sm);
   border: 1px solid var(--line-strong);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--text);
   font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
@@ -411,7 +412,7 @@ textarea { min-height: 92px; resize: vertical; }
 .select-trigger[aria-expanded="true"] { border-color: var(--link); box-shadow: 0 0 0 1px var(--link); }
 .select-trigger:disabled { background: var(--sunken); color: var(--muted); border-color: var(--line); cursor: not-allowed; opacity: 0.7; }
 .select-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.select-chev { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform var(--dur-fast) var(--ease-out); }
+.select-chev { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform var(--dur-fast) var(--ease-enter); }
 .select-trigger[aria-expanded="true"] .select-chev { transform: rotate(180deg); color: var(--link); }
 .select-pop {
   position: fixed;
@@ -435,7 +436,7 @@ textarea { min-height: 92px; resize: vertical; }
   width: 100%;
   border: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font-size: var(--fs-sm);
   font-weight: 500;
   padding: 6px 10px;
@@ -1090,7 +1091,7 @@ main:focus { outline: none; }
   height: 32px;
   border-radius: 2px;
   background: var(--line-strong);
-  transition: background var(--dur-fast) var(--ease-out), height var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-enter), height var(--dur-fast) var(--ease-enter);
 }
 .sash-handle:hover::after,
 .sash-handle:focus-visible::after,
@@ -1264,7 +1265,7 @@ details.disclosure > summary {
   padding: 9px 0;
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 details.disclosure > summary::-webkit-details-marker { display: none; }
 details.disclosure > summary::after {
@@ -1274,7 +1275,7 @@ details.disclosure > summary::after {
   border-right: 1.6px solid var(--muted);
   border-bottom: 1.6px solid var(--muted);
   transform: rotate(45deg);
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-enter);
   margin-right: 2px;
 }
 details.disclosure[open] > summary::after { transform: rotate(-135deg); }
@@ -1468,7 +1469,7 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
   border-radius: 2px 2px 0 0;
   background: var(--line-strong);
   min-height: 4px;
-  transition: background-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-enter);
 }
 .policy-bar.is-hit { background: var(--amber); }
 .policy-bar.is-crit { background: var(--red); }
@@ -1662,12 +1663,11 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
   flex-wrap: wrap;
   align-items: center;
   padding: 3px;
-}
-.chipbar > button { position: relative; z-index: 1; }
   background: var(--sunken);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
 }
+.chipbar > button { position: relative; z-index: 1; }
 .chip {
   min-height: 26px;
   padding: 3px 10px;
@@ -1849,6 +1849,7 @@ tr[data-row-key] { cursor: pointer; }
   .sidebarfoot .modebox { padding: 7px; text-align: center; }
   .main { padding: 16px; }
   .triple { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.4fr); gap: var(--gap); }
+  .triple .sash-handle { display: none; }
   .triple > .third { grid-column: 1 / -1; }
   .split { grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr); }
   .span-8 { grid-column: span 7; }
@@ -2441,10 +2442,13 @@ const UI = {
     const curVal = String(value ?? (options[0] ? options[0][0] : ''));
     const match = options.find(([v]) => String(v) === curVal) || options[0] || ['', ''];
     const isDis = /\bdisabled\b/.test(extra);
+    const clsMatch = extra.match(/\bclass=["']([^"']*)["']/);
+    const extraCls = clsMatch ? ' ' + clsMatch[1] : '';
+    const cleanedExtra = extra.replace(/\bclass=["'][^"']*["']/, '').trim();
     SELECT_REGISTRY[id] = { label, options: options.map(([v, l]) => [String(v), String(l)]), value: curVal };
     return `<div class="select-wrap" data-select-id="${id}">`
-      + `<input type="hidden" id="${id}" value="${esc(curVal)}" ${extra}>`
-      + `<button type="button" id="${id}-btn" class="select-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-popover" aria-label="${esc(label)}"${errAttr(id)} data-select-trigger="${id}"${isDis ? ' disabled' : ''}>`
+      + `<input type="hidden" id="${id}" value="${esc(curVal)}" ${cleanedExtra}>`
+      + `<button type="button" id="${id}-btn" class="select-trigger${extraCls}" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-popover" aria-label="${esc(label)}"${errAttr(id)} data-select-trigger="${id}"${isDis ? ' disabled' : ''}>`
       + `<span class="select-val">${esc(match[1])}</span>`
       + `<svg class="select-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
       + `</button>`
@@ -2996,7 +3000,7 @@ function riskGaugeSvg(risk) {
   return `<svg class="risk-gauge-svg" viewBox="0 0 120 68" role="img" aria-label="${esc(T('Risk score gauge', 'Pengukur skor risiko') + ': ' + (risk === null ? 'N/A' : val + '/100'))}">`
     + `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--line-strong)" stroke-width="8" stroke-linecap="round"/>`
     + `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${arcLen.toFixed(1)}"/>`
-    + `<text x="${cx}" y="${cy - 8}" text-anchor="middle" style="font:700 20px var(--mono);fill:var(--ink)">${risk === null ? 'N/A' : num(risk)}</text>`
+    + `<text x="${cx}" y="${cy - 8}" text-anchor="middle" style="font:700 20px var(--mono);fill:var(--text)">${risk === null ? 'N/A' : num(risk)}</text>`
     + `<text x="${cx}" y="${cy + 10}" text-anchor="middle" style="font:600 9px var(--sans);fill:var(--muted)">/ 100</text>`
     + `</svg>`;
 }
@@ -3997,7 +4001,7 @@ function render(focus = false, scrollRestoreY = null) {
   document.documentElement.lang = S.lang;
   document.documentElement.dataset.theme = S.theme;
   document.documentElement.dataset.motion = S.motionMode || 'auto';
-  document.body.className = C + (S.compact ? ' compact' : '') + (S.navCollapsed ? ' nav-collapsed' : '') + (S.motionMode === 'reduce' || S.reduceMotion ? ' reduced-motion' : '') + (typeof document.hidden === 'boolean' && document.hidden ? ' tab-hidden' : '');
+  document.body.className = C + (S.compact ? ' compact' : '') + (S.navCollapsed ? ' nav-collapsed' : '') + (S.motionMode === 'reduce' || (S.motionMode !== 'full' && S.reduceMotion) ? ' reduced-motion' : '') + (typeof document.hidden === 'boolean' && document.hidden ? ' tab-hidden' : '');
   document.title = `FraudShield · ${pageTitle()} · Carbon`;
   const app = document.getElementById('app');
   if (!S.auth || S.page === 'login') {
@@ -4108,7 +4112,7 @@ function hideToast() {
   const e = document.getElementById('toast');
   if (!e || e.hidden) return;
   clearTimeout(toastCloseTimer);
-  if (isReducedMotion() || typeof window === 'undefined') {
+  if (isReducedMotion() || typeof window?.getComputedStyle !== 'function') {
     e.removeAttribute('data-closing');
     e.hidden = true;
     return;
@@ -4148,7 +4152,7 @@ function closeSelectPopover(restore = false) {
   activeSelectId = null;
   selectReturnFocus = null;
   if (pop && wasOpen) {
-    if (isReducedMotion() || typeof window === 'undefined') {
+    if (isReducedMotion() || typeof window?.getComputedStyle !== 'function') {
       pop.removeAttribute('data-closing');
       pop.hidden = true;
       pop.innerHTML = '';
@@ -4172,6 +4176,7 @@ function openSelectPopover(id, triggerEl) {
   const curVal = document.getElementById(id)?.value ?? meta.value;
   clearTimeout(selectCloseTimer);
   pop.removeAttribute('data-closing');
+  pop.setAttribute('aria-label', meta.label || '');
   pop.innerHTML = meta.options.map(([v, l], i) => {
     const sel = String(v) === String(curVal);
     return `<button type="button" role="option" class="select-opt" id="sel-opt-${i}" data-select-opt="${esc(v)}" aria-selected="${sel ? 'true' : 'false'}" tabindex="${sel ? '0' : '-1'}"><span>${esc(l)}</span>${sel ? I('check') : ''}</button>`;
@@ -4211,7 +4216,7 @@ function closeCtxMenu(restore = false) {
   const wasOpen = m && !m.hidden;
   clearTimeout(ctxCloseTimer);
   if (m && wasOpen) {
-    if (isReducedMotion() || typeof window === 'undefined') {
+    if (isReducedMotion() || typeof window?.getComputedStyle !== 'function') {
       m.removeAttribute('data-closing');
       m.hidden = true;
       m.innerHTML = '';
@@ -4316,7 +4321,7 @@ function closeDialog(restore = true) {
   document.body.style.overflow = '';
   dialogOpen = false;
   const ret = returnFocus;
-  if (wasOpen && !isReducedMotion() && typeof window !== 'undefined') {
+  if (wasOpen && !isReducedMotion() && typeof window?.getComputedStyle === 'function') {
     o.setAttribute('data-closing', '1');
     dialogCloseTimer = setTimeout(() => { o.removeAttribute('data-closing'); o.hidden = true; o.innerHTML = ''; }, 135);
   } else {
@@ -4551,7 +4556,7 @@ function action(a, arg, el = null) {
     case 'graphview': d.graphList = arg === 'list'; render(); break;
     case 'node': d.selectedEntity = +arg; render(); break;
     case 'graphexpand': d.graphExpand = true; render(); break;
-    case 'zoom': d.zoom = Math.min(1.8, Math.max(1, d.zoom + (+arg) * 0.2)); render(); break;
+    case 'zoom': d.zoom = Math.min(1.8, Math.max(0.75, Number((d.zoom + (+arg) * 0.2).toFixed(2)))); render(); break;
     case 'graphreset': d.zoom = 1; d.panX = 0; d.panY = 0; d.graphExpand = false; d.selectedEntity = 0; render(); break;
     case 'attachentity':
       if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden: active role cannot attach evidence to cases.', '403 Ditolak: peran aktif tidak dapat melampirkan bukti ke kasus.')); break; }
@@ -4652,8 +4657,8 @@ function action(a, arg, el = null) {
     }
     case 'assign': assign(arg); break;
     case 'case': d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; render(); break;
-    case 'casego': S.page = 'cases'; d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; syncHash(); render(true); break;
-    case 'entitygo': S.page = 'transactions'; S.query = arg; syncHash(); render(true); break;
+    case 'casego': closeDialog(false); S.page = 'cases'; d.selectedCase = arg; S.selected = ccur().tx; S.caseDraft = ''; S.caseAssignee = ''; S.errors = {}; syncHash(); render(true); break;
+    case 'entitygo': closeDialog(false); S.page = 'transactions'; S.query = arg; syncHash(); render(true); break;
     case 'appendnote':
       if (!rolePerm.canCaseWrite()) { error(T('403 Forbidden', '403 Ditolak')); break; }
       if (c.state === 'CLOSED' || c.state === 'PENDING_APPROVAL') { error(T('Revision locked: this case cannot be edited in its current state. Reopen or wait for checker review.', 'Revisi terkunci: kasus tidak dapat diubah pada status saat ini. Buka kembali atau tunggu tinjauan checker.')); break; }
@@ -4873,6 +4878,15 @@ function stepTableSelection(delta) {
 }
 
 document.addEventListener('click', e => {
+  const lbl = e.target.closest?.('label[for]');
+  if (lbl) {
+    const trig = document.getElementById(lbl.getAttribute('for') + '-btn');
+    if (trig && !trig.disabled) {
+      e.preventDefault();
+      trig.focus();
+      return;
+    }
+  }
   const selOpt = e.target.closest?.('#select-popover [data-select-opt]');
   if (selOpt && activeSelectId) {
     selectPopoverChoose(activeSelectId, selOpt.dataset.selectOpt);
@@ -4965,6 +4979,7 @@ document.addEventListener('input', e => {
     D().policy.threshold = v;
     D().policy.validated = false;
     D().policy.dry = null;
+    if (D().policy.state === 'VALIDATED') D().policy.state = 'DRAFT';
     if (e.target.id === 'policy-threshold-range') {
       const numEl = document.getElementById('policy-threshold');
       if (numEl) numEl.value = String(v);
@@ -4973,8 +4988,12 @@ document.addEventListener('input', e => {
   }
   else if (/^str-(threshold|k|lgf|review|decline|prevention)$/.test(e.target.id)) {
     const key = e.target.id.slice(4);
-    const val = Number(e.target.value);
+    let val = Number(e.target.value);
     if (Number.isFinite(val)) {
+      if (key === 'threshold') val = Math.max(0, Math.min(100, Math.round(val)));
+      else if (key === 'k') val = Math.max(0, Math.min(16, Math.round(val)));
+      else if (key === 'lgf' || key === 'prevention') val = Math.max(0, Math.min(1, val));
+      else val = Math.max(0, val);
       S.scenario[key] = val;
       S.result = strategyCalc(S.scenario);
       render();
@@ -5009,7 +5028,7 @@ document.addEventListener('keydown', e => {
       selectPopoverChoose(activeSelectId, popOpt.dataset.selectOpt);
       return;
     }
-    if (e.key === 'Tab') { closeSelectPopover(false); }
+    if (e.key === 'Tab') { e.preventDefault(); closeSelectPopover(true); return; }
   }
   const trigBtn = e.target.closest?.('[data-select-trigger]');
   if (trigBtn && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
@@ -5172,7 +5191,7 @@ document.addEventListener('pointermove', e => {
     activeSash.el.setAttribute('aria-valuenow', S.queueWidth);
   }
 });
-document.addEventListener('pointerup', () => {
+const endPointerDrag = () => {
   if (activePan) {
     delete activePan.el.dataset.panning;
     activePan = null;
@@ -5180,7 +5199,9 @@ document.addEventListener('pointerup', () => {
   if (!activeSash) return;
   delete activeSash.el.dataset.dragging;
   activeSash = null;
-});
+};
+document.addEventListener('pointerup', endPointerDrag);
+document.addEventListener('pointercancel', endPointerDrag);
 document.addEventListener('wheel', e => {
   const gBox = e.target.closest?.('.graphbox[data-net-pan="1"]');
   if (!gBox) return;
@@ -5230,15 +5251,18 @@ const showChartTip = hit => {
   const svg = wrap.querySelector('svg.chart');
   const tip = wrap.querySelector('.chart-tip');
   const cross = svg?.querySelector('.chart-crosshair');
-  if (!svg || !tip || !cross) return;
+  if (!svg || !tip) return;
   const bx = Number(hit.dataset.bx || 62);
   const idx = hit.dataset.bucket;
-  cross.setAttribute('x1', bx);
-  cross.setAttribute('x2', bx);
-  cross.classList.add('is-visible');
+  if (cross) {
+    cross.setAttribute('x1', bx);
+    cross.setAttribute('x2', bx);
+    cross.classList.add('is-visible');
+  }
   svg.querySelectorAll('.point').forEach(pt => pt.classList.toggle('is-hot', pt.dataset.pointIdx === idx));
   tip.innerHTML = `<strong>${esc(T('Order', 'Order'))} ${esc(hit.dataset.range || '')}</strong> · ${esc(hit.dataset.vals || '0')} ${esc(T('events', 'event'))} · <span class="bad">${esc(hit.dataset.hrs || '0')} ${esc(T('high', 'tinggi'))}</span>`;
-  tip.style.left = `${Math.min(78, Math.max(22, (bx / 530) * 100)).toFixed(1)}%`;
+  const vbW = svg.viewBox?.baseVal?.width || 760;
+  tip.style.left = `${Math.min(78, Math.max(22, (bx / vbW) * 100)).toFixed(1)}%`;
   tip.hidden = false;
 };
 const hideChartTip = wrap => {
