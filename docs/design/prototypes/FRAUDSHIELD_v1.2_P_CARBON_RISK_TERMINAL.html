@@ -1913,7 +1913,8 @@ tr[data-row-key] { cursor: pointer; }
   .toolbar .chipbar { width: 100%; }
   .toolbar .chipbar .chip { flex: 1 1 auto; justify-content: center; }
   .toolbar .spacer { display: none; }
-  .toolbar button, .toolbar select { flex: 1; }
+  .toolbar .select-wrap { flex: 0 1 auto; }
+  .replay-track { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .panelhead, .panelbody { padding: 12px; }
   .panelbody.flush { padding: 0; }
   .overlay:not(.center) { align-items: flex-end; }
@@ -2014,35 +2015,42 @@ tr[data-row-key] { cursor: pointer; }
   }
   table.resp-table tr {
     display: grid;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
     padding: 10px 12px;
     border-top: 1px solid var(--line);
     background: var(--surface);
     white-space: normal;
+    align-items: center;
   }
   table.resp-table tr:first-child { border-top: 0; }
   table.resp-table tr.active { background: var(--selected); border-left: 3px solid var(--link); }
   table.resp-table td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    gap: 2px;
     height: auto;
-    min-height: 26px;
-    padding: 2px 0 !important;
+    min-height: 24px;
+    padding: 1px 0 !important;
     border: 0;
-    text-align: right;
+    text-align: left;
     white-space: normal;
     word-break: break-word;
+  }
+  table.resp-table td.num { text-align: right; justify-items: end; }
+  table.resp-table td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-top: 5px !important;
+    border-top: 1px dashed var(--line);
   }
   table.resp-table td::before {
     content: attr(data-label);
     color: var(--muted);
-    font: 600 10px/1.3 var(--mono);
+    font: 600 9.5px/1.2 var(--mono);
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    text-align: left;
-    flex: 0 0 auto;
   }
   table.resp-table td[data-label=""]::before { display: none; }
   table.resp-table td.resp-empty { display: block; text-align: center; padding: 12px !important; }

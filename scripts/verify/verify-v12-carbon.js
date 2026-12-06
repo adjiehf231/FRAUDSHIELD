@@ -507,10 +507,41 @@ const matrixCount = vm.runInContext(`
     if (!netHtml.includes('edge-hot') || !netHtml.includes('network-view-panel')) {
       throw new Error('Missing v1.2 Network edge highlight or tabpanel wiring');
     }
+    if (!netHtml.includes('net-hud') || !netHtml.includes('net-cam')) {
+      throw new Error('Missing v1.2 Network camera pan/zoom HUD');
+    }
+    // 6. Phase 2-4 checks: UI.Select combobox, Motion tri-state, Spotlight casego, Gauge, Policies scrubber, Strategy frontier
+    if (!document.getElementById('footer-slot').innerHTML.includes('motion-mode-btn')) {
+      throw new Error('Missing custom UI.Select combobox trigger for motion-mode in HUD');
+    }
+    action('command', '');
+    const cmdHtml = commandResults('CASE-');
+    if (!cmdHtml.includes('data-act="casego"')) {
+      throw new Error('Spotlight commandResults must return casego results for CASE- query');
+    }
+    closeDialog(false);
+    go('transactions');
+    if (!document.getElementById('workspace-slot').innerHTML.includes('risk-gauge-svg')) {
+      throw new Error('Missing calibrated riskGaugeSvg in Transaction inspector');
+    }
+    go('policies');
+    if (!document.getElementById('workspace-slot').innerHTML.includes('policy-threshold-range')) {
+      throw new Error('Missing live policy threshold range scrubber');
+    }
+    go('strategy');
+    if (!document.getElementById('workspace-slot').innerHTML.includes('Cost frontier')) {
+      throw new Error('Missing Strategy cost frontier SVG');
+    }
 
     return count;
   })()
 `, b12.ctx);
+
+assert(htmlV12.includes('id="select-popover"'), 'Missing custom #select-popover listbox');
+assert(htmlV12.includes('data-motion="full"'), 'Missing tri-state data-motion CSS scoping');
+assert(htmlV12.includes('sash-handle'), 'Missing resizable split sash handle');
+assert(htmlV12.includes('view-transition-name: fs-workspace'), 'Missing isolated workspace View Transition name');
+assert(htmlV12.includes('syncGliders'), 'Missing FLIP glider syncGliders');
 
 assert(htmlV12.includes('slideSheetUp'), 'Missing native mobile bottom sheet transition');
 assert(htmlV12.includes('aria-controls="'), 'Missing aria-controls wiring on UI.Tabs');
