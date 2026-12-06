@@ -1357,18 +1357,18 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
   user-select: none;
 }
 .graphbox[data-panning="1"] { cursor: grabbing; }
-.graphbox svg { width: 100%; min-height: 310px; display: block; }
-.graphbox svg text { fill: var(--text); font: 11px var(--mono); pointer-events: none; }
-.graphbox svg .edge {
+.graphbox > svg { width: 100%; min-height: 310px; display: block; }
+.graphbox > svg text { fill: var(--text); font: 11px var(--mono); pointer-events: none; }
+.graphbox > svg .edge {
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.5;
   opacity: 0.55;
   transition: opacity var(--dur-fast) var(--ease-enter), stroke var(--dur-fast) var(--ease-enter), stroke-width var(--dur-fast) var(--ease-enter);
 }
-.graphbox svg .edge.edge-hot { stroke: var(--link); stroke-width: 2.2; opacity: 0.96; }
-.graphbox svg .edge.edge-dim { opacity: 0.16; }
-.graphbox svg .node-card {
+.graphbox > svg .edge.edge-hot { stroke: var(--link); stroke-width: 2.2; opacity: 0.96; }
+.graphbox > svg .edge.edge-dim { opacity: 0.16; }
+.graphbox > svg .node-card {
   fill: var(--surface);
   stroke: var(--line-strong);
   stroke-width: 1.4;
@@ -1376,11 +1376,11 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
   transform-box: fill-box;
   transform-origin: center;
 }
-.graphbox svg g[tabindex]:hover .node-card { stroke: var(--link); fill: var(--raised); }
-.graphbox svg .node-card.chosen { fill: var(--selected); stroke: var(--link); stroke-width: 2.2; }
-.graphbox svg .node-badge { fill: var(--sunken); stroke: var(--line); stroke-width: 1; }
-.graphbox svg g[tabindex] { cursor: pointer; }
-.graphbox svg g[tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.graphbox > svg g[tabindex]:hover .node-card { stroke: var(--link); fill: var(--raised); }
+.graphbox > svg .node-card.chosen { fill: var(--selected); stroke: var(--link); stroke-width: 2.2; }
+.graphbox > svg .node-badge { fill: var(--sunken); stroke: var(--line); stroke-width: 1; }
+.graphbox > svg g[tabindex] { cursor: pointer; }
+.graphbox > svg g[tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .net-hud {
   position: absolute;
   right: 10px;
@@ -1395,6 +1395,8 @@ details.disclosure .disc-inner { overflow: hidden; padding-bottom: 10px; }
   box-shadow: var(--shadow-sm);
   z-index: 2;
 }
+.net-hud button { min-height: 26px; padding: 3px 6px; }
+.net-hud .icon-svg { width: 14px; height: 14px; min-height: 0; }
 .net-hud .mono { font-size: var(--fs-2xs); color: var(--muted); padding: 0 4px; }
 
 /* Phase 4: Calibrated Gauge, Replay Scrubber, Stepper & Histogram */
