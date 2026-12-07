@@ -40,49 +40,49 @@ export function LoginGate({
           </svg>
           <div>
             <strong style={{ font: '700 15px/1.1 var(--heading)' }}>FraudShield</strong>
-            <div className="eyebrow">PRECISION FINANCE WORKBENCH</div>
+            <div className="eyebrow">{T('FINANCIAL RISK OPERATIONS', 'OPERASI RISIKO FINANSIAL')}</div>
           </div>
         </div>
 
         <div>
-          <div className="eyebrow">CARBON PRECISION WORKSTATION / {T('LOCAL TERMINAL', 'TERMINAL LOKAL')}</div>
+          <div className="eyebrow">{T('RISK INTELLIGENCE WORKSTATION', 'WORKSTATION INTELIGENSI RISIKO')}</div>
           <h1>{T('Risk intelligence, in focus.', 'Inteligensi risiko, dalam fokus.')}</h1>
           <p className="muted" style={{ marginTop: 14, maxWidth: 520 }}>
             {T(
-              'Financial operations and evidence-led investigation. Wired to local FastAPI + PostgreSQL 16 with RLS scoping.',
-              'Operasi finansial dan investigasi berbasis bukti. Terhubung ke FastAPI + PostgreSQL 16 lokal dengan cakupan RLS.',
+              'Real-time transaction scoring, alert triage, network analysis, and dual-control case investigation in one precision finance workbench.',
+              'Penilaian risiko transaksi real-time, triase peringatan, analisis jaringan, dan investigasi kasus dua-tahap dalam satu meja kerja finansial.',
             )}
           </p>
         </div>
 
         <div className="fs-miniflow">
           <div>
-            <span className="eyebrow">01 · {T('Monitor', 'Pantau')}</span>
+            <span className="eyebrow">01 · {T('Monitor & Score', 'Pantau & Nilai')}</span>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>
               {T(
-                'Bounded replay, calibrated risk gauge, and deterministic decision trace.',
-                'Replay terbatas, pengukur risiko terkalibrasi, dan jejak keputusan deterministik.',
+                'Calibrated risk scoring, live transaction stream, and automated alert routing.',
+                'Skor risiko terkalibrasi, aliran transaksi langsung, dan perutean peringatan otomatis.',
               )}
             </p>
           </div>
           <div>
-            <span className="eyebrow">02 · {T('Investigate', 'Investigasi')}</span>
+            <span className="eyebrow">02 · {T('Investigate & Govern', 'Investigasi & Tata Kelola')}</span>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>
               {T(
-                'Evidence ledger, SHAP waterfall, and distinct maker-checker governance.',
-                'Buku besar bukti, waterfall SHAP, dan tata kelola maker-checker terpisah.',
+                'Feature attribution explainability, entity graph, and maker-checker case approval.',
+                'Penjelasan kontribusi fitur, graf entitas, dan persetujuan kasus maker-checker.',
               )}
             </p>
           </div>
         </div>
 
-        <small className="mono muted">FS-BP-001 R03 · UX-FS-001 · CARBON v1.4 FROSTED BENTO</small>
+        <small className="mono muted">FraudShield Risk Operations Terminal · PaySim + Sample Scenarios</small>
       </section>
 
       <section className="fs-entry">
         <div className="fs-entry-inner">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="eyebrow">FS / TERMINAL GATE</span>
+            <span className="eyebrow">{T('ACCESS TERMINAL', 'TERMINAL AKSES')}</span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button type="button" className="fs-btn sm" onClick={toggleTheme}>
                 {theme === 'dark' ? T('Light', 'Terang') : T('Dark', 'Gelap')}
@@ -98,17 +98,17 @@ export function LoginGate({
           </h2>
 
           {entryState === 'expired' ? (
-            <div className="fs-banner warn">410 SESSION_EXPIRED: {T('Start a new scoped demo session.', 'Mulai sesi demo tercakup yang baru.')}</div>
+            <div className="fs-banner warn">410 SESSION_EXPIRED: {T('Session expired. Start a new workspace session.', 'Sesi kedaluwarsa. Mulai sesi workspace baru.')}</div>
           ) : entryState === 'auth_error' ? (
-            <div className="fs-banner bad">401 AUTH_REQUIRED: {T('Simulated missing/invalid JWT signature.', 'Simulasi tanda tangan JWT tidak valid/kosong.')}</div>
+            <div className="fs-banner bad">401 AUTH_REQUIRED: {T('Invalid or missing authorization token.', 'Token otorisasi tidak valid atau kosong.')}</div>
           ) : entryState === 'admission_cap' ? (
-            <div className="fs-banner warn">429 ACTIVE_SESSION_EXISTS: {T('Simulated concurrent session cap.', 'Simulasi batas sesi konkuren.')}</div>
+            <div className="fs-banner warn">429 ACTIVE_SESSION_EXISTS: {T('Concurrent session limit reached.', 'Batas sesi konkuren tercapai.')}</div>
           ) : null}
 
           {errorText ? <div className="fs-banner bad">{errorText}</div> : null}
 
           <label htmlFor="login-state" style={{ display: 'grid', gap: 4 }}>
-            <span className="eyebrow">{T('Entry state preview', 'Pratinjau status masuk')}</span>
+            <span className="eyebrow">{T('Access Condition Preview', 'Pratinjau Kondisi Akses')}</span>
             <select
               id="login-state"
               className="fs-select"
@@ -116,17 +116,17 @@ export function LoginGate({
               onChange={(e) => setEntryState(e.target.value as 'normal' | 'auth_error' | 'admission_cap' | 'expired')}
             >
               <option value="normal">{T('Normal', 'Normal')}</option>
-              <option value="auth_error">{T('Auth error (401)', 'Galat autentikasi (401)')}</option>
-              <option value="admission_cap">{T('Admission cap (429)', 'Batas sesi (429)')}</option>
+              <option value="auth_error">{T('Unauthorized (401)', 'Tidak Diizinkan (401)')}</option>
+              <option value="admission_cap">{T('Session Limit (429)', 'Batas Sesi (429)')}</option>
               <option value="expired">{T('Expired (410)', 'Kedaluwarsa (410)')}</option>
             </select>
           </label>
 
           <label htmlFor="login-scope" style={{ display: 'grid', gap: 4 }}>
-            <span className="eyebrow">{T('Scoped profile', 'Profil cakupan')}</span>
+            <span className="eyebrow">{T('Workspace Profile', 'Profil Workspace')}</span>
             <select id="login-scope" className="fs-select" value={scope} onChange={(e) => setScope(e.target.value)}>
-              <option value="g0b-default-v1">{T('Scope A (g0b-default-v1)', 'Cakupan A (g0b-default-v1)')}</option>
-              <option value="g0b-shadow-v1">{T('Scope B (g0b-shadow-v1)', 'Cakupan B (g0b-shadow-v1)')}</option>
+              <option value="g0b-default-v1">{T('Standard Risk Desk (Profile A)', 'Meja Risiko Standar (Profil A)')}</option>
+              <option value="g0b-shadow-v1">{T('Challenger Evaluation (Profile B)', 'Evaluasi Penantang (Profil B)')}</option>
             </select>
           </label>
 
@@ -136,17 +136,17 @@ export function LoginGate({
             disabled={busy}
             onClick={() => onStartDemo(scope)}
           >
-            {busy ? '…' : T('Start local demo', 'Mulai demo lokal')} →
+            {busy ? '…' : T('Enter Workstation', 'Masuk ke Workstation')} →
           </button>
 
           <button type="button" className="fs-btn sm" onClick={onBypassToReadOnly}>
-            {T('Preview workspace without session (read-only)', 'Pratinjau workspace tanpa sesi (baca-saja)')}
+            {T('Preview workspace (read-only)', 'Pratinjau workspace (baca-saja)')}
           </button>
 
           <div className="fs-inner-surface muted" style={{ fontSize: 12 }}>
             {T(
-              'Fail-closed local gate: /api/local-session issues an RLS-scoped JWT only when FS_RUNTIME_MODE=LOCAL.',
-              'Gate lokal fail-closed: /api/local-session menerbitkan JWT tercakup RLS hanya saat FS_RUNTIME_MODE=LOCAL.',
+              'Isolated analyst workspace. All transaction reviews, alerts, and policy approvals operate in a sandboxed local environment.',
+              'Workspace analis terisolasi. Seluruh tinjauan transaksi, peringatan, dan persetujuan kebijakan berjalan di lingkungan lokal terisolasi.',
             )}
           </div>
         </div>

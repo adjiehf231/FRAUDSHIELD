@@ -258,10 +258,10 @@ export function TerminalShell({
         <div className="fs-sidebar-foot">
           <div className="fs-modebox">
             <strong className="mono" style={{ color: 'var(--link)' }}>
-              {role} · {T('Carbon v1.4', 'Carbon v1.4')}
+              {role} · {T('Risk Terminal', 'Terminal Risiko')}
             </strong>
             <span className="muted">
-              {T('Local Postgres + FastAPI', 'Postgres Lokal + FastAPI')}
+              {T('Active Environment · Local', 'Lingkungan Aktif · Lokal')}
             </span>
           </div>
         </div>
@@ -316,7 +316,7 @@ export function TerminalShell({
       </div>
 
       <footer className="fs-footer-hud">
-        <span>UX-FS-001 · {backendLabel}</span>
+        <span>FraudShield · {backendLabel}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span>{T('Role', 'Peran')}</span>
           <SelectPopover

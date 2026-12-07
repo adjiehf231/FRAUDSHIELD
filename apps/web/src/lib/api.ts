@@ -646,3 +646,104 @@ export async function seedSyntheticDemo(
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }
+
+export interface AlertRecord {
+  id: string;
+  decision_id: string;
+  tx_id: string;
+  severity: string;
+  state: string;
+  risk_band: string;
+  risk_score: number | null;
+  amount: number;
+  version: number;
+  created_at?: string | null;
+}
+
+export interface PolicyVersionRecord {
+  policy_version_id: string;
+  policy_id: string;
+  name: string;
+  version: number;
+  status: string;
+  target_hash: string;
+  config: Record<string, unknown>;
+  created_at?: string | null;
+}
+
+export async function fetchAlerts(
+  session: DemoSession,
+): Promise<{ ok: boolean; items: AlertRecord[]; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/alerts`, { cache: 'no-store', headers: authHeaders(session) });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'ALERTS_UNAVAILABLE') };
+    return { ok: true, items: Array.isArray(body?.items) ? (body.items as AlertRecord[]) : [] };
+  } catch (err) {
+    return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function transitionAlert(
+  session: DemoSession,
+  alertId: string,
+  state: 'ACK' | 'NEW',
+): Promise<{ ok: boolean; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/alerts/${alertId}/transition`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify({ state }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'ALERT_TRANSITION_FAILED') };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchCases(
+  session: DemoSession,
+): Promise<{ ok: boolean; items: Array<Record<string, unknown>>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases`, { cache: 'no-store', headers: authHeaders(session) });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'CASES_UNAVAILABLE') };
+    return { ok: true, items: Array.isArray(body?.items) ? body.items : [] };
+  } catch (err) {
+    return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchPolicies(
+  session: DemoSession,
+): Promise<{ ok: boolean; items: PolicyVersionRecord[]; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/policies`, { cache: 'no-store', headers: authHeaders(session) });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'POLICIES_UNAVAILABLE') };
+    return { ok: true, items: Array.isArray(body?.items) ? (body.items as PolicyVersionRecord[]) : [] };
+  } catch (err) {
+    return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function createPolicyDraft(
+  session: DemoSession,
+  name: string,
+  threshold: number,
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/policies`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify({ name, threshold }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'POLICY_CREATE_FAILED') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}

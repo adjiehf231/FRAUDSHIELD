@@ -29,6 +29,7 @@ export interface EngineeringAdminProps {
   registry: ModelRegistryResponse | null;
   telemetry: { dlq_count: number; drift_reports: number; active_pointers: number } | null;
   onRefresh: () => void;
+  onSectionChange: (s: WorkbenchSection) => void;
   onOpenLoginGate: () => void;
   onToast: (msg: string, tone?: 'info' | 'warn' | 'bad') => void;
 }
@@ -100,13 +101,13 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
         {localRunBar}
         <Panel
           title={T('Experiment Inventory & Benchmark', 'Inventaris Eksperimen & Benchmark')}
-          subtitle="M12 · GET /api/v1/ml/experiments"
+          subtitle={T('Chronological holdout evaluation across candidate models', 'Evaluasi holdout kronologis lintas kandidat model')}
           actions={<button type="button" className="fs-btn sm" onClick={p.onRefresh}>{T('Refresh', 'Segarkan')}</button>}
         >
           {!p.session ? (
-            <div className="fs-banner warn">{T('Start Demo Session to load verified experiment_runs from Postgres.', 'Mulai Sesi Demo untuk memuat experiment_runs terverifikasi dari Postgres.')}</div>
+            <div className="fs-banner warn">{T('Start a session to load model benchmark records.', 'Mulai sesi untuk memuat rekaman benchmark model.')}</div>
           ) : rows.length === 0 ? (
-            <div className="fs-inner-surface muted">{T('No verified experiment runs yet. Click Run EDA & Train above.', 'Belum ada eksperimen. Klik Jalankan EDA & Training di atas.')}</div>
+            <div className="fs-inner-surface muted">{T('No model benchmark runs yet. Click Run EDA & Train above.', 'Belum ada hasil benchmark. Klik Jalankan EDA & Training di atas.')}</div>
           ) : (
             <div className="fs-tablewrap">
               <table className="fs-table">
@@ -182,7 +183,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
             )}
           </Panel>
 
-          <Panel title={T('Feature Importance & Validation', 'Kepentingan Fitur & Validasi')} subtitle="Rolling Backtest + Q13" span={5}>
+          <Panel title={T('Feature Importance & Validation', 'Kepentingan Fitur & Validasi')} subtitle={T('Temporal Backtest & Leakage Checks', 'Backtest Temporal & Cek Kebocoran')} span={5}>
             {featImp.length > 0 ? (
               <div style={{ display: 'grid', gap: 6 }}>
                 {featImp.slice(0, 5).map((f) => (
@@ -220,10 +221,10 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
   if (p.section === 'data') {
     const eda = p.edaData;
     const stages = [
-      { id: 'd1', code: 'INGEST', title: T('Dataset Adapters', 'Adapter Dataset'), status: 'ok' as const, detail: 'DS-A (IEEE-CIS), DS-B (PaySim), DS-C (CreditCard) canonical adapters.' },
-      { id: 'd2', code: 'SPLIT', title: T('Chronological Split', 'Pemisahan Kronologis'), status: 'ok' as const, detail: 'Strict time-ordered train/val/holdout split — zero future leakage (Q13).' },
-      { id: 'd3', code: 'FEAT', title: T('Feature Manifest', 'Manifes Fitur'), status: 'info' as const, detail: 'Causal velocity & transaction type flags without post-event balances.' },
-      { id: 'd4', code: 'QUAL', title: T('EDA & Quality Reports', 'Laporan EDA & Kualitas'), status: 'ok' as const, detail: 'Persisted to fs_private.quality_reports via Postgres RLS.' },
+      { id: 'd1', code: 'INGEST', title: T('Dataset Adapters', 'Adapter Dataset'), status: 'ok' as const, detail: T('Standardized PaySim, IEEE-CIS, and CreditCard ingestion.', 'Ingesti standar dataset PaySim, IEEE-CIS, dan CreditCard.') },
+      { id: 'd2', code: 'SPLIT', title: T('Chronological Split', 'Pemisahan Kronologis'), status: 'ok' as const, detail: T('Strict time-ordered train/validation/holdout split without future leakage.', 'Pemisahan kronologis ketat tanpa kebocoran data masa depan.') },
+      { id: 'd3', code: 'FEAT', title: T('Feature Engineering', 'Rekayasa Fitur'), status: 'info' as const, detail: T('Causal 24h velocity & transaction-type flags excluding post-event balances.', 'Kecepatan 24 jam kausal & tipe transaksi tanpa kolom saldo pasca-transaksi.') },
+      { id: 'd4', code: 'QUAL', title: T('EDA & Quality Profile', 'Profil EDA & Kualitas'), status: 'ok' as const, detail: T('Automated distribution, quantile, and prevalence drift checks.', 'Pemeriksaan distribusi, kuantil, dan pergeseran prevalensi otomatis.') },
     ];
     return (
       <>
@@ -237,7 +238,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
           ]}
         />
         <div className="fs-bento">
-          <Panel title={T('Fraud Rate by Transaction Type', 'Rasio Fraud per Tipe Transaksi')} subtitle="PaySim / DS-B EDA Breakdown" span={7}>
+          <Panel title={T('Fraud Rate by Transaction Type', 'Rasio Fraud per Tipe Transaksi')} subtitle={T('Segment distribution breakdown', 'Rincian distribusi segmen')} span={7}>
             {eda && eda.by_type.length > 0 ? (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -289,7 +290,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
               emptyLabel={T('Run EDA to plot temporal prevalence drift.', 'Jalankan EDA untuk memplot pergeseran prevalensi.')}
             />
           </Panel>
-          <Panel title={T('R03 Excluded-Columns Leakage Audit', 'Audit Kolom Terlarang R03')} subtitle="Zero Post-Event Balance Leakage" span={5}>
+          <Panel title={T('Excluded-Columns Leakage Audit', 'Audit Kolom Terlarang (Anti-Leakage)')} subtitle={T('Post-event fields stripped before training', 'Kolom pasca-kejadian yang dikecualikan sebelum training')} span={5}>
             <div style={{ display: 'grid', gap: 6 }}>
               {(eda?.excluded_columns || []).map((col) => (
                 <div key={col.column} className="fs-inner-surface" style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', fontSize: 11 }}>
@@ -300,7 +301,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
             </div>
           </Panel>
         </div>
-        <Panel title={T('Lineage & Pipeline DAG', 'DAG Silsilah & Pipeline')} subtitle="M13 · DS-A / DS-B / DS-C">
+        <Panel title={T('Lineage & Pipeline Flow', 'Alur Silsilah & Pipeline Data')} subtitle={T('End-to-end data preparation stages', 'Tahapan persiapan data end-to-end')}>
           <DagPipeline stages={stages} label="Data lineage stages" />
         </Panel>
       </>
@@ -312,7 +313,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
     const activeB = bundles[selectedBundleIdx] || bundles[0] || null;
     return (
       <>
-        <Panel title={T('Model Release Registry', 'Registri Rilis Model')} subtitle="M14 · GET /api/v1/models/registry">
+        <Panel title={T('Model Release Registry', 'Registri Rilis Model')} subtitle={T('Verified scoring model bundles & active pointers', 'Bundle model skor terverifikasi & pointer aktif')}>
           <div className="fs-tablewrap">
             <table className="fs-table">
               <thead><tr><th>Bundle ID</th><th>Status</th><th>Content Hash</th><th className="num">Provenance</th></tr></thead>
@@ -342,18 +343,18 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
                 <div className="fs-kv-row"><span className="muted">Hash</span><span>{activeB.content_hash.slice(0, 24)}…</span></div>
               </div>
             ) : (
-              <div className="fs-inner-surface muted">{T('Start Demo Session to load registry.', 'Mulai Sesi Demo untuk memuat registri.')}</div>
+              <div className="fs-inner-surface muted">{T('Start a session to load model registry.', 'Mulai sesi untuk memuat registri model.')}</div>
             )}
           </Panel>
-          <Panel title={T('Governance & Rollback Guard', 'Tata Kelola & Penjaga Rollback')} subtitle="API-079 Protected" span={7}>
+          <Panel title={T('Governance & Rollback Guard', 'Tata Kelola & Penjaga Rollback')} subtitle={T('Dual-control promotion & parity verification', 'Promosi kontrol ganda & verifikasi paritas')} span={7}>
             <div className="fs-inner-surface muted" style={{ fontSize: 12 }}>
-              {T('Active pointers are guarded by two-actor governance & Q33a parity verification.', 'Pointer aktif dilindungi oleh tata kelola dua-aktor & verifikasi paritas Q33a.')}
+              {T('Active model pointers require dual-control approval and serving parity verification before promotion.', 'Pointer model aktif memerlukan persetujuan dua-aktor dan verifikasi paritas sebelum promosi.')}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Promotion requires offline G8 bundle sign-off', 'Promosi memerlukan persetujuan bundle G8'), 'warn')}>
+              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Candidate promotion requires checker sign-off', 'Promosi kandidat memerlukan persetujuan checker'), 'warn')}>
                 {T('Promote Candidate', 'Promosikan Kandidat')}
               </button>
-              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Rollback pointer verified (<15m RTO)', 'Pointer rollback terverifikasi (<15m RTO)'))}>
+              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Rollback pointer verified ready', 'Pointer rollback terverifikasi siap'))}>
                 {T('Verify Rollback', 'Verifikasi Rollback')}
               </button>
             </div>
@@ -373,7 +374,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
     ];
     return (
       <div className="fs-bento">
-        <Panel title={T('Session Profile & Preferences', 'Profil Sesi & Preferensi')} subtitle="M15 · /api/local-session" span={5}>
+        <Panel title={T('Session Profile & Preferences', 'Profil Sesi & Preferensi')} subtitle={T('Current analyst role & workspace scope', 'Peran analis & cakupan workspace aktif')} span={5}>
           <div className="fs-inner-surface fs-kv mono">
             <div className="fs-kv-row"><span className="muted">Role</span><span>{p.role}</span></div>
             <div className="fs-kv-row"><span className="muted">Scope</span><span>{p.session?.scope_id || 'READ_ONLY'}</span></div>
@@ -420,7 +421,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
           ]}
         />
         <div className="fs-bento">
-          <Panel title={T('Resource Protection Simulator', 'Simulator Proteksi Sumber Daya')} subtitle="M16 · Quota & Backpressure" span={7}>
+          <Panel title={T('Resource Protection Simulator', 'Simulator Proteksi Sumber Daya')} subtitle={T('Quota & Backpressure Guardrails', 'Batas Kuota & Pengaman Beban')} span={7}>
             <div style={{ display: 'flex', gap: 8 }}>
               {(['normal', 'burst', 'outage'] as const).map((sc) => (
                 <button key={sc} type="button" className={`fs-btn sm${simScenario === sc ? ' primary' : ''}`} onClick={() => setSimScenario(sc)}>
@@ -436,11 +437,11 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
               <div className="fs-kv-row"><span className="muted">Admission Mode</span><span>{simScenario === 'outage' ? 'FAIL_CLOSED_503' : 'BOUNDED_ACTIVE'}</span></div>
             </div>
           </Panel>
-          <Panel title={T('Service Evidence', 'Bukti Layanan')} subtitle="/health & Postgres RLS" span={5}>
+          <Panel title={T('Service Health Summary', 'Ringkasan Kesehatan Layanan')} subtitle={T('Runtime & Active Model Status', 'Status Runtime & Model Aktif')} span={5}>
             <div className="fs-inner-surface fs-kv mono">
-              <div className="fs-kv-row"><span className="muted">Runtime</span><span>{p.health?.runtime_mode || 'LOCAL'}</span></div>
-              <div className="fs-kv-row"><span className="muted">RLS Migration</span><span>0006_g9_rls</span></div>
-              <div className="fs-kv-row"><span className="muted">Bundle</span><span>{p.health?.active_bundle_id || 'g0b-poc'}</span></div>
+              <div className="fs-kv-row"><span className="muted">Environment</span><span>{p.health?.runtime_mode || 'LOCAL'}</span></div>
+              <div className="fs-kv-row"><span className="muted">Data Store</span><span>{p.health?.db_bound ? 'CONNECTED' : 'DISCONNECTED'}</span></div>
+              <div className="fs-kv-row"><span className="muted">Active Model</span><span>{p.health?.active_bundle_id || 'paysim-xgb-v1'}</span></div>
             </div>
           </Panel>
         </div>
@@ -449,48 +450,134 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
   }
 
   // section === 'about'
-  const gates = [
-    { g: 'G0a/G0b', desc: 'Blueprint R03 + Rp0 PoC', st: 'PASS' },
-    { g: 'G1', desc: 'Carbon v1.4 Frosted Bento Sign-Off', st: 'PASS' },
-    { g: 'G2–G4', desc: '58 Tables + RLS, DS-A/B/C, Calibration Q33a', st: 'PASS' },
-    { g: 'G5–G8', desc: 'P0 E2E, SHAP, Network/Strategy/Analytics/MLOps', st: 'PASS' },
-    { g: 'G9', desc: 'Full QA, Security & RLS Hardening', st: 'PASS' },
-    { g: 'G10', desc: 'Public Rp0 Deploy & Static Fallback', st: 'PENDING' },
+  const datasets = [
+    {
+      name: 'PaySim (ealaxi/paysim1)',
+      domain: T('Mobile Money Simulation', 'Simulasi Mobile Money'),
+      license: 'CC-BY-SA-4.0',
+      detail: T('6.36M source transactions (~0.129% fraud). Post-event balance & flagged columns excluded to prevent data leakage.', '6,36 juta transaksi (~0,129% fraud). Kolom saldo pasca-transaksi & flag dikecualikan untuk mencegah kebocoran data.'),
+    },
+    {
+      name: 'IEEE-CIS Fraud Detection (Kaggle)',
+      domain: T('E-Commerce Card Benchmark', 'Benchmark Kartu E-Commerce'),
+      license: 'Competition Rules',
+      detail: T('Chronological labeled card transaction benchmark with temporal holdout.', 'Benchmark transaksi kartu berlabel kronologis dengan pemisahan holdout temporal.'),
+    },
+    {
+      name: 'CreditCard Fraud (ULB / Kaggle)',
+      domain: T('European Cardholders', 'Pemegang Kartu Eropa'),
+      license: 'DbCL v1.0',
+      detail: T('Anonymized PCA transaction benchmark for rare-event calibration.', 'Benchmark transaksi teranonimasi untuk kalibrasi kejadian langka.'),
+    },
+    {
+      name: 'Sample Simulation (Local Scenarios)',
+      domain: T('End-to-End Risk Testing', 'Pengujian Risiko End-to-End'),
+      license: 'Internal Fixture',
+      detail: T('Deterministic normal, velocity burst, boundary, and fraud-ring scenarios scored live by the active model.', 'Skenario normal, lonjakan kecepatan, batas, dan cincin fraud yang dinilai langsung oleh model aktif.'),
+    },
+  ];
+  const tourSteps: Array<{ label: string; sec: WorkbenchSection }> = [
+    { label: T('1. Overview', '1. Ringkasan'), sec: 'overview' },
+    { label: T('2. Transactions', '2. Transaksi'), sec: 'transactions' },
+    { label: T('3. Alerts', '3. Peringatan'), sec: 'alerts' },
+    { label: T('4. Cases', '4. Kasus'), sec: 'cases' },
+    { label: T('5. Network', '5. Jaringan'), sec: 'network' },
+    { label: T('6. Explainability', '6. Penjelasan AI'), sec: 'explainability' },
+    { label: T('7. ML Lab', '7. Lab ML'), sec: 'ml-lab' },
   ];
   const archStages = [
-    { id: 'a1', code: 'WEB', title: 'Next.js 15 (apps/web)', status: 'ok' as const, detail: 'Carbon v1.4 Frosted Bento workstation + fail-closed /api/local-session.' },
-    { id: 'a2', code: 'API', title: 'FastAPI (api/index.py)', status: 'ok' as const, detail: 'Serving parity + RBAC + transactional quota & SHAP.' },
-    { id: 'a3', code: 'DB', title: 'PostgreSQL 16 (58 tables)', status: 'info' as const, detail: 'fs_private schema with non-BYPASSRLS & session scoping.' },
+    { id: 'a1', code: 'SCORE', title: T('Real-Time Risk Scoring', 'Penilaian Risiko Real-Time'), status: 'ok' as const, detail: T('XGBoost risk scoring (paysim-xgb-v1) with calibrated probability and expected-cost action selection.', 'Penilaian risiko XGBoost (paysim-xgb-v1) dengan probabilitas terkalibrasi dan pemilihan aksi berbasis biaya.') },
+    { id: 'a2', code: 'EXPLAIN', title: T('SHAP & Network Graph', 'SHAP & Graf Jaringan'), status: 'info' as const, detail: T('Additive feature attributions per decision plus entity-link relationship mapping.', 'Atribusi fitur aditif per keputusan serta pemetaan relasi entitas.') },
+    { id: 'a3', code: 'GOVERN', title: T('Dual-Control Governance', 'Tata Kelola Kontrol Ganda'), status: 'ok' as const, detail: T('Maker-checker case & policy approval with strict role-based isolation.', 'Persetujuan kasus & kebijakan maker-checker dengan isolasi berbasis peran.') },
   ];
   return (
     <>
       <div className="fs-bento">
-        <Panel title={T('Precision Finance Workstation', 'Workstation Precision Finance')} subtitle="FS-BP-001 R03 · P-01 Carbon v1.4" span={7}>
+        <Panel title={T('About FraudShield', 'Tentang FraudShield')} subtitle={T('Financial Risk Intelligence & Decision Workbench', 'Workbench Inteligensi & Keputusan Risiko Finansial')} span={7}>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             {T(
-              'Evidence-led fraud operations workbench combining bounded replay, calibrated gradient-boosted inference, SHAP explainability, and two-actor maker-checker governance.',
-              'Workbench operasi fraud berbasis bukti yang menggabungkan replay terbatas, inferensi terkalibrasi, explainability SHAP, dan tata kelola maker-checker dua-aktor.',
+              'FraudShield is an evidence-led financial risk operations workbench combining real-time machine learning inference, bounded transaction streaming, additive SHAP explainability, entity relationship analysis, strategy cost-frontier simulation, and dual-control case governance.',
+              'FraudShield adalah workbench operasi risiko finansial berbasis bukti yang menggabungkan inferensi machine learning real-time, aliran transaksi terkontrol, penjelasan SHAP aditif, analisis graf relasi entitas, simulasi kurva biaya strategi, serta tata kelola kasus kontrol ganda.',
             )}
           </p>
           <div className="fs-inner-surface fs-kv mono">
-            <div className="fs-kv-row"><span className="muted">Blueprint</span><span>FS-BP-001 R03</span></div>
-            <div className="fs-kv-row"><span className="muted">Schema</span><span>58 tables (0006_g9_rls_write_hardening)</span></div>
-            <div className="fs-kv-row"><span className="muted">Design System</span><span>Carbon v1.4 Frosted Bento</span></div>
+            <div className="fs-kv-row"><span className="muted">{T('Active Scoring Model', 'Model Skor Aktif')}</span><span>{p.health?.active_bundle_id || 'paysim-xgb-v1'}</span></div>
+            <div className="fs-kv-row"><span className="muted">{T('Risk Bands', 'Tingkat Risiko')}</span><span>LOW (&lt;30) · MEDIUM (30–59) · HIGH (60–89) · CRITICAL (90+)</span></div>
+            <div className="fs-kv-row"><span className="muted">{T('Action Policy', 'Kebijakan Aksi')}</span><span>APPROVE · VERIFY · REVIEW · DECLINE</span></div>
+            <div className="fs-kv-row"><span className="muted">{T('Languages', 'Bahasa')}</span><span>English (EN) · Bahasa Indonesia (ID)</span></div>
+          </div>
+          <div style={{ display: 'grid', gap: 6 }}>
+            <span className="eyebrow">{T('7-Step Guided Walkthrough', 'Tur Panduan 7-Langkah')}</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {tourSteps.map((st) => (
+                <button key={st.sec} type="button" className="fs-btn sm" onClick={() => p.onSectionChange(st.sec)}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
           </div>
         </Panel>
-        <Panel title={T('Gate History (G0a–G10)', 'Riwayat Gate (G0a–G10)')} subtitle="DELIVERY_ROADMAP.md" span={5}>
-          <div style={{ display: 'grid', gap: 6 }}>
-            {gates.map((row) => (
-              <div key={row.g} className="fs-inner-surface" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px' }}>
-                <span className="mono" style={{ fontSize: 12 }}><strong>{row.g}</strong> · {row.desc}</span>
-                <span className={`fs-tag ${row.st === 'PASS' ? 'good' : 'warn'}`}>{row.st}</span>
-              </div>
-            ))}
+
+        <Panel title={T('Operational Boundaries & Privacy', 'Batasan Operasional & Privasi')} subtitle={T('Scope, Compliance & Simulation Notice', 'Cakupan, Kepatuhan & Pemberitahuan Simulasi')} span={5}>
+          <div className="fs-inner-surface" style={{ fontSize: 12, display: 'grid', gap: 8 }}>
+            <div>
+              <strong>{T('Simulation Environment:', 'Lingkungan Simulasi:')}</strong>{' '}
+              <span className="muted">
+                {T(
+                  'All transactions, alerts, and approve/review/decline actions run on public benchmark and synthetic datasets.',
+                  'Seluruh transaksi, peringatan, dan tindakan approve/review/decline berjalan pada dataset benchmark publik dan data sintetis.',
+                )}
+              </span>
+            </div>
+            <div>
+              <strong>{T('No Live Banking / PII:', 'Tanpa Perbankan Nyata / PII:')}</strong>{' '}
+              <span className="muted">
+                {T(
+                  'No connection to production core banking systems, real customer accounts, or real monetary transfers.',
+                  'Tidak terhubung ke sistem inti perbankan produksi, akun nasabah nyata, ataupun transfer dana nyata.',
+                )}
+              </span>
+            </div>
+            <div>
+              <strong>{T('Leakage Prevention:', 'Pencegahan Kebocoran Data:')}</strong>{' '}
+              <span className="muted">
+                {T(
+                  'Models are trained strictly chronologically with post-event balance and oracle flag fields excluded.',
+                  'Model dilatih secara kronologis ketat dengan mengecualikan kolom saldo pasca-transaksi dan flag oracle.',
+                )}
+              </span>
+            </div>
           </div>
         </Panel>
       </div>
-      <Panel title={T('Dual-Environment Architecture', 'Arsitektur Dual-Lingkungan')} subtitle="M17 · Local & Rp0 Cloud Topology">
-        <DagPipeline stages={archStages} label="Architecture topology" />
+
+      <Panel title={T('Dataset Sources & Attribution', 'Sumber Dataset & Atribusi')} subtitle={T('Benchmarks & Simulation Datasets Used in FraudShield', 'Dataset Benchmark & Simulasi yang Digunakan di FraudShield')}>
+        <div className="fs-tablewrap">
+          <table className="fs-table">
+            <thead>
+              <tr>
+                <th>{T('Dataset', 'Dataset')}</th>
+                <th>{T('Domain', 'Domain')}</th>
+                <th>{T('License / Terms', 'Lisensi / Ketentuan')}</th>
+                <th>{T('Notes & Usage', 'Catatan & Penggunaan')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {datasets.map((d) => (
+                <tr key={d.name}>
+                  <td className="mono">{d.name}</td>
+                  <td>{d.domain}</td>
+                  <td><span className="fs-tag info">{d.license}</span></td>
+                  <td className="muted" style={{ fontSize: 12 }}>{d.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel title={T('System Capabilities & Decision Flow', 'Kapabilitas Sistem & Alur Keputusan')} subtitle={T('How transactions move from scoring to governance', 'Bagaimana transaksi diproses dari penilaian hingga tata kelola')}>
+        <DagPipeline stages={archStages} label="System capabilities" />
       </Panel>
     </>
   );

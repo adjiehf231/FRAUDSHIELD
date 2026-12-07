@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import type {
+  AlertRecord,
   ApiErrorShape,
   DemoSession,
   HealthResponse,
@@ -35,6 +36,8 @@ export interface CoreWorkspaceProps {
   health: HealthResponse | null;
   txItems: TransactionRecord[];
   txErr: ApiErrorShape | null;
+  alertsList: AlertRecord[];
+  onTransitionAlert: (alertIds: string[], state: 'ACK' | 'NEW') => void;
   replayRun: ReplayRunState | null;
   replayBusy: boolean;
   onStartReplay: () => void;
@@ -137,26 +140,26 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
         <div className="fs-bento">
           <Panel
             title={T('Risk Score Trajectory', 'Lintasan Skor Risiko')}
-            subtitle={T('Committed replay & live decision trace', 'Jejak keputusan replay & live committed')}
+            subtitle={T('Real-time transaction risk trend across recent events', 'Tren skor risiko transaksi terkini')}
             span={8}
           >
             <TrendChart
               points={trendPoints}
-              primaryLabel={T('Committed Risk Score (0–100)', 'Skor Risiko Committed (0–100)')}
-              emptyLabel={T('Start Demo Session & run Live Replay to plot trajectory.', 'Mulai Sesi Demo & jalankan Pemantauan untuk memplot grafik.')}
+              primaryLabel={T('Transaction Risk Score (0–100)', 'Skor Risiko Transaksi (0–100)')}
+              emptyLabel={T('Start a session and run stream or sample data to plot risk trend.', 'Mulai sesi dan jalankan aliran atau data simulasi untuk memplot grafik.')}
             />
           </Panel>
-          <Panel title={T('Band Distribution', 'Distribusi Band')} subtitle={T('Click band to filter queue', 'Klik band untuk memfilter antrean')} span={4}>
+          <Panel title={T('Band Distribution', 'Distribusi Band')} subtitle={T('Click a band to filter the queue', 'Klik band untuk memfilter antrean')} span={4}>
             <DistributionBars buckets={bandBuckets} activeBand={bandFilter} onSelectBand={setBandFilter} />
           </Panel>
         </div>
 
         <div className="fs-bento">
-          <Panel title={T('Priority Transaction Queue', 'Antrean Transaksi Prioritas')} subtitle="GET /api/backend/api/v1/transactions" span={8}>
+          <Panel title={T('Priority Transaction Queue', 'Antrean Transaksi Prioritas')} subtitle={T('Scored transaction ledger (IDR)', 'Buku besar transaksi terskor (IDR)')} span={8}>
             {p.txErr ? (
               <div className="fs-banner warn">{p.txErr.code}: {p.txErr.message}</div>
             ) : filteredTx.length === 0 ? (
-              <div className="fs-inner-surface muted">{T('No transactions matching filter. Run Live Replay to commit events.', 'Belum ada transaksi sesuai filter. Jalankan Pemantauan untuk mencatat event.')}</div>
+              <div className="fs-inner-surface muted">{T('No transactions matching filter. Load sample data or start stream.', 'Belum ada transaksi sesuai filter. Muat data simulasi atau mulai aliran.')}</div>
             ) : (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -186,10 +189,21 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             )}
           </Panel>
 
-          <Panel title={T('Review Desk & Live Probe', 'Meja Tinjauan & Probe Langsung')} subtitle="POST /api/backend/local/poc/score" span={4}>
+          <Panel title={T('Review Desk & Live Probe', 'Meja Tinjauan & Probe Langsung')} subtitle={T('Instant risk scoring simulator', 'Simulator penilaian risiko instan')} span={4}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" className="fs-btn sm" onClick={() => { p.setAmount('65000'); p.setPriorCount('0'); p.setReviewSlots('2'); }}>
+                {T('Normal', 'Normal')}
+              </button>
+              <button type="button" className="fs-btn sm" onClick={() => { p.setAmount('250000'); p.setPriorCount('1'); p.setReviewSlots('1'); }}>
+                {T('Medium', 'Menengah')}
+              </button>
+              <button type="button" className="fs-btn sm" onClick={() => { p.setAmount('12800000'); p.setPriorCount('4'); p.setReviewSlots('1'); }}>
+                {T('Velocity Burst', 'Lonjakan Kecepatan')}
+              </button>
+            </div>
             <div className="fs-inner-surface fs-kv">
               <div className="fs-kv-row"><span className="muted">{T('Selected TX', 'TX Terpilih')}</span><span className="mono">{activeTx ? activeTx.tx_id.slice(0, 12) : '—'}</span></div>
-              <div className="fs-kv-row"><span className="muted">{T('Active Bundle', 'Bundle Aktif')}</span><span className="mono">{p.health?.active_bundle_id || '—'}</span></div>
+              <div className="fs-kv-row"><span className="muted">{T('Active Model', 'Model Aktif')}</span><span className="mono">{p.health?.active_bundle_id || '—'}</span></div>
               <div className="fs-kv-row"><span className="muted">{T('Open Cases', 'Kasus Terbuka')}</span><span className="mono">{p.casesList.length}</span></div>
             </div>
             <form onSubmit={p.onScoreSubmit} style={{ display: 'grid', gap: 10 }}>
@@ -270,7 +284,7 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
 
           <SplitSash label={T('Resize inspector', 'Ubah ukuran inspektur')} value={p.inspWidth} min={260} max={480} defaultVal={340} invert onResize={p.setInspWidth} />
 
-          <Panel title={T('Live Inspector', 'Inspektur Langsung')} subtitle="M03 · M04">
+          <Panel title={T('Live Inspector', 'Inspektur Langsung')} subtitle={T('Decision & Risk Telemetry', 'Telemetri Keputusan & Risiko')}>
             {activeTx ? (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div className="fs-inner-surface" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -305,25 +319,39 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
 
   if (p.section === 'alerts') {
     const readOnlyRole = p.role === 'V';
-    const activeAlert = highRiskRows.find((r) => r.tx_id === selectedTxId) || highRiskRows[0] || null;
+    const alertRows = p.alertsList.length > 0
+      ? p.alertsList
+      : highRiskRows.map((t) => ({
+          id: t.tx_id,
+          decision_id: t.decision_id || '',
+          tx_id: t.tx_id,
+          severity: t.band,
+          state: ackIds.includes(t.tx_id) ? 'ACK' : 'NEW',
+          risk_band: t.band,
+          risk_score: t.risk_score,
+          amount: t.amount,
+          version: 1,
+        }));
+    const activeAlert = alertRows.find((r) => r.id === selectedTxId || r.tx_id === selectedTxId) || alertRows[0] || null;
+    const ackCount = alertRows.filter((a) => a.state === 'ACK').length;
     return (
       <>
         <MetricStrip
           items={[
-            { label: T('Total Alerts', 'Total Peringatan'), value: String(highRiskRows.length), tone: highRiskRows.length > 0 ? 'warn' : 'default' },
-            { label: 'CRITICAL', value: String(highRiskRows.filter((r) => r.band === 'CRITICAL').length), tone: 'bad' },
-            { label: 'HIGH', value: String(highRiskRows.filter((r) => r.band === 'HIGH').length), tone: 'warn' },
-            { label: T('Acknowledged', 'Diakui'), value: String(ackIds.length), tone: 'good' },
+            { label: T('Total Alerts', 'Total Peringatan'), value: String(alertRows.length), tone: alertRows.length > 0 ? 'warn' : 'default' },
+            { label: 'CRITICAL', value: String(alertRows.filter((r) => r.risk_band === 'CRITICAL').length), tone: 'bad' },
+            { label: 'HIGH', value: String(alertRows.filter((r) => r.risk_band === 'HIGH').length), tone: 'warn' },
+            { label: T('Acknowledged', 'Diakui'), value: String(ackCount), tone: 'good' },
           ]}
         />
         {readOnlyRole ? (
-          <div className="fs-banner warn">403 READ_ONLY_ROLE: {T('Viewer role cannot acknowledge alerts.', 'Peran Viewer tidak dapat mengakui peringatan.')}</div>
+          <div className="fs-banner warn">403 READ_ONLY_ROLE: {T('Auditor role cannot acknowledge alerts.', 'Peran Auditor tidak dapat mengakui peringatan.')}</div>
         ) : null}
         <div className="fs-filterbar">
           <button
             type="button"
             className="fs-btn sm"
-            onClick={() => setSelectedAlerts(selectedAlerts.length === highRiskRows.length ? [] : highRiskRows.map((r) => r.tx_id))}
+            onClick={() => setSelectedAlerts(selectedAlerts.length === alertRows.length ? [] : alertRows.map((r) => r.id))}
           >
             {T('Toggle Select All', 'Pilih Semua')}
           </button>
@@ -333,9 +361,13 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             disabled={readOnlyRole || selectedAlerts.length === 0}
             onClick={() => {
               setLastAckUndo(selectedAlerts);
-              setAckIds((prev) => Array.from(new Set([...prev, ...selectedAlerts])));
+              if (p.alertsList.length > 0) {
+                p.onTransitionAlert(selectedAlerts, 'ACK');
+              } else {
+                setAckIds((prev) => Array.from(new Set([...prev, ...selectedAlerts])));
+                p.onToast(T(`Acknowledged ${selectedAlerts.length} alert(s)`, `${selectedAlerts.length} peringatan diakui`));
+              }
               setSelectedAlerts([]);
-              p.onToast(T(`Acknowledged ${selectedAlerts.length} alert(s)`, `${selectedAlerts.length} peringatan diakui`));
             }}
           >
             {T('Acknowledge selected', 'Akui terpilih')} ({selectedAlerts.length})
@@ -345,7 +377,11 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             className="fs-btn sm"
             disabled={readOnlyRole || lastAckUndo.length === 0}
             onClick={() => {
-              setAckIds((prev) => prev.filter((id) => !lastAckUndo.includes(id)));
+              if (p.alertsList.length > 0) {
+                p.onTransitionAlert(lastAckUndo, 'NEW');
+              } else {
+                setAckIds((prev) => prev.filter((id) => !lastAckUndo.includes(id)));
+              }
               setLastAckUndo([]);
             }}
           >
@@ -355,8 +391,8 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
 
         <div className="fs-split-two" style={{ '--insp-w': `${p.inspWidth}px` } as CSSProperties}>
           <Panel title={T('Alert Triage Queue', 'Antrean Triase Peringatan')} subtitle={T('HIGH & CRITICAL risk queue', 'Antrean risiko TINGGI & KRITIS')}>
-            {highRiskRows.length === 0 ? (
-              <div className="fs-inner-surface muted">{T('No high/critical alerts in current scope. Run Live Replay first.', 'Belum ada peringatan tinggi/kritis. Jalankan Pemantauan langsung dahulu.')}</div>
+            {alertRows.length === 0 ? (
+              <div className="fs-inner-surface muted">{T('No high/critical alerts in current scope. Load sample data or run stream.', 'Belum ada peringatan tinggi/kritis. Muat data simulasi atau jalankan aliran transaksi.')}</div>
             ) : (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -364,26 +400,25 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
                     <tr><th aria-label="Select" /><th>TX ID</th><th>Band</th><th>State</th><th className="num">Amount</th></tr>
                   </thead>
                   <tbody>
-                    {highRiskRows.map((tx) => {
-                      const isAck = ackIds.includes(tx.tx_id);
-                      const checked = selectedAlerts.includes(tx.tx_id);
+                    {alertRows.map((al) => {
+                      const checked = selectedAlerts.includes(al.id);
                       return (
-                        <tr key={tx.tx_id} onClick={() => setSelectedTxId(tx.tx_id)} style={{ cursor: 'pointer' }}>
+                        <tr key={al.id} onClick={() => setSelectedTxId(al.id)} style={{ cursor: 'pointer', background: activeAlert?.id === al.id ? 'var(--selected)' : undefined }}>
                           <td onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={(e) =>
                                 setSelectedAlerts((prev) =>
-                                  e.target.checked ? [...prev, tx.tx_id] : prev.filter((id) => id !== tx.tx_id),
+                                  e.target.checked ? [...prev, al.id] : prev.filter((id) => id !== al.id),
                                 )
                               }
                             />
                           </td>
-                          <td className="mono">{tx.tx_id}</td>
-                          <td><RiskTag band={tx.band} /></td>
-                          <td className="mono">{isAck ? 'ACK' : 'OPEN'}</td>
-                          <td className="num mono">{tx.amount.toLocaleString('en-US')}</td>
+                          <td className="mono">{al.tx_id}</td>
+                          <td><RiskTag band={al.risk_band} /></td>
+                          <td className="mono">{al.state}</td>
+                          <td className="num mono">{al.amount.toLocaleString('en-US')}</td>
                         </tr>
                       );
                     })}
@@ -393,13 +428,14 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             )}
           </Panel>
           <SplitSash label={T('Resize alert inspector', 'Ubah ukuran inspektur')} value={p.inspWidth} min={260} max={480} defaultVal={340} invert onResize={p.setInspWidth} />
-          <Panel title={T('Alert Inspector', 'Inspektur Peringatan')} subtitle="M07">
+          <Panel title={T('Alert Inspector', 'Inspektur Peringatan')} subtitle={T('Triage & Escalation', 'Triase & Eskalasi')}>
             {activeAlert ? (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div className="fs-inner-surface fs-kv">
                   <div className="fs-kv-row"><span className="muted">TX ID</span><span className="mono">{activeAlert.tx_id}</span></div>
-                  <div className="fs-kv-row"><span className="muted">Band</span><RiskTag band={activeAlert.band} /></div>
+                  <div className="fs-kv-row"><span className="muted">Band</span><RiskTag band={activeAlert.risk_band} /></div>
                   <div className="fs-kv-row"><span className="muted">Score</span><span className="mono">{activeAlert.risk_score ?? 'N/A'}</span></div>
+                  <div className="fs-kv-row"><span className="muted">State</span><span className="mono">{activeAlert.state}</span></div>
                 </div>
                 <button
                   type="button"
@@ -450,10 +486,10 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
 
         <SplitSash label={T('Resize case queue', 'Ubah ukuran antrean')} value={p.queueWidth} min={180} max={360} defaultVal={230} onResize={p.setQueueWidth} />
 
-        <Panel title={T('Evidence workspace', 'Ruang bukti')} subtitle="M08 · POST /api/v1/cases">
+        <Panel title={T('Evidence workspace', 'Ruang bukti')} subtitle={T('Case Investigation & Notes', 'Investigasi Kasus & Catatan')}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="fs-btn sm" onClick={() => p.onSectionChange('transactions')}>{T('Inspect TX', 'Lihat TX')}</button>
-            <button type="button" className="fs-btn sm" onClick={() => p.onSectionChange('explainability')}>{T('SHAP Trace', 'Jejak SHAP')}</button>
+            <button type="button" className="fs-btn sm" onClick={() => p.onSectionChange('explainability')}>{T('Risk Attribution', 'Atribusi Risiko')}</button>
           </div>
           <form onSubmit={p.onCreateCase} style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -461,13 +497,12 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
                 <span className="eyebrow">{T('Disposition', 'Disposisi')}</span>
                 <select className="fs-select" value={p.caseDisposition} onChange={(e) => p.setCaseDisposition(e.target.value)}>
                   <option value="FRAUD">FRAUD</option>
-                  <option value="CONFIRMED_FRAUD">CONFIRMED_FRAUD</option>
-                  <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
-                  <option value="ESCALATED">ESCALATED</option>
+                  <option value="LEGITIMATE">LEGITIMATE</option>
+                  <option value="INCONCLUSIVE">INCONCLUSIVE</option>
                 </select>
               </label>
               <label style={{ display: 'grid', gap: 4 }}>
-                <span className="eyebrow">{T('Decision UUID', 'UUID Keputusan')}</span>
+                <span className="eyebrow">{T('Decision ID', 'ID Keputusan')}</span>
                 <input className="fs-input" placeholder="UUID…" value={p.selectedDecisionId} onChange={(e) => p.onSelectDecisionId(e.target.value)} />
               </label>
             </div>
@@ -503,7 +538,7 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
 
         <SplitSash label={T('Resize decision inspector', 'Ubah ukuran inspektur')} value={p.inspWidth} min={240} max={480} defaultVal={330} invert onResize={p.setInspWidth} />
 
-        <Panel title={T('Decision & maker-checker', 'Keputusan & maker-checker')} subtitle="POST /api/v1/cases/{id}/decision">
+        <Panel title={T('Decision & maker-checker', 'Keputusan & maker-checker')} subtitle={T('Dual-Control Sign-Off', 'Persetujuan Kontrol Ganda')}>
           <div className="fs-gov-stepper">
             {steps.map((s, idx) => (
               <div key={s} className={`fs-gov-step${idx <= doneIdx ? ' is-done' : ''}`}>{s}</div>
@@ -543,7 +578,7 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
     <>
       <Panel
         title={T('Live Transaction Monitoring', 'Pemantauan Transaksi Langsung')}
-        subtitle="POST /api/v1/replay/start · /batch · /control"
+        subtitle={T('16-Slot Stream & Batch Controls', 'Kontrol Aliran & Batch 16-Slot')}
         actions={
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="fs-btn primary sm" disabled={p.replayBusy || p.viewState === 'stale'} onClick={p.onStartReplay}>{T('Start Run', 'Mulai Run')}</button>
@@ -575,7 +610,7 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
         </div>
       </Panel>
       <div className="fs-bento">
-        <Panel title={T('Committed Event Stream', 'Aliran Event Committed')} subtitle={`${txItems.length} events`} span={8}>
+        <Panel title={T('Event Stream', 'Aliran Transaksi')} subtitle={`${txItems.length} ${T('events', 'transaksi')}`} span={8}>
           <div className="fs-tablewrap">
             <table className="fs-table">
               <thead><tr><th>TX ID</th><th>Band</th><th>Action</th><th className="num">Amount</th></tr></thead>
@@ -592,7 +627,7 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             </table>
           </div>
         </Panel>
-        <Panel title={T('Slot Decision Inspector', 'Inspektur Keputusan Slot')} subtitle="M02" span={4}>
+        <Panel title={T('Slot Decision Inspector', 'Inspektur Keputusan Slot')} subtitle={T('Selected Slot Telemetry', 'Telemetri Slot Terpilih')} span={4}>
           {slotTx ? (
             <div style={{ display: 'grid', gap: 10 }}>
               <RiskGauge score={slotTx.risk_score} />

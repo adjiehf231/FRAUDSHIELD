@@ -8,6 +8,7 @@ import type {
   ExplanationResponse,
   HealthResponse,
   NetworkGraphResponse,
+  PolicyVersionRecord,
   QuotaItem,
   ScoreResponse,
   StrategySimResponse,
@@ -62,6 +63,8 @@ export interface IntelligenceViewsProps {
   setPolicyHash: (v: string) => void;
   policyState: string;
   setPolicyState: (v: string) => void;
+  policiesList: PolicyVersionRecord[];
+  onCreatePolicyDraft: (name: string, threshold: number) => void;
   onPolicyDecision: (act: 'APPROVED' | 'RETURNED') => void;
   quotaItems: QuotaItem[];
   quotaErr: ApiErrorShape | null;
@@ -95,7 +98,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
       <div className="fs-bento">
         <Panel
           title={T('Entity Relationship Map', 'Peta Relasi Entitas')}
-          subtitle="GET /api/v1/network/graph · max 200 nodes · depth 2"
+          subtitle={T('Connected accounts, devices & merchants (depth 2)', 'Akun, perangkat & merchant terhubung (kedalaman 2)')}
           span={8}
           actions={
             <div style={{ display: 'flex', gap: 6 }}>
@@ -130,7 +133,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
             </div>
           )}
         </Panel>
-        <Panel title={T('Entity Inspector', 'Inspektur Entitas')} subtitle="M06 · Bounded Subgraph" span={4}>
+        <Panel title={T('Entity Inspector', 'Inspektur Entitas')} subtitle={T('Graph Topology Summary', 'Ringkasan Topologi Graf')} span={4}>
           <div className="fs-inner-surface fs-kv mono">
             <div className="fs-kv-row"><span className="muted">Nodes</span><span>{nodes.length} / {p.graphData?.cap_nodes ?? 200}</span></div>
             <div className="fs-kv-row"><span className="muted">Edges</span><span>{edges.length} / {p.graphData?.cap_edges ?? 400}</span></div>
@@ -155,28 +158,28 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
 
   if (p.section === 'engine') {
     const stages = [
-      { id: 's1', code: 'S1', title: T('Input Validation', 'Validasi Input'), status: 'ok' as const, detail: 'Pydantic strict schema + non-negative bounds check.' },
-      { id: 's2', code: 'S2', title: T('Feature Assembly', 'Perakitan Fitur'), status: 'ok' as const, detail: 'Chronological 24h velocity & amount parity (Q13 leak-free).' },
-      { id: 's3', code: 'S3', title: T('Champion Model', 'Model Juara'), status: 'info' as const, detail: `Bundle ${p.health?.active_bundle_id || 'g0b-poc-two-tree-v1'} raw margin.` },
-      { id: 's4', code: 'S4', title: T('Calibration', 'Kalibrasi'), status: 'ok' as const, detail: 'Isotonic/Sigmoid probability calibration (Q33a verified).' },
-      { id: 's5', code: 'S5', title: T('Policy & Quota', 'Kebijakan & Kuota'), status: 'warn' as const, detail: 'Threshold + atomic review slot admission check.' },
-      { id: 's6', code: 'S6', title: T('Decision Trace', 'Jejak Keputusan'), status: 'ok' as const, detail: 'Immutable fs_private.decisions record + SHAP eligibility.' },
+      { id: 's1', code: 'S1', title: T('Input Validation', 'Validasi Input'), status: 'ok' as const, detail: T('Strict schema & non-negative bounds validation.', 'Validasi skema ketat & batas non-negatif.') },
+      { id: 's2', code: 'S2', title: T('Feature Assembly', 'Perakitan Fitur'), status: 'ok' as const, detail: T('24h causal velocity & transaction amount assembly.', 'Perakitan fitur kecepatan 24 jam & nominal transaksi.') },
+      { id: 's3', code: 'S3', title: T('Risk Model', 'Model Risiko'), status: 'info' as const, detail: `${T('Active model', 'Model aktif')}: ${p.health?.active_bundle_id || 'paysim-xgb-v1'}` },
+      { id: 's4', code: 'S4', title: T('Calibration', 'Kalibrasi'), status: 'ok' as const, detail: T('Calibrated fraud probability mapping (0–100%).', 'Pemetaan probabilitas fraud terkalibrasi (0–100%).') },
+      { id: 's5', code: 'S5', title: T('Policy & Capacity', 'Kebijakan & Kapasitas'), status: 'warn' as const, detail: T('Threshold & review slot capacity evaluation.', 'Evaluasi ambang batas & kapasitas tinjauan.') },
+      { id: 's6', code: 'S6', title: T('Decision Trace', 'Jejak Keputusan'), status: 'ok' as const, detail: T('Auditable decision record & SHAP attribution.', 'Rekaman keputusan & atribusi fitur SHAP.') },
     ];
     return (
       <>
         <MetricStrip
           items={[
-            { label: T('Active Bundle', 'Bundle Aktif'), value: p.health?.active_bundle_id || 'g0b-poc', tone: 'good' },
-            { label: T('Derived Score', 'Skor Terhitung'), value: p.derivedScore != null ? `${p.derivedScore}/100` : 'READY', tone: 'default' },
-            { label: T('Action', 'Aksi'), value: p.scoreRes?.action || '—', tone: 'info' as 'default' },
+            { label: T('Active Model', 'Model Aktif'), value: p.health?.active_bundle_id || 'paysim-xgb-v1', tone: 'good' },
+            { label: T('Derived Score', 'Skor Terhitung'), value: p.derivedScore != null ? `${Math.round(p.derivedScore)}/100` : T('READY', 'SIAP'), tone: 'default' },
+            { label: T('Action', 'Aksi'), value: p.scoreRes?.action || '—', tone: 'default' },
             { label: T('Latency', 'Latensi'), value: p.scoreRes?.latency_ms != null ? `${p.scoreRes.latency_ms}ms` : '<15ms', tone: 'good' },
           ]}
         />
         <div className="fs-bento">
-          <Panel title={T('6-Stage Scoring Pipeline DAG', 'DAG Pipeline Skor 6-Tahap')} subtitle="M04 · Deterministic Decision Engine" span={7}>
+          <Panel title={T('6-Stage Scoring Pipeline', 'Alur Mesin Skor 6-Tahap')} subtitle={T('Deterministic Risk Decision Flow', 'Alur Keputusan Risiko Deterministik')} span={7}>
             <DagPipeline stages={stages} label={T('Scoring pipeline stages', 'Tahap pipeline skor')} />
           </Panel>
-          <Panel title={T('Disposition & Live Probe', 'Disposisi & Probe Langsung')} subtitle="POST /api/backend/local/poc/score" span={5}>
+          <Panel title={T('Disposition & Live Probe', 'Disposisi & Probe Langsung')} subtitle={T('Instant risk evaluation', 'Evaluasi risiko instan')} span={5}>
             <form onSubmit={p.onScoreSubmit} style={{ display: 'grid', gap: 10 }}>
               <label htmlFor="eng-amount" style={{ display: 'grid', gap: 4 }}>
                 <span className="eyebrow">{T('Amount (IDR)', 'Nominal (IDR)')}</span>
@@ -214,12 +217,12 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
         />
         <div className="fs-bento">
           <Panel
-            title={T('SHAP Contribution Waterfall', 'Waterfall Kontribusi SHAP')}
-            subtitle="M05 · GET /api/v1/decisions/{id}/explanation"
+            title={T('Feature Attribution Waterfall', 'Waterfall Atribusi Fitur')}
+            subtitle={T('Additive SHAP contributions per decision', 'Kontribusi SHAP aditif per keputusan')}
             span={7}
             actions={
               <div style={{ display: 'flex', gap: 6 }}>
-                <input className="fs-input" style={{ width: 220 }} placeholder="Decision UUID…" value={p.selectedDecisionId} onChange={(e) => p.onSelectDecisionId(e.target.value)} />
+                <input className="fs-input" style={{ width: 220 }} placeholder={T('Decision ID…', 'ID Keputusan…')} value={p.selectedDecisionId} onChange={(e) => p.onSelectDecisionId(e.target.value)} />
                 <button type="button" className="fs-btn primary sm" onClick={p.onLoadExplanation}>{T('Load', 'Muat')}</button>
               </div>
             }
@@ -229,10 +232,10 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
             ) : p.expData && p.expData.contributions.length > 0 ? (
               <WaterfallChart contributions={p.expData.contributions} baseMargin={p.expData.base_margin} />
             ) : (
-              <div className="fs-inner-surface muted">{T('Select a scored transaction or enter Decision UUID to plot waterfall.', 'Pilih transaksi berskor atau masukkan Decision UUID untuk memplot waterfall.')}</div>
+              <div className="fs-inner-surface muted">{T('Select a scored transaction or enter Decision ID to view feature attribution.', 'Pilih transaksi berskor atau masukkan ID Keputusan untuk melihat atribusi fitur.')}</div>
             )}
           </Panel>
-          <Panel title={T('Feature Contribution Table', 'Tabel Kontribusi Fitur')} subtitle="Additive Evidence (Q24/Q35a)" span={5}>
+          <Panel title={T('Feature Contribution Table', 'Tabel Kontribusi Fitur')} subtitle={T('Exact Log-Odds Breakdown', 'Rincian Log-Odds Fitur')} span={5}>
             {p.expData && p.expData.contributions.length > 0 ? (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -270,7 +273,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
 
     return (
       <div className="fs-bento">
-        <Panel title={T('Rule Editor & Threshold Histogram', 'Editor Aturan & Histogram Ambang')} subtitle="POST /api/v1/policies/{id}/approve" span={7}>
+        <Panel title={T('Rule Editor & Threshold Histogram', 'Editor Aturan & Histogram Ambang')} subtitle={T('Interactive risk threshold & dual-control policy editor', 'Editor ambang risiko & kebijakan kontrol ganda')} span={7}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="eyebrow">{T('Candidate Threshold (0–100)', 'Ambang Kandidat (0–100)')}</span>
             <span className="mono">{hits}/{scored.length} hits</span>
@@ -286,21 +289,44 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
           </div>
           <input type="range" min={0} max={100} value={p.policyThreshold} onChange={(e) => { p.setPolicyThreshold(Number(e.target.value)); p.setPolicyState('DRAFT'); }} />
           <pre className="fs-inner-surface mono" style={{ margin: 0, fontSize: 12 }}>{`WHEN risk_score >= ${p.policyThreshold}\nTHEN REVIEW\nELSE baseline_action`}</pre>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <input className="fs-input" placeholder="Policy Version UUID" value={p.policyVersionId} onChange={(e) => p.setPolicyVersionId(e.target.value)} />
-            <input className="fs-input" placeholder="64-hex target_hash" value={p.policyHash} onChange={(e) => p.setPolicyHash(e.target.value)} />
-          </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <span className="fs-tag info">STATE: {p.policyState}</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T(`Dry-run: ${hits} transactions impacted`, `Dry-run: ${hits} transaksi terdampak`))}>{T('Dry-run', 'Uji Kering')}</button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="fs-btn sm" onClick={() => p.onCreatePolicyDraft(`threshold-${p.policyThreshold}`, p.policyThreshold)}>{T('Save Draft', 'Simpan Draf')}</button>
+              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T(`Dry-run: ${hits} transactions impacted`, `Uji Kering: ${hits} transaksi terdampak`))}>{T('Dry-run', 'Uji Kering')}</button>
               <button type="button" className="fs-btn primary sm" onClick={() => p.onPolicyDecision('APPROVED')}>{T('Approve', 'Setujui')}</button>
               <button type="button" className="fs-btn sm" onClick={() => p.onPolicyDecision('RETURNED')}>{T('Return', 'Kembalikan')}</button>
             </div>
           </div>
+          {p.policiesList.length > 0 ? (
+            <div className="fs-tablewrap">
+              <table className="fs-table">
+                <thead><tr><th>{T('Policy', 'Kebijakan')}</th><th>{T('Version', 'Versi')}</th><th>{T('Status', 'Status')}</th></tr></thead>
+                <tbody>
+                  {p.policiesList.map((pol) => (
+                    <tr
+                      key={pol.policy_version_id}
+                      onClick={() => {
+                        p.setPolicyVersionId(pol.policy_version_id);
+                        p.setPolicyHash(pol.target_hash);
+                        p.setPolicyState(pol.status);
+                        const thr = Number((pol.config as Record<string, unknown>)?.score_threshold);
+                        if (Number.isFinite(thr)) p.setPolicyThreshold(thr);
+                      }}
+                      style={{ cursor: 'pointer', background: p.policyVersionId === pol.policy_version_id ? 'var(--selected)' : undefined }}
+                    >
+                      <td className="mono">{pol.name}</td>
+                      <td className="mono">v{pol.version}</td>
+                      <td><span className="fs-tag info">{pol.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </Panel>
 
-        <Panel title={T('Version Comparison & System Quota', 'Perbandingan Versi & Kuota Sistem')} subtitle="M09 · GET /api/v1/system/quota" span={5}>
+        <Panel title={T('Version Comparison & Capacity Quotas', 'Perbandingan Versi & Kuota Kapasitas')} subtitle={T('Baseline diff & operational limits', 'Perbandingan baseline & batas operasional')} span={5}>
           <div className="fs-diff">
             <span className="muted">- baseline_threshold = 70</span>
             <span style={{ color: 'var(--green)' }}>+ candidate_threshold = {p.policyThreshold}</span>
@@ -329,7 +355,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
   if (p.section === 'strategy') {
     return (
       <div className="fs-bento">
-        <Panel title={T('Scenario Assumptions', 'Asumsi Skenario')} subtitle="M10 · POST /api/v1/strategy/simulate" span={5}>
+        <Panel title={T('Scenario Assumptions', 'Asumsi Skenario')} subtitle={T('Expected-loss & review capacity modeling', 'Pemodelan kerugian & kapasitas tinjauan')} span={5}>
           <form onSubmit={p.onRunStrategy} style={{ display: 'grid', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <label style={{ display: 'grid', gap: 3 }}>
@@ -377,7 +403,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
           </form>
         </Panel>
 
-        <Panel title={T('Baseline vs Candidate Cost-Frontier', 'Baseline vs Kandidat Kurva Biaya')} subtitle="fs_private.scenario_runs" span={7}>
+        <Panel title={T('Baseline vs Candidate Cost-Frontier', 'Baseline vs Kandidat Kurva Biaya')} subtitle={T('Net financial impact & capacity feasibility', 'Dampak finansial bersih & kelayakan kapasitas')} span={7}>
           {p.strSim ? (
             <div style={{ display: 'grid', gap: 10 }}>
               {!p.strSim.feasible ? (
@@ -430,14 +456,14 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
         ]}
       />
       <div className="fs-bento">
-        <Panel title={T('Source-Order Cohorts', 'Kohor Urutan Sumber')} subtitle="GET /api/v1/analytics/cohorts" span={8}>
+        <Panel title={T('Source-Order Cohorts', 'Kohor Urutan Transaksi')} subtitle={T('Risk score trend across cohort window', 'Tren skor risiko pada jendela kohor')} span={8}>
           <TrendChart
             points={p.txItems.map((t, i) => ({ label: `#${i + 1}`, value: t.risk_score ?? 0 }))}
             primaryLabel={T('Cohort Risk Trajectory', 'Lintasan Risiko Kohor')}
             emptyLabel={T('No cohort series yet.', 'Belum ada seri kohor.')}
           />
         </Panel>
-        <Panel title={T('Cohort Breakdown', 'Rincian Kohor')} subtitle="M11" span={4}>
+        <Panel title={T('Cohort Breakdown', 'Rincian Kohor')} subtitle={T('Risk Tier Distribution', 'Distribusi Tingkat Risiko')} span={4}>
           <DistributionBars
             buckets={[
               { band: 'HIGH_RISK', count: p.cohorts?.high_risk_events ?? 0, tone: 'warn' },

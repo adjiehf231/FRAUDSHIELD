@@ -20,13 +20,17 @@ import {
   controlReplay,
   createCase,
   createDemoSession,
+  createPolicyDraft,
+  fetchAlerts,
   fetchAnalyticsCohorts,
   fetchBackendHealth,
+  fetchCases,
   fetchDataEda,
   fetchDecisionExplanation,
   fetchMlExperiments,
   fetchModelRegistry,
   fetchNetworkGraph,
+  fetchPolicies,
   fetchSystemQuota,
   fetchSystemTelemetry,
   fetchTransactions,
@@ -36,6 +40,8 @@ import {
   seedSyntheticDemo,
   simulateStrategy,
   startReplay,
+  transitionAlert,
+  type AlertRecord,
   type ApiErrorShape,
   type CohortsResponse,
   type DemoSession,
@@ -44,6 +50,7 @@ import {
   type HealthResponse,
   type ModelRegistryResponse,
   type NetworkGraphResponse,
+  type PolicyVersionRecord,
   type QuotaItem,
   type ReplayRunState,
   type ScoreResponse,
@@ -96,6 +103,8 @@ export default function RiskWorkbenchPage() {
   const [caseReason, setCaseReason] = useState('');
   const [casesList, setCasesList] = useState<LocalCaseDraft[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
+  const [alertsList, setAlertsList] = useState<AlertRecord[]>([]);
+  const [policiesList, setPoliciesList] = useState<PolicyVersionRecord[]>([]);
 
   const [policyThreshold, setPolicyThreshold] = useState(75);
   const [policyVersionId, setPolicyVersionId] = useState('');
@@ -159,7 +168,7 @@ export default function RiskWorkbenchPage() {
       setTxLoading(false);
 
       if (activeSess) {
-        const [qRes, gRes, cRes, mRes, eRes, rRes, tTel] = await Promise.all([
+        const [qRes, gRes, cRes, mRes, eRes, rRes, tTel, aRes, csRes, pRes] = await Promise.all([
           fetchSystemQuota(activeSess),
           fetchNetworkGraph(activeSess),
           fetchAnalyticsCohorts(activeSess),
@@ -167,6 +176,9 @@ export default function RiskWorkbenchPage() {
           fetchDataEda(activeSess),
           fetchModelRegistry(activeSess),
           fetchSystemTelemetry(activeSess),
+          fetchAlerts(activeSess),
+          fetchCases(activeSess),
+          fetchPolicies(activeSess),
         ]);
         if (qRes.ok) {
           setQuotaItems(qRes.items);
@@ -181,10 +193,34 @@ export default function RiskWorkbenchPage() {
         if (eRes.ok) setEdaData(eRes.eda);
         if (rRes.ok && rRes.data) setRegistryData(rRes.data);
         if (tTel.ok && tTel.data) setTelemetryData(tTel.data);
+        if (aRes.ok) setAlertsList(aRes.items);
+        if (csRes.ok) setCasesList(csRes.items as unknown as LocalCaseDraft[]);
+        if (pRes.ok) {
+          setPoliciesList(pRes.items);
+          if (pRes.items[0]) {
+            setPolicyVersionId((prev) => prev || pRes.items[0].policy_version_id);
+            setPolicyHash((prev) => prev || pRes.items[0].target_hash);
+          }
+        }
       }
     },
     [session],
   );
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem('fs_local_session');
+      if (saved) {
+        const parsed = JSON.parse(saved) as DemoSession;
+        if (parsed?.access_token && parsed?.scope_id) {
+          setSession(parsed);
+          setEnteredWorkstation(true);
+        }
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+  }, []);
 
   useEffect(() => {
     void refreshStatus(session);
@@ -193,6 +229,17 @@ export default function RiskWorkbenchPage() {
   useEffect(() => {
     document.getElementById('main')?.scrollTo({ top: 0 });
   }, [section]);
+
+  useEffect(() => {
+    if (section === 'explainability' && session && selectedDecisionId.trim() && explData?.decision_id !== selectedDecisionId.trim()) {
+      void fetchDecisionExplanation(session, selectedDecisionId.trim()).then((res) => {
+        if (res.ok && res.data) {
+          setExplData(res.data);
+          setExplErr(null);
+        }
+      });
+    }
+  }, [section, session, selectedDecisionId, explData?.decision_id]);
 
   const [enteredWorkstation, setEnteredWorkstation] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -204,8 +251,9 @@ export default function RiskWorkbenchPage() {
     const res = await createDemoSession(scopeProfile);
     if (res.ok && res.data) {
       setSession(res.data);
+      try { window.sessionStorage.setItem('fs_local_session', JSON.stringify(res.data)); } catch { /* noop */ }
       setEnteredWorkstation(true);
-      pushToast(T(`Demo session active (${res.data.scope_id.slice(0, 8)}…)`, `Sesi demo aktif (${res.data.scope_id.slice(0, 8)}…)`));
+      pushToast(T('Session active', 'Sesi aktif'));
       void refreshStatus(res.data);
     } else {
       const errText = `${res.error?.code || 'SESSION_ERROR'}: ${res.error?.message}`;
@@ -213,6 +261,12 @@ export default function RiskWorkbenchPage() {
       pushToast(errText, 'bad');
     }
     setLoginBusy(false);
+  }
+
+  function handleSignOut() {
+    try { window.sessionStorage.removeItem('fs_local_session'); } catch { /* noop */ }
+    setSession(null);
+    setEnteredWorkstation(false);
   }
 
   async function handleScoreSubmit(e: FormEvent) {
@@ -438,6 +492,41 @@ export default function RiskWorkbenchPage() {
     setSeedBusy(false);
   }
 
+  async function handleTransitionAlert(alertIds: string[], nextState: 'ACK' | 'NEW') {
+    if (!session || alertIds.length === 0) return;
+    const results = await Promise.all(alertIds.map((id) => transitionAlert(session, id, nextState)));
+    const firstErr = results.find((r) => !r.ok)?.error;
+    if (firstErr) {
+      pushToast(`${firstErr.code}: ${firstErr.message}`, 'bad');
+      return;
+    }
+    pushToast(
+      nextState === 'ACK'
+        ? T(`Acknowledged ${alertIds.length} alert(s)`, `${alertIds.length} peringatan diakui`)
+        : T(`Reopened ${alertIds.length} alert(s)`, `${alertIds.length} peringatan dibuka kembali`),
+    );
+    await refreshStatus(session);
+  }
+
+  async function handleCreatePolicyDraft(name: string, threshold: number) {
+    if (!session) {
+      pushToast(T('Start a session first.', 'Mulai sesi terlebih dahulu.'), 'warn');
+      return;
+    }
+    const res = await createPolicyDraft(session, name, threshold);
+    if (res.ok && res.data) {
+      const pvId = String(res.data.policy_version_id || '');
+      const hash = String(res.data.target_hash || '');
+      if (pvId) setPolicyVersionId(pvId);
+      if (hash) setPolicyHash(hash);
+      setPolicyState('SUBMITTED');
+      pushToast(T('Policy draft saved', 'Draf kebijakan disimpan'));
+      await refreshStatus(session);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -446,10 +535,10 @@ export default function RiskWorkbenchPage() {
         : null;
 
   const backendLabel = healthLoading
-    ? 'CHECKING_BACKEND'
+    ? T('Connecting…', 'Menghubungkan…')
     : health
-      ? `CONNECTED · ${health.runtime_mode || 'LOCAL'} · DB=${health.db_bound ? 'BOUND' : 'UNBOUND'}`
-      : `OFFLINE (${healthErr?.code || 'UNREACHABLE'})`;
+      ? `${T('Online', 'Aktif')} · ${health.active_bundle_id || 'paysim-xgb-v1'}`
+      : T('Offline', 'Luring');
 
   const activeCase = casesList.find((c) => c.case_id === activeCaseId) || casesList[0] || null;
   const highRiskRows = txItems.filter((t) => t.band === 'HIGH' || t.band === 'CRITICAL');
@@ -482,24 +571,29 @@ export default function RiskWorkbenchPage() {
       <div className="fs-panel" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span className={`fs-tag ${session ? 'good' : 'warn'}`}>
-            {session ? `SESSION ${session.scope_id.slice(0, 8)}…` : T('NO ACTIVE SESSION', 'BELUM ADA SESI AKTIF')}
+            {session ? T('ACTIVE WORKSPACE', 'WORKSPACE AKTIF') : T('READ-ONLY PREVIEW', 'PRATINJAU BACA-SAJA')}
           </span>
           <span className="muted" style={{ fontSize: 12 }}>
             {session
-              ? T('Bearer token active for Replay, Cases, Network & MLOps APIs.', 'Token Bearer aktif untuk API Replay, Kasus, Jaringan & MLOps.')
-              : T('Start a scoped demo session to unlock live Postgres endpoints.', 'Mulai sesi demo tercakup untuk mengaktifkan endpoint Postgres langsung.')}
+              ? T('Live scoring, alerts, cases, and risk analytics are enabled.', 'Skor langsung, peringatan, kasus, dan analitik risiko aktif.')
+              : T('Start an analyst session to enable live investigation and case actions.', 'Mulai sesi analis untuk mengaktifkan investigasi dan tindakan kasus.')}
           </span>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="fs-btn primary sm" onClick={() => void handleBootstrapSession()}>
-            {session ? T('New Session', 'Sesi Baru') : T('Start Demo Session', 'Mulai Sesi Demo')}
+            {session ? T('New Session', 'Sesi Baru') : T('Start Session', 'Mulai Sesi')}
           </button>
           <button type="button" className="fs-btn sm" disabled={!session || seedBusy} onClick={() => void handleSeedSynthetic()}>
-            {seedBusy ? T('Seeding DS-D…', 'Memuat DS-D…') : T('Seed & Test DS-D', 'Uji Data Sintetis (DS-D)')}
+            {seedBusy ? T('Loading Sample…', 'Memuat Sampel…') : T('Load Sample Data', 'Muat Data Simulasi')}
           </button>
           <button type="button" className="fs-btn sm" onClick={() => void refreshStatus()}>
-            {T('Refresh API', 'Segarkan API')}
+            {T('Refresh', 'Segarkan')}
           </button>
+          {session ? (
+            <button type="button" className="fs-btn sm" onClick={handleSignOut}>
+              {T('Sign Out', 'Keluar')}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -520,28 +614,28 @@ export default function RiskWorkbenchPage() {
       <MetricStrip
         items={[
           {
-            label: T('Serving Status', 'Status Serving'),
-            value: viewState === 'loading' || healthLoading ? '…' : health ? health.status.toUpperCase() : 'OFFLINE',
-            note: health?.active_bundle_id || T('No active bundle', 'Belum ada bundle aktif'),
+            label: T('Risk Engine', 'Mesin Risiko'),
+            value: viewState === 'loading' || healthLoading ? '…' : health ? T('READY', 'SIAP') : T('OFFLINE', 'LURING'),
+            note: health?.active_bundle_id || T('No active model', 'Belum ada model aktif'),
             tone: health?.status === 'ok' ? 'good' : 'warn',
             spark: [88, 92, 95, 94, 98, 99],
           },
           {
-            label: T('Database Binding', 'Koneksi Database'),
-            value: viewState === 'loading' || healthLoading ? '…' : health?.db_bound ? 'BOUND' : 'UNBOUND',
-            note: health?.runtime_mode || 'LOCAL',
+            label: T('Data Store', 'Penyimpanan Data'),
+            value: viewState === 'loading' || healthLoading ? '…' : health?.db_bound ? T('CONNECTED', 'TERHUBUNG') : T('DISCONNECTED', 'TERPUTUS'),
+            note: T('Currency: IDR · Timezone: UTC', 'Mata uang: IDR · Zona waktu: UTC'),
             tone: health?.db_bound ? 'good' : 'warn',
             spark: [100, 100, 100, 100, 100],
           },
           {
-            label: T('Replay Cursor', 'Kursor Replay'),
-            value: replayRun ? `${replayRun.cursor}/16` : 'IDLE',
-            note: replayRun ? replayRun.state : 'POST /api/v1/replay/start',
+            label: T('Stream Progress', 'Progres Aliran'),
+            value: replayRun ? `${replayRun.cursor}/16` : T('READY', 'SIAP'),
+            note: replayRun ? replayRun.state : T('16-event transaction window', 'Jendela 16 transaksi'),
             tone: replayRun?.state === 'RUNNING' ? 'good' : 'default',
             spark: [0, 2, 4, 6, replayRun?.cursor ?? 0],
           },
           {
-            label: T('Committed Transactions', 'Transaksi Committed'),
+            label: T('Processed Transactions', 'Transaksi Diproses'),
             value: txLoading ? '…' : String(txItems.length),
             note: `${highRiskRows.length} ${T('high/critical', 'tinggi/kritis')}`,
             tone: txErr ? 'warn' : 'default',
@@ -561,6 +655,8 @@ export default function RiskWorkbenchPage() {
           health={health}
           txItems={txItems}
           txErr={txErr}
+          alertsList={alertsList}
+          onTransitionAlert={(ids, st) => void handleTransitionAlert(ids, st)}
           replayRun={replayRun}
           replayBusy={replayBusy}
           onStartReplay={() => void handleStartReplay()}
@@ -628,6 +724,8 @@ export default function RiskWorkbenchPage() {
           setPolicyHash={setPolicyHash}
           policyState={policyState}
           setPolicyState={setPolicyState}
+          policiesList={policiesList}
+          onCreatePolicyDraft={(name, thr) => void handleCreatePolicyDraft(name, thr)}
           onPolicyDecision={(act) => void handlePolicyDecision(act)}
           quotaItems={quotaItems}
           quotaErr={quotaErr}
@@ -661,6 +759,7 @@ export default function RiskWorkbenchPage() {
             active_pointers: registryData?.active_pointers.length ?? 0,
           }}
           onRefresh={() => void refreshStatus()}
+          onSectionChange={setSection}
           onOpenLoginGate={() => setEnteredWorkstation(false)}
           onToast={pushToast}
         />

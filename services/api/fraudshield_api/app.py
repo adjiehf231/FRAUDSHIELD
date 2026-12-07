@@ -1128,6 +1128,133 @@ def create_app(
             ],
         }
 
+    @app.get("/api/v1/alerts")
+    def list_alerts(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """API-032 scoped alert queue."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            rows = conn.execute(
+                text(
+                    """
+                    SELECT a.id, a.decision_id, a.severity, a.state, a.version, a.created_at,
+                           d.p AS probability, d.risk_band, d.action,
+                           t.source_tx_id, t.amount
+                      FROM fs_private.alerts a
+                      JOIN fs_private.decisions d ON d.id = a.decision_id AND d.scope_id = a.scope_id
+                      JOIN fs_private.transactions t ON t.id = d.transaction_id AND t.scope_id = d.scope_id
+                     WHERE a.scope_id = :sid
+                     ORDER BY a.created_at DESC
+                     LIMIT 50
+                    """
+                ),
+                {"sid": str(ctx.scope_id)},
+            ).mappings().all()
+        return {
+            "items": [
+                {
+                    "id": str(r["id"]),
+                    "decision_id": str(r["decision_id"]),
+                    "tx_id": str(r["source_tx_id"]),
+                    "severity": str(r["severity"]),
+                    "state": str(r["state"]),
+                    "risk_band": str(r["risk_band"] or r["severity"]),
+                    "risk_score": round(float(r["probability"]) * 100.0, 2) if r["probability"] is not None else None,
+                    "amount": float(r["amount"]),
+                    "version": int(r["version"]),
+                    "created_at": r["created_at"].isoformat() if r["created_at"] else None,
+                }
+                for r in rows
+            ]
+        }
+
+    @app.post("/api/v1/alerts/{alert_id}/transition")
+    def transition_alert(
+        alert_id: UUID,
+        payload: dict[str, Any],
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """API-034 scoped alert state transition (ACK / NEW)."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="cases.create",
+            requested_scope_id=requested_scope,
+        )
+        next_state = str(payload.get("state") or "").upper()
+        if next_state not in {"ACK", "NEW"}:
+            raise ApiError(status_code=422, code="VALIDATION_ERROR", message="Alert state must be ACK or NEW")
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            row = conn.execute(
+                text(
+                    """
+                    UPDATE fs_private.alerts
+                       SET state = :st, version = version + 1, updated_at = NOW()
+                     WHERE id = :aid AND scope_id = :sid
+                    RETURNING id, state, version
+                    """
+                ),
+                {"st": next_state, "aid": str(alert_id), "sid": str(ctx.scope_id)},
+            ).fetchone()
+        if not row:
+            raise ApiError(status_code=404, code="NOT_FOUND_OR_SCOPE", message="Alert not found in scope")
+        return {"id": str(row.id), "state": str(row.state), "version": int(row.version)}
+
+    @app.get("/api/v1/cases")
+    def list_cases(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """API-037 scoped case list with latest revision metadata."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            rows = conn.execute(
+                text(
+                    """
+                    SELECT c.id, c.alert_id, c.state, c.current_revision, c.opened_at,
+                           a.decision_id,
+                           cr.proposed_disposition, cr.reason, cr.submitted_hash
+                      FROM fs_private.cases c
+                      JOIN fs_private.alerts a ON a.id = c.alert_id AND a.scope_id = c.scope_id
+                      LEFT JOIN fs_private.case_revisions cr
+                        ON cr.case_id = c.id AND cr.revision_no = c.current_revision AND cr.scope_id = c.scope_id
+                     WHERE c.scope_id = :sid
+                     ORDER BY c.opened_at DESC
+                     LIMIT 50
+                    """
+                ),
+                {"sid": str(ctx.scope_id)},
+            ).mappings().all()
+        return {
+            "items": [
+                {
+                    "case_id": str(r["id"]),
+                    "alert_id": str(r["alert_id"]),
+                    "decision_id": str(r["decision_id"]),
+                    "state": str(r["state"]),
+                    "revision": int(r["current_revision"]),
+                    "disposition": str(r["proposed_disposition"] or "FRAUD"),
+                    "reason": str(r["reason"] or ""),
+                    "target_hash": r["submitted_hash"],
+                    "opened_at": r["opened_at"].isoformat() if r["opened_at"] else None,
+                }
+                for r in rows
+            ]
+        }
+
     @app.post("/api/v1/cases")
     def create_case(
         body: CreateCaseBody,
@@ -1172,6 +1299,70 @@ def create_app(
             reason=body.reason,
             environment=body.environment,
             simulated=body.simulated,
+        )
+
+    @app.get("/api/v1/policies")
+    def list_policies(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """API-046 scoped policy registry."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            rows = conn.execute(
+                text(
+                    """
+                    SELECT pv.id AS policy_version_id, pv.policy_id, p.name, pv.version,
+                           pv.status, pv.hash AS target_hash, pv.config, pv.created_at
+                      FROM fs_private.policy_versions pv
+                      JOIN fs_private.policies p ON p.id = pv.policy_id AND p.scope_id = pv.scope_id
+                     WHERE pv.scope_id = :sid
+                     ORDER BY pv.created_at DESC
+                     LIMIT 30
+                    """
+                ),
+                {"sid": str(ctx.scope_id)},
+            ).mappings().all()
+        return {
+            "items": [
+                {
+                    "policy_version_id": str(r["policy_version_id"]),
+                    "policy_id": str(r["policy_id"]),
+                    "name": str(r["name"]),
+                    "version": int(r["version"]),
+                    "status": str(r["status"]),
+                    "target_hash": str(r["target_hash"]),
+                    "config": dict(r["config"] or {}),
+                    "created_at": r["created_at"].isoformat() if r["created_at"] else None,
+                }
+                for r in rows
+            ]
+        }
+
+    @app.post("/api/v1/policies")
+    def create_policy(
+        payload: dict[str, Any],
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """API-047 submit a scoped policy threshold version for dual-control approval."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="policies.create",
+            requested_scope_id=requested_scope,
+        )
+        name = str(payload.get("name") or "risk-threshold-policy").strip()[:80]
+        threshold = max(0, min(100, int(payload.get("threshold", 70))))
+        return replay_svc.submit_policy_version(
+            ctx,
+            name=name,
+            config={"review_threshold": round(threshold / 100.0, 2), "score_threshold": threshold},
         )
 
     @app.post("/api/v1/policies/{policy_version_id}/approve")
