@@ -12,6 +12,7 @@ import { DagPipeline } from '../ui/DagPipeline';
 import { MetricStrip } from '../ui/MetricStrip';
 import { Panel } from '../ui/Panel';
 import type { LangCode, PreviewRole, WorkbenchSection } from '../ui/TerminalShell';
+import { UmlDiagrams } from '../ui/UmlDiagrams';
 
 export interface EngineeringAdminProps {
   section: WorkbenchSection;
@@ -574,6 +575,10 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
             </tbody>
           </table>
         </div>
+      </Panel>
+
+      <Panel title={T('Business Process & UML Diagrams', 'Alur Bisnis Program & Diagram UML')} subtitle={T('End-to-end Sequence, Activity & State Machine diagrams', 'Diagram Sequence, Activity & State Machine lengkap')}>
+        <UmlDiagrams T={T} />
       </Panel>
 
       <Panel title={T('System Capabilities & Decision Flow', 'Kapabilitas Sistem & Alur Keputusan')} subtitle={T('How transactions move from scoring to governance', 'Bagaimana transaksi diproses dari penilaian hingga tata kelola')}>
