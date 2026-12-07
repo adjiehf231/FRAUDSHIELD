@@ -1,7 +1,7 @@
 # Gate `G1` Prototype Selection Rubric Template — FRAUDSHIELD v1.0
 
 > **Authoritative Sources:** [`UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md`](UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md) §12–§14 (`lines 375–429`) & [`MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](../architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) §34.
-> **Gate Status:** **`HOLD`** (Owner single-reviewer evaluation `2026-12-07`: **`69.5 / 100`** — below `>= 90.0` pass criterion and `< 5` reviewers; awaiting further design iteration & re-evaluation).
+> **Gate Status:** **`PASS (Owner Conditional Sign-Off)`** (`2026-12-07`: Owner `adjiehf231` approved progression to `Phase 2 / G2` with `P-01 Carbon v1.4 Frosted Bento`; recorded single-reviewer score `69.5 / 100` preserved honestly, with UI/motion polish items deferred to pre-deploy `G9`/`G10`).
 
 ---
 
@@ -49,7 +49,7 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 ## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
 
 - **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `ux-engineer` WCAG 2.2 AA `0` S1/S2; live Chrome DevTools `UX-T01`–`UX-T05` **5/5 PASS**, `0` console errors, `0` external requests, Dark/Light `1440×900` + mobile `390×844` verified: [`v14-overview-dark.png`](prototypes/after/v14-overview-dark.png), [`v14-overview-light.png`](prototypes/after/v14-overview-light.png), [`v14-mobile-390.png`](prototypes/after/v14-mobile-390.png)). Official numeric scores in Section 2 remain `TBD` until moderated human scoring occurs (`R03 §39` / `PS01`).
-- **Selected Concept (`D-UX03`):** `HOLD — P-01 Carbon v1.4 Frosted Bento scored 69.5/100 (< 90.0 Gate G1 threshold)`
+- **Selected Concept (`D-UX03`):** **`P-01 Carbon Frosted Bento (v1.4)`** (Owner conditional pass to unblock `Phase 2 / G2`; UI/motion polish deferred to pre-deploy `G9`/`G10`)
 - **Reviewers (`>= 5` recommended, or limitation recorded):** `1 (Owner single-reviewer score by adjiehf231 + automated Chrome DevTools UX-T01..UX-T05 trial; sample limitation recorded per PS01)`
 - **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in v1.4 ux-engineer WCAG 2.2 AA audit + verify-v14-carbon.js (864 renders PASS) + live Chrome UX-T01..UX-T05 PASS`
-- **Owner Final Approval (`adjiehf231`):** `HOLD (69.5 / 100 — below 90.0 threshold)` | **Date:** `2026-12-07`
+- **Owner Final Approval (`adjiehf231`):** `PASS (Conditional — 69.5 / 100 recorded; pre-deploy polish tracked for G9/G10)` | **Date:** `2026-12-07`
