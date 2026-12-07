@@ -829,6 +829,7 @@ class ReplayAndGovernanceService:
             dep_hash = (
                 fault_cfg.deployed_hash_override
                 or spec.deployed_artifact_hash
+                or self.runtime._artifact_hash
                 or MODEL_ARTIFACT_SHA256
             )
             inf_fault = spec.force_inference_fault or (order in fault_cfg.inference_fault_orders)
