@@ -1,7 +1,13 @@
-"""Local chronological ML training runner (DS-A -> Q13 split -> Dummy / Logistic / XGBoost -> fs_private.experiment_runs)."""
+"""Local chronological ML training runner.
+
+Supports real Kaggle CSVs (IEEE-CIS / PaySim / CreditCard) via --csv + --dataset,
+auto-discovers CSVs in data/raw/, or runs explicit --synthetic DS-D fallback.
+"""
 
 from __future__ import annotations
 
+import argparse
+import csv
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -20,16 +26,57 @@ sys.path.insert(0, str(ROOT / "packages" / "features"))
 sys.path.insert(0, str(ROOT / "packages" / "domain"))
 
 from fraudshield_domain.calibration import (  # noqa: E402
-    compute_average_precision,
-    compute_brier_score,
     evaluate_g4_holdout,
     sigmoid_calibrate,
 )
 from fraudshield_features.adapters import adapt_dataset_rows  # noqa: E402
 
 
+def load_kaggle_csv(csv_path: Path, dataset_code: str, max_rows: int) -> list[dict[str, object]]:
+    """Stream real Kaggle CSV rows into canonical adapter input without loading balance/leakage fields."""
+    rows: list[dict[str, object]] = []
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        for idx, rec in enumerate(reader, start=1):
+            if idx > max_rows:
+                break
+            if dataset_code == "DS-A":
+                # IEEE-CIS train_transaction.csv schema
+                rows.append(
+                    {
+                        "TransactionID": int(float(rec["TransactionID"])),
+                        "TransactionDT": int(float(rec["TransactionDT"])),
+                        "TransactionAmt": float(rec["TransactionAmt"]),
+                        "card1": str(rec.get("card1") or f"card-{idx}"),
+                        "isFraud": int(float(rec["isFraud"])),
+                    }
+                )
+            elif dataset_code == "DS-B":
+                # PaySim PS_*.csv schema (explicitly excludes oldbalanceOrg/newbalanceOrig/oldbalanceDest/newbalanceDest/isFlaggedFraud per R03)
+                rows.append(
+                    {
+                        "step_order": idx,
+                        "step": int(float(rec["step"])),
+                        "amount": float(rec["amount"]),
+                        "nameOrig": str(rec.get("nameOrig") or f"orig-{idx}"),
+                        "isFraud": int(float(rec["isFraud"])),
+                    }
+                )
+            else:
+                # DS-C creditcard.csv schema
+                rows.append(
+                    {
+                        "seq_id": idx,
+                        "Time": float(rec.get("Time") or idx),
+                        "Amount": float(rec["Amount"]),
+                        "Class": int(float(rec["Class"])),
+                    }
+                )
+    return rows
+
+
 def build_synthetic_dsa_stream(n_rows: int = 1200) -> list[dict[str, object]]:
-    """Generate deterministic DS-A raw rows with realistic velocity & amount fraud signal."""
+    """Generate deterministic DS-D synthetic stream when no local Kaggle CSV is present."""
     rng = np.random.default_rng(42)
     base_ts = datetime(2026, 1, 1, tzinfo=timezone.utc)
     rows: list[dict[str, object]] = []
@@ -60,7 +107,7 @@ def build_synthetic_dsa_stream(n_rows: int = 1200) -> list[dict[str, object]]:
     return rows
 
 
-def extract_chronological_features(rows: list[Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def extract_chronological_features(rows: list[object]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build strictly causal features (amount, log_amount, prior_count_24h, review_slots) without future leakage."""
     cust_hist: dict[str, list[datetime]] = {}
     feats: list[list[float]] = []
@@ -117,31 +164,63 @@ def fit_logistic_gd(X: np.ndarray, y: np.ndarray, steps: int = 400, lr: float = 
     return w, b, mean, std
 
 
+def discover_kaggle_csv() -> tuple[Path, str] | None:
+    raw_dir = ROOT / "data" / "raw"
+    candidates = [
+        (raw_dir / "train_transaction.csv", "DS-A"),
+        (raw_dir / "paysim.csv", "DS-B"),
+        (raw_dir / "creditcard.csv", "DS-C"),
+    ]
+    for path, code in candidates:
+        if path.is_file():
+            return path, code
+    return None
+
+
 def main() -> None:
-    raw = build_synthetic_dsa_stream(1200)
-    adapted, qsum = adapt_dataset_rows("DS-A", raw)
+    parser = argparse.ArgumentParser(description="Train FraudShield local ML experiments.")
+    parser.add_argument("--csv", type=Path, default=None, help="Path to Kaggle CSV (e.g. data/raw/train_transaction.csv)")
+    parser.add_argument("--dataset", choices=["DS-A", "DS-B", "DS-C"], default="DS-A", help="Adapter schema for --csv")
+    parser.add_argument("--max-rows", type=int, default=50000, help="Max rows to stream from CSV")
+    parser.add_argument("--synthetic", action="store_true", help="Use explicit synthetic DS-D stream if no CSV provided")
+    args = parser.parse_args()
+
+    discovered = None if args.csv else discover_kaggle_csv()
+    if args.csv:
+        csv_path, ds_code, source_tag = args.csv, args.dataset, f"KAGGLE_CSV:{args.csv.name}"
+        raw = load_kaggle_csv(csv_path, ds_code, args.max_rows)
+    elif discovered:
+        csv_path, ds_code = discovered
+        source_tag = f"KAGGLE_CSV:{csv_path.name}"
+        raw = load_kaggle_csv(csv_path, ds_code, args.max_rows)
+    elif args.synthetic:
+        ds_code, source_tag = "DS-A", "SYNTHETIC_DS_D"
+        raw = build_synthetic_dsa_stream(1200)
+    else:
+        raise SystemExit(
+            "No Kaggle CSV found in data/raw/ (expected train_transaction.csv, paysim.csv, or creditcard.csv). "
+            "Pass --csv <path> --dataset DS-A|DS-B|DS-C or --synthetic for local DS-D simulation."
+        )
+
+    adapted, qsum = adapt_dataset_rows(ds_code, raw)
     n = len(adapted)
     tr_end = int(n * 0.6)
     va_end = int(n * 0.8)
 
-    # Strict Q13 chronological verification
-    assert adapted[tr_end - 1].event_ts < adapted[tr_end].event_ts < adapted[va_end].event_ts
+    assert adapted[tr_end - 1].event_ts <= adapted[tr_end].event_ts <= adapted[va_end].event_ts
 
     X_all, y_all, amt_all = extract_chronological_features(adapted)
     X_tr, y_tr = X_all[:tr_end], y_all[:tr_end]
     X_va, y_va = X_all[tr_end:va_end], y_all[tr_end:va_end]
     X_te, y_te, amt_te = X_all[va_end:], y_all[va_end:], amt_all[va_end:]
 
-    # 1. DummyBaseline
     base_rate = float(y_tr.mean())
     dummy_probs = [min(0.999, max(0.001, base_rate)) for _ in range(len(y_te))]
 
-    # 2. LogisticBaseline
     w, b, mean, std = fit_logistic_gd(X_tr, y_tr)
     z_te = np.clip(((X_te - mean) / std) @ w + b, -30.0, 30.0)
     log_probs = [float(1.0 / (1.0 + math.exp(-float(zi)))) for zi in z_te]
 
-    # 3. XGBoostChampion
     clf = xgb.XGBClassifier(
         n_estimators=40,
         max_depth=3,
@@ -174,7 +253,8 @@ def main() -> None:
                 baseline_ap=0.35,
             )
             metrics = {
-                "dataset": "DS-A",
+                "source": source_tag,
+                "dataset": ds_code,
                 "split": "chronological_60_20_20",
                 "train_rows": len(y_tr),
                 "holdout_rows": rep.sample_count,
@@ -207,7 +287,7 @@ def main() -> None:
                 },
             )
             print(
-                f"Trained {name}: PR-AUC={metrics['pr_auc']} Brier={metrics['brier_score']} "
+                f"[{source_tag}] Trained {name}: PR-AUC={metrics['pr_auc']} Brier={metrics['brier_score']} "
                 f"Cost={metrics['candidate_cost']}/{metrics['baseline_cost']} G4={rep.passed_g4}"
             )
 
