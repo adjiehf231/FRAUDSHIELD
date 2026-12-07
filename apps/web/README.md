@@ -1,4 +1,4 @@
-﻿# apps/web
+# apps/web
 
 Next.js + TypeScript Precision Finance frontend implementing the **Carbon v1.4 (Frosted Bento + Ambient Slate)** Design System (`src/styles/tokens.css`, `src/styles/carbon-v14.css`) and a partial vertical slice wired to `api/index.py` (`/health`, `/local/poc/score`, `/api/v1/transactions`).
 

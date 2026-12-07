@@ -5,6 +5,13 @@ export interface HealthResponse {
   runtime_mode?: string;
 }
 
+export interface DemoSession {
+  access_token: string;
+  scope_id: string;
+  session_id?: string;
+  role?: string;
+}
+
 export interface ScoreResponse {
   bundle_id?: string;
   probability?: number | null;
@@ -18,11 +25,19 @@ export interface ScoreResponse {
 
 export interface TransactionRecord {
   tx_id: string;
+  decision_id?: string;
   amount: number;
   band: string;
   action: string;
   risk_score: number | null;
   event_time?: string;
+}
+
+export interface ReplayRunState {
+  run_id: string;
+  state: string;
+  cursor: number;
+  version: number;
 }
 
 export interface ApiErrorShape {
@@ -33,12 +48,33 @@ export interface ApiErrorShape {
 
 const API_BASE = '/api/backend';
 
+function authHeaders(session?: DemoSession | null, idempotent = false): Record<string, string> {
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (session?.access_token) h.Authorization = `Bearer ${session.access_token}`;
+  if (session?.scope_id) h['X-Scope-Id'] = session.scope_id;
+  if (idempotent) {
+    h['Idempotency-Key'] =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `fs-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+  return h;
+}
+
 async function parseJsonSafe(res: Response) {
   try {
     return await res.json();
   } catch {
     return null;
   }
+}
+
+function toErr(res: Response, body: Record<string, unknown> | null, fallbackCode: string): ApiErrorShape {
+  return {
+    status: res.status,
+    code: String(body?.code || fallbackCode),
+    message: String(body?.message || body?.detail || `HTTP ${res.status}`),
+  };
 }
 
 export async function fetchBackendHealth(): Promise<{
@@ -49,16 +85,7 @@ export async function fetchBackendHealth(): Promise<{
   try {
     const res = await fetch(`${API_BASE}/health`, { cache: 'no-store' });
     const body = await parseJsonSafe(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: {
-          status: res.status,
-          code: body?.code || 'HEALTH_ERROR',
-          message: body?.message || `HTTP ${res.status}`,
-        },
-      };
-    }
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'HEALTH_ERROR') };
     return { ok: true, data: body as HealthResponse };
   } catch (err) {
     return {
@@ -68,6 +95,28 @@ export async function fetchBackendHealth(): Promise<{
         code: 'BACKEND_UNREACHABLE',
         message: err instanceof Error ? err.message : 'FastAPI backend not reachable',
       },
+    };
+  }
+}
+
+export async function createDemoSession(scenarioId = 'g0b-default-v1'): Promise<{
+  ok: boolean;
+  data?: DemoSession;
+  error?: ApiErrorShape;
+}> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/demo/sessions`, {
+      method: 'POST',
+      headers: authHeaders(null, true),
+      body: JSON.stringify({ scenario_id: scenarioId }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'SESSION_ERROR') };
+    return { ok: true, data: body as DemoSession };
+  } catch (err) {
+    return {
+      ok: false,
+      error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) },
     };
   }
 }
@@ -90,16 +139,7 @@ export async function postLocalScore(payload: {
       }),
     });
     const body = await parseJsonSafe(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: {
-          status: res.status,
-          code: body?.code || 'SCORE_ERROR',
-          message: body?.message || body?.detail || `HTTP ${res.status}`,
-        },
-      };
-    }
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'SCORE_ERROR') };
     return { ok: true, data: body as ScoreResponse };
   } catch (err) {
     return {
@@ -113,36 +153,140 @@ export async function postLocalScore(payload: {
   }
 }
 
-export async function fetchTransactions(): Promise<{
+export async function fetchTransactions(session?: DemoSession | null): Promise<{
   ok: boolean;
   items: TransactionRecord[];
   error?: ApiErrorShape;
 }> {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/transactions?limit=16`, { cache: 'no-store' });
+    const res = await fetch(`${API_BASE}/api/v1/transactions?limit=16`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
     const body = await parseJsonSafe(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        items: [],
-        error: {
-          status: res.status,
-          code: body?.code || 'TX_UNAVAILABLE',
-          message: body?.message || `HTTP ${res.status}`,
-        },
-      };
-    }
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'TX_UNAVAILABLE') };
     const items = Array.isArray(body?.items) ? body.items : Array.isArray(body) ? body : [];
     return { ok: true, items };
   } catch (err) {
     return {
       ok: false,
       items: [],
-      error: {
-        status: 0,
-        code: 'BACKEND_UNREACHABLE',
-        message: err instanceof Error ? err.message : 'FastAPI backend not reachable',
-      },
+      error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) },
     };
+  }
+}
+
+export async function startReplay(session: DemoSession, scenarioId = 'F-R01'): Promise<{
+  ok: boolean;
+  data?: ReplayRunState;
+  error?: ApiErrorShape;
+}> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/replay/start`, {
+      method: 'POST',
+      headers: authHeaders(session, true),
+      body: JSON.stringify({ scenario_id: scenarioId, initial_cursor: 0 }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'REPLAY_START_ERROR') };
+    return { ok: true, data: body as ReplayRunState };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function runReplayBatch(
+  session: DemoSession,
+  runId: string,
+  expectedCursor: number,
+  batchSize = 2,
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/replay/batch`, {
+      method: 'POST',
+      headers: authHeaders(session, true),
+      body: JSON.stringify({ run_id: runId, expected_cursor: expectedCursor, batch_size: batchSize }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'REPLAY_BATCH_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function controlReplay(
+  session: DemoSession,
+  runId: string,
+  action: 'PAUSE' | 'RESUME' | 'STOP',
+  expectedVersion: number,
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/replay/control`, {
+      method: 'POST',
+      headers: authHeaders(session, true),
+      body: JSON.stringify({ run_id: runId, action, expected_version: expectedVersion }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'REPLAY_CTRL_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function createCase(
+  session: DemoSession,
+  decisionId: string,
+  proposedDisposition: string,
+  reason: string,
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify({
+        decision_id: decisionId,
+        proposed_disposition: proposedDisposition,
+        reason,
+      }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'CASE_CREATE_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function approveCaseDecision(
+  session: DemoSession,
+  caseId: string,
+  payload: {
+    target_revision: number;
+    target_hash: string;
+    result: 'APPROVED' | 'RETURNED';
+    reason: string;
+    simulated?: boolean;
+  },
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases/${caseId}/decision`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify({
+        target_revision: payload.target_revision,
+        target_hash: payload.target_hash,
+        result: payload.result,
+        reason: payload.reason,
+        environment: 'LOCAL',
+        simulated: payload.simulated ?? true,
+      }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'CASE_DECISION_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }

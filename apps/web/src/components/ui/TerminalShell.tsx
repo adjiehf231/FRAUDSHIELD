@@ -1,13 +1,24 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { SpotlightPalette, type SpotlightItem } from './SpotlightPalette';
+
+export type WorkbenchSection = 'overview' | 'scoring' | 'transactions' | 'replay' | 'cases';
 
 interface TerminalShellProps {
-  activeSection: 'overview' | 'scoring' | 'transactions';
-  onSectionChange: (s: 'overview' | 'scoring' | 'transactions') => void;
+  activeSection: WorkbenchSection;
+  onSectionChange: (s: WorkbenchSection) => void;
   backendLabel: string;
   children: ReactNode;
 }
+
+const NAV_ITEMS: Array<{ id: WorkbenchSection; num: string; label: string }> = [
+  { id: 'overview', num: '01', label: 'Command Center' },
+  { id: 'transactions', num: '02', label: 'Transactions' },
+  { id: 'cases', num: '03', label: 'Cases Workbench' },
+  { id: 'replay', num: '04', label: 'Live Replay' },
+  { id: 'scoring', num: '05', label: 'Scoring Probe' },
+];
 
 export function TerminalShell({
   activeSection,
@@ -18,6 +29,7 @@ export function TerminalShell({
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [motion, setMotion] = useState<'auto' | 'full' | 'reduce'>('auto');
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -26,6 +38,41 @@ export function TerminalShell({
   useEffect(() => {
     document.documentElement.dataset.motion = motion;
   }, [motion]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSpotlightOpen((v) => !v);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const spotlightItems: SpotlightItem[] = [
+    ...NAV_ITEMS.map((n) => ({
+      id: `nav-${n.id}`,
+      group: 'Module',
+      label: n.label,
+      hint: `M${n.num}`,
+      onSelect: () => onSectionChange(n.id),
+    })),
+    {
+      id: 'cmd-theme',
+      group: 'Command',
+      label: `Switch theme to ${theme === 'dark' ? 'Light' : 'Dark'}`,
+      hint: 'THEME',
+      onSelect: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+    },
+    {
+      id: 'cmd-motion',
+      group: 'Command',
+      label: `Cycle Motion mode (current: ${motion})`,
+      hint: 'MOTION',
+      onSelect: () => setMotion((m) => (m === 'auto' ? 'full' : m === 'full' ? 'reduce' : 'auto')),
+    },
+  ];
 
   return (
     <div className={`fs-shell${collapsed ? ' is-collapsed' : ''}`}>
@@ -56,30 +103,17 @@ export function TerminalShell({
           </button>
         </div>
         <nav className="fs-navscroll">
-          <button
-            type="button"
-            className={`fs-navlink${activeSection === 'overview' ? ' is-active' : ''}`}
-            onClick={() => onSectionChange('overview')}
-          >
-            <span className="mono">01</span>
-            <span className="fs-nav-label">Command Center</span>
-          </button>
-          <button
-            type="button"
-            className={`fs-navlink${activeSection === 'scoring' ? ' is-active' : ''}`}
-            onClick={() => onSectionChange('scoring')}
-          >
-            <span className="mono">02</span>
-            <span className="fs-nav-label">Live Scoring Probe</span>
-          </button>
-          <button
-            type="button"
-            className={`fs-navlink${activeSection === 'transactions' ? ' is-active' : ''}`}
-            onClick={() => onSectionChange('transactions')}
-          >
-            <span className="mono">03</span>
-            <span className="fs-nav-label">Transactions Ledger</span>
-          </button>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`fs-navlink${activeSection === item.id ? ' is-active' : ''}`}
+              onClick={() => onSectionChange(item.id)}
+            >
+              <span className="mono">{item.num}</span>
+              <span className="fs-nav-label">{item.label}</span>
+            </button>
+          ))}
         </nav>
       </aside>
 
@@ -90,10 +124,10 @@ export function TerminalShell({
             <button
               type="button"
               className="fs-omnibar"
-              onClick={() => onSectionChange('scoring')}
-              aria-label="Jump to Live Scoring Probe"
+              onClick={() => setSpotlightOpen(true)}
+              aria-label="Open Spotlight command palette"
             >
-              <span>Jump to scoring probe or transactions…</span>
+              <span>Search modules, replay, cases…</span>
               <kbd>⌘K</kbd>
             </button>
           </div>
@@ -129,6 +163,12 @@ export function TerminalShell({
           ))}
         </div>
       </footer>
+
+      <SpotlightPalette
+        open={spotlightOpen}
+        items={spotlightItems}
+        onClose={() => setSpotlightOpen(false)}
+      />
     </div>
   );
 }
