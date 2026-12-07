@@ -105,9 +105,9 @@ export async function createDemoSession(scenarioId = 'g0b-default-v1'): Promise<
   error?: ApiErrorShape;
 }> {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/demo/sessions`, {
+    const res = await fetch('/api/local-session', {
       method: 'POST',
-      headers: authHeaders(null, true),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scenario_id: scenarioId }),
     });
     const body = await parseJsonSafe(res);
