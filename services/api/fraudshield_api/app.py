@@ -74,6 +74,15 @@ class ApproveTargetBody(StrictRequestModel):
     expected_pointer_revision: StrictInt | None = Field(default=None, ge=0)
 
 
+class StrategySimulateBody(StrictRequestModel):
+    threshold: StrictInt = Field(default=75, ge=0, le=100)
+    k_limit: StrictInt = Field(default=3, ge=0, le=50)
+    lgf: float = Field(default=0.8, ge=0.0, le=1.0)
+    review_cost: float = Field(default=25000.0, ge=0.0)
+    prevention: float = Field(default=0.9, ge=0.0, le=1.0)
+    mode: StrictStr = Field(default="online", pattern="^(online|hindsight)$")
+
+
 def _parse_optional_uuid(value: str | None, header_name: str) -> UUID | None:
     if value is None or not value.strip():
         return None
@@ -528,6 +537,327 @@ def create_app(
                 for c in expl.contributions
             ],
             "note": expl.note,
+        }
+
+    @app.get("/api/v1/network/graph")
+    def get_network_graph(
+        limit: int = Query(default=24, ge=1, le=200),
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G7 M06 bounded entity relationship graph (max 200 nodes, depth 2)."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="transactions.detail",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            ents = conn.execute(
+                text(
+                    """
+                    SELECT id, kind AS entity_type, source_entity_key AS external_ref
+                      FROM fs_private.entities
+                     WHERE scope_id = :sid
+                     ORDER BY kind ASC, source_entity_key ASC
+                     LIMIT :lim
+                    """
+                ),
+                {"sid": ctx.scope_id, "lim": limit},
+            ).fetchall()
+            links = conn.execute(
+                text(
+                    """
+                    SELECT id, src_entity_id, dst_entity_id, link_type
+                      FROM fs_private.entity_links
+                     WHERE scope_id = :sid
+                     ORDER BY observed_at DESC
+                     LIMIT 400
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+        return {
+            "cap_nodes": 200,
+            "cap_edges": 400,
+            "max_depth": 2,
+            "nodes": [
+                {"id": str(e.id), "entity_type": str(e.entity_type), "label": str(e.external_ref)}
+                for e in ents
+            ],
+            "edges": [
+                {
+                    "id": str(l.id),
+                    "src": str(l.src_entity_id),
+                    "dst": str(l.dst_entity_id),
+                    "link_type": str(l.link_type),
+                }
+                for l in links
+            ],
+        }
+
+    @app.post("/api/v1/strategy/simulate")
+    def simulate_strategy(
+        body: StrategySimulateBody,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G7 M10 cost-frontier strategy simulation persisted to fs_private.scenario_runs."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        scenario_id = uuid4()
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            rows = conn.execute(
+                text(
+                    """
+                    SELECT d.status, d.p, t.amount
+                      FROM fs_private.decisions d
+                      JOIN fs_private.transactions t
+                        ON t.id = d.transaction_id AND t.scope_id = d.scope_id
+                     WHERE d.scope_id = :sid
+                     ORDER BY t.source_order ASC
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+
+            scored = [(float(r.p), float(r.amount)) for r in rows if r.status == "SCORED" and r.p is not None]
+            unscored_count = sum(1 for r in rows if r.status != "SCORED" or r.p is None)
+            baseline_cost = sum(p * amt * body.lgf for p, amt in scored)
+            eligible = sorted(
+                [(p, amt) for p, amt in scored if p * 100.0 >= body.threshold],
+                key=lambda item: item[0] * item[1],
+                reverse=True,
+            )
+            wanted = len(eligible) + unscored_count
+            feasible = wanted <= body.k_limit
+            chosen = eligible[: max(0, body.k_limit - unscored_count)]
+
+            candidate_cost = baseline_cost
+            if feasible:
+                for p, amt in chosen:
+                    loss = p * amt * body.lgf
+                    candidate_cost -= loss
+                    candidate_cost += body.review_cost + loss * (1.0 - body.prevention)
+
+            result_payload = {
+                "scored_count": len(scored),
+                "unscored_mandatory": unscored_count,
+                "wanted": wanted,
+                "budget_k": body.k_limit,
+                "feasible": feasible,
+                "baseline_cost": round(baseline_cost, 2),
+                "candidate_cost": round(candidate_cost, 2) if feasible else None,
+                "avoided": round(baseline_cost - candidate_cost, 2) if feasible else None,
+                "mode": body.mode,
+            }
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fs_private.scenario_runs
+                        (id, scope_id, threshold, k_limit, lgf, review_cost, prevention, mode, result)
+                    VALUES (:id, :sid, :th, :kl, :lgf, :rc, :prev, :mode, CAST(:res AS jsonb))
+                    """
+                ),
+                {
+                    "id": scenario_id,
+                    "sid": ctx.scope_id,
+                    "th": body.threshold,
+                    "kl": body.k_limit,
+                    "lgf": body.lgf,
+                    "rc": body.review_cost,
+                    "prev": body.prevention,
+                    "mode": body.mode,
+                    "res": __import__("json").dumps(result_payload),
+                },
+            )
+        return {"scenario_id": str(scenario_id), **result_payload}
+
+    @app.get("/api/v1/analytics/cohorts")
+    def get_analytics_cohorts(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G7 M11 scoped cohort analytics (zero denominator returns null rate, never fabricated)."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            rows = conn.execute(
+                text(
+                    """
+                    SELECT t.unit, d.status, d.risk_band, count(*) AS cnt
+                      FROM fs_private.transactions t
+                      LEFT JOIN fs_private.decisions d
+                        ON d.transaction_id = t.id AND d.scope_id = t.scope_id
+                     WHERE t.scope_id = :sid
+                     GROUP BY t.unit, d.status, d.risk_band
+                     ORDER BY t.unit ASC
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+        total = sum(int(r.cnt) for r in rows)
+        scored = sum(int(r.cnt) for r in rows if r.status == "SCORED")
+        high = sum(int(r.cnt) for r in rows if r.risk_band in ("HIGH", "CRITICAL"))
+        return {
+            "total_events": total,
+            "scored_events": scored,
+            "high_risk_events": high,
+            "predicted_high_rate": round(high / scored, 6) if scored > 0 else None,
+            "breakdown": [
+                {"unit": str(r.unit), "status": r.status or "PENDING", "risk_band": r.risk_band, "count": int(r.cnt)}
+                for r in rows
+            ],
+        }
+
+    @app.get("/api/v1/ml/experiments")
+    def get_ml_experiments(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G7 M12 ML experiment inventory (never fabricates trained metrics)."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            exps = conn.execute(
+                text(
+                    """
+                    SELECT id, candidate_name, status, metrics, report_hash, created_at
+                      FROM fs_private.experiment_runs
+                     WHERE scope_id = :sid OR scope_id IS NULL
+                     ORDER BY created_at DESC
+                     LIMIT 20
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+        return {
+            "items": [
+                {
+                    "id": str(e.id),
+                    "candidate_name": str(e.candidate_name),
+                    "status": str(e.status),
+                    "metrics": dict(e.metrics or {}),
+                    "report_hash": e.report_hash,
+                    "created_at": e.created_at.isoformat() if e.created_at else None,
+                }
+                for e in exps
+            ]
+        }
+
+    @app.get("/api/v1/models/registry")
+    def get_models_registry(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G8 M14 scoped release bundles and active pointer state."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            bundles = conn.execute(
+                text(
+                    """
+                    SELECT id, status, content_hash, created_at
+                      FROM fs_private.release_bundles
+                     WHERE scope_id = :sid
+                     ORDER BY created_at DESC
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+            ptrs = conn.execute(
+                text(
+                    """
+                    SELECT ap.environment, ap.dataset_profile, ma.bundle_id, ap.version AS revision, rb.content_hash, ap.updated_at
+                      FROM fs_private.active_pointers ap
+                      JOIN fs_private.model_activations ma
+                        ON ma.scope_id = ap.scope_id AND ma.id = ap.activation_id
+                      JOIN fs_private.release_bundles rb
+                        ON rb.scope_id = ma.scope_id AND rb.id = ma.bundle_id
+                     WHERE ap.scope_id = :sid
+                     ORDER BY ap.updated_at DESC
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+        return {
+            "bundles": [
+                {
+                    "id": str(b.id),
+                    "status": str(b.status),
+                    "content_hash": str(b.content_hash),
+                    "created_at": b.created_at.isoformat() if b.created_at else None,
+                }
+                for b in bundles
+            ],
+            "active_pointers": [
+                {
+                    "environment": str(p.environment),
+                    "dataset_profile": str(p.dataset_profile),
+                    "bundle_id": str(p.bundle_id),
+                    "revision": int(p.revision),
+                    "content_hash": str(p.content_hash),
+                }
+                for p in ptrs
+            ],
+        }
+
+    @app.get("/api/v1/system/telemetry")
+    def get_system_telemetry(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """G8 MLOps drift reports, DLQ count, and recent system events."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="system.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            drifts = conn.execute(
+                text(
+                    """
+                    SELECT id, window_label, psi_score, status, created_at
+                      FROM fs_private.drift_reports
+                     WHERE scope_id = :sid
+                     ORDER BY created_at DESC
+                     LIMIT 10
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchall()
+            dlq_count = conn.execute(
+                text("SELECT count(*) FROM fs_private.dead_letters WHERE scope_id = :sid"),
+                {"sid": ctx.scope_id},
+            ).scalar_one()
+        return {
+            "dlq_count": int(dlq_count or 0),
+            "drift_reports": [
+                {
+                    "id": str(d.id),
+                    "window_label": str(d.window_label),
+                    "psi_score": float(d.psi_score) if d.psi_score is not None else None,
+                    "status": str(d.status),
+                }
+                for d in drifts
+            ],
         }
 
     @app.post("/api/v1/cases")

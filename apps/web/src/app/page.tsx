@@ -15,20 +15,30 @@ import {
   controlReplay,
   createCase,
   createDemoSession,
+  fetchAnalyticsCohorts,
   fetchBackendHealth,
   fetchDecisionExplanation,
+  fetchMlExperiments,
+  fetchModelRegistry,
+  fetchNetworkGraph,
   fetchSystemQuota,
+  fetchSystemTelemetry,
   fetchTransactions,
   postLocalScore,
   runReplayBatch,
+  simulateStrategy,
   startReplay,
   type ApiErrorShape,
+  type CohortsResponse,
   type DemoSession,
   type ExplanationResponse,
   type HealthResponse,
+  type ModelRegistryResponse,
+  type NetworkGraphResponse,
   type QuotaItem,
   type ReplayRunState,
   type ScoreResponse,
+  type StrategySimResponse,
   type TransactionRecord,
 } from '@/lib/api';
 
@@ -82,6 +92,15 @@ export default function RiskWorkbenchPage() {
   const [explData, setExplData] = useState<ExplanationResponse | null>(null);
   const [explErr, setExplErr] = useState<ApiErrorShape | null>(null);
 
+  const [graphData, setGraphData] = useState<NetworkGraphResponse | null>(null);
+  const [strThreshold, setStrThreshold] = useState('75');
+  const [strK, setStrK] = useState('3');
+  const [strSim, setStrSim] = useState<StrategySimResponse | null>(null);
+  const [cohortsData, setCohortsData] = useState<CohortsResponse | null>(null);
+  const [mlExps, setMlExps] = useState<Array<Record<string, unknown>>>([]);
+  const [registryData, setRegistryData] = useState<ModelRegistryResponse | null>(null);
+  const [telemetryData, setTelemetryData] = useState<{ dlq_count: number; drift_reports: Array<Record<string, unknown>> } | null>(null);
+
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     setToastMsg({ id: Date.now(), text, tone });
   }, []);
@@ -116,7 +135,14 @@ export default function RiskWorkbenchPage() {
 
     const activeSess = activeSession ?? session;
     if (activeSess) {
-      const qRes = await fetchSystemQuota(activeSess);
+      const [qRes, gRes, cRes, mRes, rRes, tTel] = await Promise.all([
+        fetchSystemQuota(activeSess),
+        fetchNetworkGraph(activeSess),
+        fetchAnalyticsCohorts(activeSess),
+        fetchMlExperiments(activeSess),
+        fetchModelRegistry(activeSess),
+        fetchSystemTelemetry(activeSess),
+      ]);
       if (qRes.ok) {
         setQuotaItems(qRes.items);
         setQuotaErr(null);
@@ -124,6 +150,11 @@ export default function RiskWorkbenchPage() {
         setQuotaItems([]);
         setQuotaErr(qRes.error || { status: 0, code: 'QUOTA_UNAVAILABLE', message: 'Quota unavailable' });
       }
+      if (gRes.ok && gRes.data) setGraphData(gRes.data);
+      if (cRes.ok && cRes.data) setCohortsData(cRes.data);
+      if (mRes.ok) setMlExps(mRes.items);
+      if (rRes.ok && rRes.data) setRegistryData(rRes.data);
+      if (tTel.ok && tTel.data) setTelemetryData(tTel.data);
     }
   }, [session, selectedDecisionId]);
 
@@ -309,6 +340,28 @@ export default function RiskWorkbenchPage() {
     }
   }
 
+  async function handleRunStrategy(e: FormEvent) {
+    e.preventDefault();
+    if (!session) {
+      pushToast('Start Demo Session first.', 'warn');
+      return;
+    }
+    const res = await simulateStrategy(session, {
+      threshold: Math.max(0, Math.min(100, Math.round(Number(strThreshold) || 0))),
+      k_limit: Math.max(0, Math.min(50, Math.round(Number(strK) || 0))),
+      lgf: 0.8,
+      review_cost: 25000,
+      prevention: 0.9,
+      mode: 'online',
+    });
+    if (res.ok && res.data) {
+      setStrSim(res.data);
+      pushToast(res.data.feasible ? 'Strategy simulated' : 'Capacity infeasible', res.data.feasible ? 'info' : 'warn');
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -429,7 +482,155 @@ export default function RiskWorkbenchPage() {
         </Panel>
       )}
 
-      {section === 'explainability' ? (
+      {section === 'network' ? (
+        <Panel
+          title="Network Intelligence (G7 / M06)"
+          subtitle="GET /api/v1/network/graph · max 200 nodes · depth 2"
+          actions={
+            <button type="button" className="fs-btn sm" onClick={() => void refreshStatus()}>
+              Refresh Graph
+            </button>
+          }
+        >
+          {!session ? (
+            <div className="fs-banner warn">Start Demo Session to query `/api/v1/network/graph`.</div>
+          ) : (
+            <div style={{ display: 'grid', gap: 12 }}>
+              <div className="fs-inner-surface mono" style={{ fontSize: 12 }}>
+                Nodes: {graphData?.nodes.length ?? 0} / {graphData?.cap_nodes ?? 200} · Edges: {graphData?.edges.length ?? 0} / {graphData?.cap_edges ?? 400}
+              </div>
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead>
+                    <tr>
+                      <th>Entity ID</th>
+                      <th>Type</th>
+                      <th>Label</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(graphData?.nodes || []).map((n) => (
+                      <tr key={n.id}>
+                        <td className="mono">{n.id}</td>
+                        <td><span className="fs-tag info">{n.entity_type}</span></td>
+                        <td className="mono">{n.label}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </Panel>
+      ) : section === 'strategy' ? (
+        <div className="fs-bento">
+          <Panel title="Strategy Simulator (G7 / M10)" subtitle="POST /api/v1/strategy/simulate" span={5}>
+            <form onSubmit={handleRunStrategy} style={{ display: 'grid', gap: 10 }}>
+              <label style={{ display: 'grid', gap: 4 }}>
+                <span className="eyebrow">Review Threshold (0–100)</span>
+                <input className="fs-input" type="number" min={0} max={100} value={strThreshold} onChange={(e) => setStrThreshold(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 4 }}>
+                <span className="eyebrow">Admission Capacity K</span>
+                <input className="fs-input" type="number" min={0} max={50} value={strK} onChange={(e) => setStrK(e.target.value)} />
+              </label>
+              <button type="submit" className="fs-btn primary">Run Scenario</button>
+            </form>
+          </Panel>
+          <Panel title="Cost-Frontier Result" subtitle="Persisted to fs_private.scenario_runs" span={7}>
+            {strSim ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {!strSim.feasible ? (
+                  <div className="fs-banner warn">
+                    Infeasible capacity: requested reviews ({strSim.wanted}) exceed K ({strSim.budget_k}).
+                  </div>
+                ) : (
+                  <div className="fs-tag good">Capacity feasible in scope</div>
+                )}
+                <div className="fs-inner-surface mono" style={{ fontSize: 12, display: 'grid', gap: 4 }}>
+                  <div>Scenario ID: {strSim.scenario_id}</div>
+                  <div>Baseline Expected Loss: {strSim.baseline_cost.toLocaleString('en-US')}</div>
+                  <div>Candidate Expected Cost: {strSim.candidate_cost !== null ? strSim.candidate_cost.toLocaleString('en-US') : 'N/A'}</div>
+                  <div>Estimated Benefit: {strSim.avoided !== null ? strSim.avoided.toLocaleString('en-US') : 'N/A'}</div>
+                </div>
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">Run a strategy simulation to compare baseline vs candidate expected cost.</div>
+            )}
+          </Panel>
+        </div>
+      ) : section === 'analytics' ? (
+        <div className="fs-bento">
+          <Panel title="Fraud Analytics Cohorts (G7 / M11)" subtitle="GET /api/v1/analytics/cohorts" span={7}>
+            {!session ? (
+              <div className="fs-banner warn">Start Demo Session to load scoped cohort metrics.</div>
+            ) : (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <div className="fs-inner-surface mono" style={{ fontSize: 12 }}>
+                  Total: {cohortsData?.total_events ?? 0} · Scored: {cohortsData?.scored_events ?? 0} · High Rate:{' '}
+                  {cohortsData?.predicted_high_rate != null ? `${(cohortsData.predicted_high_rate * 100).toFixed(1)}%` : 'N/A'}
+                </div>
+                <div className="fs-tablewrap">
+                  <table className="fs-table">
+                    <thead>
+                      <tr><th>Unit</th><th>Status</th><th>Band</th><th className="num">Count</th></tr>
+                    </thead>
+                    <tbody>
+                      {(cohortsData?.breakdown || []).map((b, i) => (
+                        <tr key={i}>
+                          <td className="mono">{b.unit}</td>
+                          <td className="mono">{b.status}</td>
+                          <td><RiskTag band={b.risk_band || 'UNSCORED'} /></td>
+                          <td className="num mono">{b.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </Panel>
+          <Panel title="ML Laboratory Inventory (G7 / M12)" subtitle="GET /api/v1/ml/experiments" span={5}>
+            {mlExps.length === 0 ? (
+              <div className="fs-inner-surface muted">No verified experiment runs recorded yet (`NOT_RUN`, zero fabricated scores).</div>
+            ) : (
+              <div className="fs-inner-surface mono" style={{ fontSize: 12 }}>{mlExps.length} experiment records</div>
+            )}
+          </Panel>
+        </div>
+      ) : section === 'mlops' ? (
+        <div className="fs-bento">
+          <Panel title="Model Registry & Active Pointers (G8 / M14)" subtitle="GET /api/v1/models/registry · API-079" span={7}>
+            {!session ? (
+              <div className="fs-banner warn">Start Demo Session to inspect scoped model registry & pointers.</div>
+            ) : (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead>
+                    <tr><th>Bundle ID</th><th>Status</th><th>Content Hash</th></tr>
+                  </thead>
+                  <tbody>
+                    {(registryData?.bundles || []).map((b) => (
+                      <tr key={b.id}>
+                        <td className="mono">{b.id.slice(0, 12)}…</td>
+                        <td><span className="fs-tag info">{b.status}</span></td>
+                        <td className="mono">{b.content_hash.slice(0, 16)}…</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+          <Panel title="MLOps Telemetry & DLQ (G8)" subtitle="GET /api/v1/system/telemetry" span={5}>
+            <div className="fs-inner-surface mono" style={{ fontSize: 12, display: 'grid', gap: 6 }}>
+              <div>Active Pointers: {registryData?.active_pointers.length ?? 0}</div>
+              <div>Dead Letters (DLQ): {telemetryData?.dlq_count ?? 0}</div>
+              <div>Drift Reports: {telemetryData?.drift_reports.length ?? 0}</div>
+            </div>
+          </Panel>
+        </div>
+      ) : section === 'explainability' ? (
         <div className="fs-bento">
           <Panel
             title="Explainable AI — Additive Log-Odds (M05 / Q24)"

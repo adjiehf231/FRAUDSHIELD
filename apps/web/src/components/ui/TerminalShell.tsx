@@ -3,7 +3,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SpotlightPalette, type SpotlightItem } from './SpotlightPalette';
 
-export type WorkbenchSection = 'overview' | 'scoring' | 'transactions' | 'replay' | 'cases' | 'policies' | 'explainability';
+export type WorkbenchSection =
+  | 'overview'
+  | 'scoring'
+  | 'transactions'
+  | 'replay'
+  | 'cases'
+  | 'policies'
+  | 'explainability'
+  | 'network'
+  | 'strategy'
+  | 'analytics'
+  | 'mlops';
 
 interface TerminalShellProps {
   activeSection: WorkbenchSection;
@@ -20,6 +31,10 @@ const NAV_ITEMS: Array<{ id: WorkbenchSection; num: string; label: string }> = [
   { id: 'scoring', num: '05', label: 'Scoring Probe' },
   { id: 'policies', num: '06', label: 'Policies & Quota' },
   { id: 'explainability', num: '07', label: 'Explainable AI' },
+  { id: 'network', num: '08', label: 'Network Graph' },
+  { id: 'strategy', num: '09', label: 'Strategy Sim' },
+  { id: 'analytics', num: '10', label: 'Analytics & ML' },
+  { id: 'mlops', num: '11', label: 'MLOps Registry' },
 ];
 
 export function TerminalShell({

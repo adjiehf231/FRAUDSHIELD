@@ -42,6 +42,12 @@ test('api.ts covers Slices B, C, D and scoring contracts without fabricated fall
     'approvePolicy',
     'fetchSystemQuota',
     'fetchDecisionExplanation',
+    'fetchNetworkGraph',
+    'simulateStrategy',
+    'fetchAnalyticsCohorts',
+    'fetchMlExperiments',
+    'fetchModelRegistry',
+    'fetchSystemTelemetry',
   ]) {
     assert(apiSrc.includes(`export async function ${fn}`), `Missing API client function ${fn}`);
   }

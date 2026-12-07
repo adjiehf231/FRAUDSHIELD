@@ -61,6 +61,46 @@ export interface ExplanationResponse {
   note: string;
 }
 
+export interface NetworkGraphResponse {
+  cap_nodes: number;
+  cap_edges: number;
+  max_depth: number;
+  nodes: Array<{ id: string; entity_type: string; label: string }>;
+  edges: Array<{ id: string; src: string; dst: string; link_type: string }>;
+}
+
+export interface StrategySimResponse {
+  scenario_id: string;
+  scored_count: number;
+  unscored_mandatory: number;
+  wanted: number;
+  budget_k: number;
+  feasible: boolean;
+  baseline_cost: number;
+  candidate_cost: number | null;
+  avoided: number | null;
+  mode: string;
+}
+
+export interface CohortsResponse {
+  total_events: number;
+  scored_events: number;
+  high_risk_events: number;
+  predicted_high_rate: number | null;
+  breakdown: Array<{ unit: string; status: string; risk_band: string | null; count: number }>;
+}
+
+export interface ModelRegistryResponse {
+  bundles: Array<{ id: string; status: string; content_hash: string; created_at: string | null }>;
+  active_pointers: Array<{
+    environment: string;
+    dataset_profile: string;
+    bundle_id: string;
+    revision: number;
+    content_hash: string;
+  }>;
+}
+
 export interface ApiErrorShape {
   status: number;
   code: string;
@@ -377,5 +417,103 @@ export async function fetchSystemQuota(session: DemoSession): Promise<{
     return { ok: true, items };
   } catch (err) {
     return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchNetworkGraph(
+  session: DemoSession,
+): Promise<{ ok: boolean; data?: NetworkGraphResponse; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/network/graph?limit=24`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'GRAPH_UNAVAILABLE') };
+    return { ok: true, data: body as NetworkGraphResponse };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function simulateStrategy(
+  session: DemoSession,
+  payload: { threshold: number; k_limit: number; lgf: number; review_cost: number; prevention: number; mode: 'online' | 'hindsight' },
+): Promise<{ ok: boolean; data?: StrategySimResponse; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/strategy/simulate`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify(payload),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'STRATEGY_ERROR') };
+    return { ok: true, data: body as StrategySimResponse };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchAnalyticsCohorts(
+  session: DemoSession,
+): Promise<{ ok: boolean; data?: CohortsResponse; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/analytics/cohorts`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'ANALYTICS_UNAVAILABLE') };
+    return { ok: true, data: body as CohortsResponse };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchMlExperiments(
+  session: DemoSession,
+): Promise<{ ok: boolean; items: Array<Record<string, unknown>>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/ml/experiments`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'EXPERIMENTS_UNAVAILABLE') };
+    return { ok: true, items: Array.isArray(body?.items) ? body.items : [] };
+  } catch (err) {
+    return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchModelRegistry(
+  session: DemoSession,
+): Promise<{ ok: boolean; data?: ModelRegistryResponse; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/models/registry`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'REGISTRY_UNAVAILABLE') };
+    return { ok: true, data: body as ModelRegistryResponse };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchSystemTelemetry(
+  session: DemoSession,
+): Promise<{ ok: boolean; data?: { dlq_count: number; drift_reports: Array<Record<string, unknown>> }; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/system/telemetry`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'TELEMETRY_UNAVAILABLE') };
+    return { ok: true, data: body as { dlq_count: number; drift_reports: Array<Record<string, unknown>> } };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }
