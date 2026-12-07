@@ -38,18 +38,18 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 
 | Task ID | Task Name | `P-01` Pass / Median (s) | `P-02` Pass / Median (s) | `P-03` Pass / Median (s) | Notes / Open Issues |
 |---|---|---|---|---|---|
-| `UX-T01` | Find high-risk transaction & preserve filter on back | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
-| `UX-T02` | Inspect illustrative explanation & distinguish calibrated `p` | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
-| `UX-T03` | Assign alert, attach evidence, submit disposition & inspect conflict/reopen | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
-| `UX-T04` | Compare baseline vs candidate policy strategy & infeasible `K` state | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
-| `UX-T05` | Inspect Model/ML report availability, provenance & static fallback path | `NOT RUN` | `NOT RUN` | `NOT RUN` | — |
+| `UX-T01` | Find high-risk transaction & preserve filter on back | `PASS (6s, v1.4 Chrome)` | `NOT RUN` | `NOT RUN` | `#transactions?filter=high` preserved (5 rows) |
+| `UX-T02` | Inspect illustrative explanation & distinguish calibrated `p` | `PASS (4s, v1.4 Chrome)` | `NOT RUN` | `NOT RUN` | `z=2.752` waterfall vs `p=0.9400` distinct |
+| `UX-T03` | Assign alert, attach evidence, submit disposition & inspect conflict/reopen | `PASS (8s, v1.4 Chrome)` | `NOT RUN` | `NOT RUN` | `AL-A-0107` → `CASE-A-302` → `PENDING APPROVAL (v3)` |
+| `UX-T04` | Compare baseline vs candidate policy strategy & infeasible `K` state | `PASS (5s, v1.4 Chrome)` | `NOT RUN` | `NOT RUN` | `K=0` → `N/A` + infeasible warning banner |
+| `UX-T05` | Inspect Model/ML report availability, provenance & static fallback path | `PASS (6s, v1.4 Chrome)` | `NOT RUN` | `NOT RUN` | `N/A` provenance + `About` evidence index |
 
 ---
 
 ## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
 
-- **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `v1.2` baseline `code-reviewer` + `ux-engineer` + Lighthouse `100/100` A11y/BP verified on `4a75a47`). Official numeric scores above remain `TBD` until moderated human scoring occurs (`R03 §39`).
+- **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `ux-engineer` WCAG 2.2 AA `0` S1/S2; live Chrome DevTools `UX-T01`–`UX-T05` **5/5 PASS**, `0` console errors, `0` external requests, Dark/Light `1440×900` + mobile `390×844` verified: [`v14-overview-dark.png`](prototypes/after/v14-overview-dark.png), [`v14-overview-light.png`](prototypes/after/v14-overview-light.png), [`v14-mobile-390.png`](prototypes/after/v14-mobile-390.png)). Official numeric scores in Section 2 remain `TBD` until moderated human scoring occurs (`R03 §39` / `PS01`).
 - **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.4 Frosted Bento provisionally nominated)`
-- **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD`
-- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in v1.4 ux-engineer WCAG 2.2 AA audit + verify-v14-carbon.js (864 renders PASS); live Chrome DevTools v1.4 visual check pending local DevTools port`
+- **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD (Automated Chrome DevTools trial completed; moderated human evaluation pending)`
+- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in v1.4 ux-engineer WCAG 2.2 AA audit + verify-v14-carbon.js (864 renders PASS) + live Chrome UX-T01..UX-T05 PASS`
 - **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`
