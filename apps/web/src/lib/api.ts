@@ -114,10 +114,15 @@ function authHeaders(session?: DemoSession | null, idempotent = false): Record<s
   if (session?.access_token) h.Authorization = `Bearer ${session.access_token}`;
   if (session?.scope_id) h['X-Scope-Id'] = session.scope_id;
   if (idempotent) {
-    h['Idempotency-Key'] =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `fs-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      h['Idempotency-Key'] = crypto.randomUUID();
+    } else if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      h['Idempotency-Key'] = `fs-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    } else {
+      throw new Error('Cryptographic RNG unavailable for Idempotency-Key');
+    }
   }
   return h;
 }
@@ -413,7 +418,13 @@ export async function fetchSystemQuota(session: DemoSession): Promise<{
     });
     const body = await parseJsonSafe(res);
     if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'QUOTA_UNAVAILABLE') };
-    const items = Array.isArray(body?.items) ? body.items : Array.isArray(body?.quotas) ? body.quotas : [];
+    const items = Array.isArray(body?.counters)
+      ? body.counters
+      : Array.isArray(body?.items)
+        ? body.items
+        : Array.isArray(body?.quotas)
+          ? body.quotas
+          : [];
     return { ok: true, items };
   } catch (err) {
     return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };

@@ -22,6 +22,7 @@ test('Carbon v1.4 Frosted Bento design tokens & fallbacks exist in CSS', () => {
 test('local-session route enforces FS_RUNTIME_MODE=LOCAL fail-closed guard', () => {
   const routeSrc = fs.readFileSync(path.join(WEB_ROOT, 'src/app/api/local-session/route.ts'), 'utf8');
   assert(routeSrc.includes("runtimeMode !== 'LOCAL'"), 'Must fail-closed outside LOCAL mode');
+  assert(routeSrc.includes("process.env.FS_RUNTIME_MODE ?? ''"), 'Must NOT default FS_RUNTIME_MODE to LOCAL');
   assert(routeSrc.includes('status: 403'), 'Must return 403 outside LOCAL mode');
   assert(routeSrc.includes('/api/v1/demo/sessions'), 'Must forward to API-005 demo session endpoint');
   assert(routeSrc.includes('is_anonymous: true'), 'Must mint anonymous JWT only');

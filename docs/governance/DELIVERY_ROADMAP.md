@@ -18,7 +18,7 @@
 | **M1 — Core Fraud Intelligence** | **6** | Alerts (`M07`), Investigation & Cases (`M08`), Policy rules (`M09`), Explainable AI (`M05`), Audit (`M16`) | `G6` two-actor maker-checker & explainability (`Q06`, `Q24`, `Q35a`) | **PASS** (`explainability.py`, `Q24`/`Q35a` + `apps/web` panel, `60` pytest PASS) |
 | **M2 — Expert Financial Risk Ops** | **7** | Fraud Network graph (`M06`), Strategy Simulator (`M10`), Advanced Analytics (`M11`), ML Lab (`M12`) | `G7` P1 business value & versioned cohort evidence | **PASS** (`M06`/`M10`/`M11`/`M12` API + `apps/web` + tests PASS) |
 | **M2 — Expert Financial Risk Ops** | **8** | MLOps & Model Registry (`M14`), local Kafka broker recovery, shadow scoring, verified bundle activation/rollback (`M13`/`M14`) | `G8` model governance, recovery (`<= 15 min`), telemetry | **PASS** (`M14` registry, `API-079` guard, telemetry, `62` pytest PASS) |
-| **M3 — Portfolio Release (`Rp0`)** | **9** | All `64` FRs, `96` APIs, `22` NFRs, `36` QA + `10` subcases, security (`ZAP`/`Trivy`/IDOR), responsive `EN`/`ID` + Axe | `G9` full release QA & `0` open critical/blocking defects | **PENDING** |
+| **M3 — Portfolio Release (`Rp0`)** | **9** | All `64` FRs, `96` APIs, `22` NFRs, `36` QA + `10` subcases, security (`ZAP`/`Trivy`/IDOR), responsive `EN`/`ID` + Axe | `G9` full release QA & `0` open critical/blocking defects | **PASS** (`0` open `S1`/`S2`, `0006` RLS hardening, `64` pytest + `apps/web` + `v1.4` PASS) |
 | **M3 — Portfolio Release (`Rp0`)** | **10** | Public `Rp0` deployment (Vercel + Supabase + optional Render Free), independent GitHub Pages static fallback, case study | `G10` `Rp0` proof + actual public inference + outage fallback (`Q11`) | **PENDING** |
 
 ---

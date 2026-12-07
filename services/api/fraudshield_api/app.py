@@ -606,7 +606,7 @@ def create_app(
         requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
         ctx = bootstrap_svc.resolve_authorized_context(
             authorization=authorization,
-            required_permission="replay.read",
+            required_permission="replay.control",
             requested_scope_id=requested_scope,
         )
         scenario_id = uuid4()

@@ -82,7 +82,7 @@ def test_g3_pipeline_and_quality_reports_persistence() -> None:
     db = DatabaseManager(dsn=dsn, use_null_pool=True)
     run_id = uuid4()
     rep_id = uuid4()
-    with db.tx_context(purpose="SCOPED_API", scope_id=None) as (conn, _):
+    with db.tx_context(purpose="SYSTEM_CLEANUP") as (conn, _):
         conn.execute(
             text(
                 """

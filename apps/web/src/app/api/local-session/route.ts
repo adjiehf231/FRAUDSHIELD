@@ -30,14 +30,25 @@ function mintLocalAnonymousJwt(secret: string): string {
 }
 
 export async function POST(req: Request) {
-  const runtimeMode = (process.env.FS_RUNTIME_MODE || 'LOCAL').toUpperCase();
+  const runtimeMode = (process.env.FS_RUNTIME_MODE ?? '').toUpperCase();
   if (runtimeMode !== 'LOCAL') {
     return NextResponse.json(
       {
         code: 'FORBIDDEN',
-        message: 'Local anonymous session minting is disabled outside FS_RUNTIME_MODE=LOCAL.',
+        message: 'Local anonymous session minting is disabled unless FS_RUNTIME_MODE=LOCAL is explicitly set.',
       },
       { status: 403 },
+    );
+  }
+
+  const secret = process.env.FS_API_JWT_SECRET;
+  if (!secret) {
+    return NextResponse.json(
+      {
+        code: 'CONFIG_ERROR',
+        message: 'FS_API_JWT_SECRET must be explicitly configured for local session minting.',
+      },
+      { status: 500 },
     );
   }
 
@@ -51,7 +62,6 @@ export async function POST(req: Request) {
     // default scenarioId
   }
 
-  const secret = process.env.FS_API_JWT_SECRET || DEFAULT_JWT_SECRET;
   const apiOrigin = process.env.FS_API_ORIGIN || 'http://127.0.0.1:8000';
   const jwt = mintLocalAnonymousJwt(secret);
 
