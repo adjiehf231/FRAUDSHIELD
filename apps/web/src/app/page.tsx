@@ -122,11 +122,13 @@ export default function RiskWorkbenchPage() {
   const refreshStatus = useCallback(
     async (activeSession?: DemoSession | null) => {
       setHealthLoading(true);
-      setTxLoading(true);
       const activeSess = activeSession ?? session;
+      if (activeSess) setTxLoading(true);
       const [hRes, tRes] = await Promise.all([
         fetchBackendHealth(),
-        fetchTransactions(activeSess),
+        activeSess
+          ? fetchTransactions(activeSess)
+          : Promise.resolve({ ok: true, items: [] as TransactionRecord[], error: undefined as ApiErrorShape | undefined }),
       ]);
       if (hRes.ok && hRes.data) {
         setHealth(hRes.data);
@@ -826,18 +828,18 @@ export default function RiskWorkbenchPage() {
         <div className="fs-bento">
           <Panel title={T('Live Scoring Probe', 'Probe Skor Langsung')} subtitle="POST /api/backend/local/poc/score" span={5}>
             <form onSubmit={handleScoreSubmit} style={{ display: 'grid', gap: 12 }}>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label htmlFor="probe-amount" style={{ display: 'grid', gap: 4 }}>
                 <span className="eyebrow">{T('Transaction Amount (IDR)', 'Nominal Transaksi (IDR)')}</span>
-                <input className="fs-input" type="number" min={0} step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <input id="probe-amount" name="amount" className="fs-input" type="number" min={0} step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <label style={{ display: 'grid', gap: 4 }}>
+                <label htmlFor="probe-prior-count" style={{ display: 'grid', gap: 4 }}>
                   <span className="eyebrow">{T('Prior Count (24h)', 'Jumlah 24 Jam')}</span>
-                  <input className="fs-input" type="number" min={0} step={1} value={priorCount} onChange={(e) => setPriorCount(e.target.value)} />
+                  <input id="probe-prior-count" name="prior_count_24h" className="fs-input" type="number" min={0} step={1} value={priorCount} onChange={(e) => setPriorCount(e.target.value)} />
                 </label>
-                <label style={{ display: 'grid', gap: 4 }}>
+                <label htmlFor="probe-review-slots" style={{ display: 'grid', gap: 4 }}>
                   <span className="eyebrow">{T('Review Slots', 'Slot Tinjauan')}</span>
-                  <input className="fs-input" type="number" min={0} step={1} value={reviewSlots} onChange={(e) => setReviewSlots(e.target.value)} />
+                  <input id="probe-review-slots" name="review_slots_available" className="fs-input" type="number" min={0} step={1} value={reviewSlots} onChange={(e) => setReviewSlots(e.target.value)} />
                 </label>
               </div>
               <button type="submit" className="fs-btn primary" disabled={scoring}>{scoring ? '…' : T('Execute Score Probe', 'Jalankan Probe Skor')}</button>

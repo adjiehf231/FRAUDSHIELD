@@ -231,7 +231,37 @@ export async function fetchTransactions(session?: DemoSession | null): Promise<{
     });
     const body = await parseJsonSafe(res);
     if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'TX_UNAVAILABLE') };
-    const items = Array.isArray(body?.items) ? body.items : Array.isArray(body) ? body : [];
+    const rawItems = Array.isArray(body?.items) ? body.items : Array.isArray(body) ? body : [];
+    const items: TransactionRecord[] = rawItems.map((r: Record<string, unknown>) => {
+      const prob = r.probability != null ? Number(r.probability) : null;
+      const riskScore =
+        r.risk_score != null
+          ? Number(r.risk_score)
+          : prob != null && Number.isFinite(prob)
+            ? Math.round(prob * 100)
+            : null;
+      const band =
+        typeof r.band === 'string' && r.band
+          ? r.band
+          : riskScore == null
+            ? 'UNSCORED'
+            : riskScore >= 80
+              ? 'CRITICAL'
+              : riskScore >= 55
+                ? 'HIGH'
+                : riskScore >= 25
+                  ? 'MEDIUM'
+                  : 'LOW';
+      return {
+        tx_id: String(r.tx_id || r.source_tx_id || r.id || ''),
+        decision_id: typeof r.decision_id === 'string' ? r.decision_id : undefined,
+        amount: Number(r.amount || 0),
+        band,
+        action: String(r.action || r.decision_status || 'PENDING'),
+        risk_score: riskScore,
+        event_time: typeof r.event_time === 'string' ? r.event_time : undefined,
+      };
+    });
     return { ok: true, items };
   } catch (err) {
     return {

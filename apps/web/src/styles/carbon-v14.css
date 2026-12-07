@@ -187,9 +187,9 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding: var(--sp-5);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-4);
-  align-content: start;
 }
 
 .fs-footer-hud {
@@ -218,11 +218,11 @@ body {
   gap: var(--gap);
   align-items: start;
 }
-.span-12 { grid-column: span 12; }
-.span-8 { grid-column: span 8; }
-.span-7 { grid-column: span 7; }
-.span-5 { grid-column: span 5; }
-.span-4 { grid-column: span 4; }
+.fs-bento > .span-12 { grid-column: span 12; }
+.fs-bento > .span-8 { grid-column: span 8; }
+.fs-bento > .span-7 { grid-column: span 7; }
+.fs-bento > .span-5 { grid-column: span 5; }
+.fs-bento > .span-4 { grid-column: span 4; }
 
 .fs-panel {
   background: var(--glass-bento);
@@ -265,7 +265,13 @@ body {
 }
 .fs-metric + .fs-metric { border-left: 1px solid var(--glass-rim); }
 .fs-metric strong { font: 650 var(--fs-xl)/1.1 var(--mono); letter-spacing: -0.02em; }
-.fs-metric small { font-size: var(--fs-xs); color: var(--muted); }
+.fs-metric small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* Semi-Solid Inner Data Surfaces */
 .fs-inner-surface {
@@ -531,6 +537,28 @@ body {
   grid-template-columns: var(--q-w, 230px) 10px minmax(0, 1.3fr) 10px var(--i-w, 330px);
   align-items: start;
 }
+.fs-sash {
+  width: 10px;
+  min-height: 220px;
+  align-self: stretch;
+  cursor: col-resize;
+  display: grid;
+  place-items: center;
+}
+.fs-sash::after {
+  content: '';
+  width: 2px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--glass-rim);
+  transition: background var(--dur-fast) var(--ease-enter);
+}
+.fs-sash:hover::after,
+.fs-sash[data-dragging="1"]::after {
+  background: var(--link);
+}
+.fs-mobile-menu-btn { display: none; }
+.fs-drawer-backdrop { display: none; }
 @media (max-width: 1199px) {
   .fs-triple { grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   .fs-sash { display: none; }
@@ -539,9 +567,27 @@ body {
 @media (max-width: 1023px) {
   .fs-shell { grid-template-columns: minmax(0, 1fr); padding: 0; }
   .fs-sidebar { display: none; }
+  .fs-sidebar.is-mobile-open {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 84vw);
+    z-index: 60;
+    box-shadow: var(--shadow-lg);
+  }
+  .fs-drawer-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .fs-mobile-menu-btn { display: inline-flex; }
   .fs-viewport { grid-column: 1; border-radius: 0; border: 0; }
   .fs-metricstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .span-8, .span-7, .span-5, .span-4 { grid-column: span 12; }
+  .fs-bento > .span-8, .fs-bento > .span-7, .fs-bento > .span-5, .fs-bento > .span-4 { grid-column: span 12; }
 }
 @media (max-width: 560px) {
   .fs-metricstrip { grid-template-columns: minmax(0, 1fr); }

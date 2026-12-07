@@ -136,6 +136,7 @@ export function TerminalShell({
   children,
 }: TerminalShellProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [motion, setMotion] = useState<'auto' | 'full' | 'reduce'>('auto');
   const [spotlightOpen, setSpotlightOpen] = useState(false);
@@ -196,7 +197,12 @@ export function TerminalShell({
 
   return (
     <div className={`fs-shell${collapsed ? ' is-collapsed' : ''}`}>
-      <aside className="fs-sidebar" aria-label={T('Primary navigation', 'Navigasi utama')}>
+      <div
+        className={`fs-drawer-backdrop${mobileNavOpen ? ' is-open' : ''}`}
+        onClick={() => setMobileNavOpen(false)}
+        aria-hidden="true"
+      />
+      <aside className={`fs-sidebar${mobileNavOpen ? ' is-mobile-open' : ''}`} aria-label={T('Primary navigation', 'Navigasi utama')}>
         <div className="fs-sidebar-head">
           <div className="fs-brand">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -235,7 +241,10 @@ export function TerminalShell({
                   key={item.id}
                   type="button"
                   className={`fs-navlink${activeSection === item.id ? ' is-active' : ''}`}
-                  onClick={() => onSectionChange(item.id)}
+                  onClick={() => {
+                    onSectionChange(item.id);
+                    setMobileNavOpen(false);
+                  }}
                 >
                   <NavIcon name={item.icon} />
                   <span className="fs-nav-label">{T(item.en, item.idLabel)}</span>
@@ -261,6 +270,14 @@ export function TerminalShell({
       <div className="fs-viewport">
         <header className="fs-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <button
+              type="button"
+              className="fs-btn sm fs-mobile-menu-btn"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label={T('Toggle navigation menu', 'Buka/tutup menu navigasi')}
+            >
+              ☰
+            </button>
             <span className="eyebrow" style={{ whiteSpace: 'nowrap' }}>
               FS / {T(currentMod.en, currentMod.idLabel)} · {currentMod.num}
             </span>
