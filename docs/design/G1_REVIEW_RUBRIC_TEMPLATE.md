@@ -1,7 +1,7 @@
 # Gate `G1` Prototype Selection Rubric Template — FRAUDSHIELD v1.0
 
 > **Authoritative Sources:** [`UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md`](UI_UX_MASTER_SPECIFICATION_FRAUDSHIELD_v1.0.md) §12–§14 (`lines 375–429`) & [`MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md`](../architecture/MASTER_BLUEPRINT_FRAUDSHIELD_v1.0_R03.md) §34.
-> **Gate Status:** **`NOT STARTED`** (blocked until `G0b` reaches `PASS` per `R03 §39`). **All rating fields below must remain blank (`TBD`) until moderated human evaluation occurs.** Never enter projected scores as achieved results.
+> **Gate Status:** **`HOLD`** (Owner single-reviewer evaluation `2026-12-07`: **`69.5 / 100`** — below `>= 90.0` pass criterion and `< 5` reviewers; awaiting further design iteration & re-evaluation).
 
 ---
 
@@ -23,14 +23,14 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 
 | Dimension | Weight | Evaluation Criteria | `P-01 Carbon` (0–5) | `P-02 Porcelain` (0–5) | `P-03 Atlas` (0–5) |
 |---|---:|---|---:|---:|---:|
-| 1. Task Usability | `25%` | Completion across `UX-T01`–`UX-T05`, error recovery, efficiency (`PS01`: `>= 4/5` unassisted, median `<= 5 min`) | `TBD` | `TBD` | `TBD` |
-| 2. Visual Hierarchy & Density | `20%` | Signal clarity, KPI scanability, spacing discipline | `TBD` | `TBD` | `TBD` |
-| 3. Custom Identity | `15%` | Precision Finance identity; zero AI-slop templates or emoji icons | `TBD` | `TBD` | `TBD` |
-| 4. Layout & Component Fit | `15%` | Route-specific affordances, valid disabled states, zero fake actions | `TBD` | `TBD` | `TBD` |
-| 5. Accessibility (`WCAG 2.2 AA`) | `10%` | Full keyboard tab order, visible focus (`>= 3:1`), contrast (`>= 4.5:1`), non-color severity cues, `reduced-motion` | `TBD` | `TBD` | `TBD` |
-| 6. Responsive Behavior | `10%` | Verified at `320, 360, 390, 768, 1024, 1280, 1440, 1920` CSS px (`0` body overflow), `200%` text zoom, `400%` reflow | `TBD` | `TBD` | `TBD` |
-| 7. Motion & Interaction | `5%` | Purposeful transitions, zero decorative loops, focus retention | `TBD` | `TBD` | `TBD` |
-| **Total Weighted Score (`0–100`)** | **`100%`** | **Gate Criterion: `>= 90.0` + Zero S1/S2 Functional or A11y Blockers** | **`TBD`** | **`TBD`** | **`TBD`** |
+| 1. Task Usability | `25%` | Completion across `UX-T01`–`UX-T05`, error recovery, efficiency (`PS01`: `>= 4/5` unassisted, median `<= 5 min`) | `3.5` | `TBD` | `TBD` |
+| 2. Visual Hierarchy & Density | `20%` | Signal clarity, KPI scanability, spacing discipline | `3.5` | `TBD` | `TBD` |
+| 3. Custom Identity | `15%` | Precision Finance identity; zero AI-slop templates or emoji icons | `3.5` | `TBD` | `TBD` |
+| 4. Layout & Component Fit | `15%` | Route-specific affordances, valid disabled states, zero fake actions | `3.5` | `TBD` | `TBD` |
+| 5. Accessibility (`WCAG 2.2 AA`) | `10%` | Full keyboard tab order, visible focus (`>= 3:1`), contrast (`>= 4.5:1`), non-color severity cues, `reduced-motion` | `3.5` | `TBD` | `TBD` |
+| 6. Responsive Behavior | `10%` | Verified at `320, 360, 390, 768, 1024, 1280, 1440, 1920` CSS px (`0` body overflow), `200%` text zoom, `400%` reflow | `3.5` | `TBD` | `TBD` |
+| 7. Motion & Interaction | `5%` | Purposeful transitions, zero decorative loops, focus retention | `3.0` | `TBD` | `TBD` |
+| **Total Weighted Score (`0–100`)** | **`100%`** | **Gate Criterion: `>= 90.0` + Zero S1/S2 Functional or A11y Blockers** | **`69.5`** | **`TBD`** | **`TBD`** |
 
 ---
 
@@ -49,7 +49,7 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 ## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
 
 - **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `ux-engineer` WCAG 2.2 AA `0` S1/S2; live Chrome DevTools `UX-T01`–`UX-T05` **5/5 PASS**, `0` console errors, `0` external requests, Dark/Light `1440×900` + mobile `390×844` verified: [`v14-overview-dark.png`](prototypes/after/v14-overview-dark.png), [`v14-overview-light.png`](prototypes/after/v14-overview-light.png), [`v14-mobile-390.png`](prototypes/after/v14-mobile-390.png)). Official numeric scores in Section 2 remain `TBD` until moderated human scoring occurs (`R03 §39` / `PS01`).
-- **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.4 Frosted Bento provisionally nominated)`
-- **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD (Automated Chrome DevTools trial completed; moderated human evaluation pending)`
+- **Selected Concept (`D-UX03`):** `HOLD — P-01 Carbon v1.4 Frosted Bento scored 69.5/100 (< 90.0 Gate G1 threshold)`
+- **Reviewers (`>= 5` recommended, or limitation recorded):** `1 (Owner single-reviewer score by adjiehf231 + automated Chrome DevTools UX-T01..UX-T05 trial; sample limitation recorded per PS01)`
 - **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in v1.4 ux-engineer WCAG 2.2 AA audit + verify-v14-carbon.js (864 renders PASS) + live Chrome UX-T01..UX-T05 PASS`
-- **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`
+- **Owner Final Approval (`adjiehf231`):** `HOLD (69.5 / 100 — below 90.0 threshold)` | **Date:** `2026-12-07`
