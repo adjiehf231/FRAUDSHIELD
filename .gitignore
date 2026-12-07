@@ -63,3 +63,7 @@ blob-report/
 
 .vercel
 .env*
+
+# Local raw datasets (never redistribute Kaggle CSVs)
+data/raw/*.csv
+data/raw/*.zip

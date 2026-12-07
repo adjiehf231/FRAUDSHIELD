@@ -53,6 +53,7 @@ def load_kaggle_csv(csv_path: Path, dataset_code: str, max_rows: int) -> list[di
                 )
             elif dataset_code == "DS-B":
                 # PaySim PS_*.csv schema (explicitly excludes oldbalanceOrg/newbalanceOrig/oldbalanceDest/newbalanceDest/isFlaggedFraud per R03)
+                tx_type = str(rec.get("type") or "").upper()
                 rows.append(
                     {
                         "step_order": idx,
@@ -60,6 +61,7 @@ def load_kaggle_csv(csv_path: Path, dataset_code: str, max_rows: int) -> list[di
                         "amount": float(rec["amount"]),
                         "nameOrig": str(rec.get("nameOrig") or f"orig-{idx}"),
                         "isFraud": int(float(rec["isFraud"])),
+                        "tx_type": tx_type,
                     }
                 )
             else:
@@ -107,8 +109,8 @@ def build_synthetic_dsa_stream(n_rows: int = 1200) -> list[dict[str, object]]:
     return rows
 
 
-def extract_chronological_features(rows: list[object]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Build strictly causal features (amount, log_amount, prior_count_24h, review_slots) without future leakage."""
+def extract_chronological_features(rows: list[object], raw: list[dict[str, object]]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Build strictly causal features (amount, log_amount, prior_count_24h, review_slots, tx_type flags) without future leakage."""
     cust_hist: dict[str, list[datetime]] = {}
     feats: list[list[float]] = []
     labels: list[int] = []
@@ -121,7 +123,10 @@ def extract_chronological_features(rows: list[object]) -> tuple[np.ndarray, np.n
         cust_hist[r.customer_id] = recent
 
         review_slots = float((idx % 5) + 1)
-        feats.append([r.amount, math.log1p(max(0.0, r.amount)), prior_24h, review_slots])
+        tx_type = str(raw[idx].get("tx_type") or "") if idx < len(raw) else ""
+        is_transfer = 1.0 if tx_type == "TRANSFER" else 0.0
+        is_cash_out = 1.0 if tx_type == "CASH_OUT" else 0.0
+        feats.append([r.amount, math.log1p(max(0.0, r.amount)), prior_24h, review_slots, is_transfer, is_cash_out])
         labels.append(int(r.is_fraud))
         amounts.append(float(r.amount))
 
@@ -181,7 +186,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Train FraudShield local ML experiments.")
     parser.add_argument("--csv", type=Path, default=None, help="Path to Kaggle CSV (e.g. data/raw/train_transaction.csv)")
     parser.add_argument("--dataset", choices=["DS-A", "DS-B", "DS-C"], default="DS-A", help="Adapter schema for --csv")
-    parser.add_argument("--max-rows", type=int, default=50000, help="Max rows to stream from CSV")
+    parser.add_argument("--max-rows", type=int, default=300000, help="Max rows to stream from CSV")
     parser.add_argument("--synthetic", action="store_true", help="Use explicit synthetic DS-D stream if no CSV provided")
     args = parser.parse_args()
 
@@ -209,7 +214,7 @@ def main() -> None:
 
     assert adapted[tr_end - 1].event_ts <= adapted[tr_end].event_ts <= adapted[va_end].event_ts
 
-    X_all, y_all, amt_all = extract_chronological_features(adapted)
+    X_all, y_all, amt_all = extract_chronological_features(adapted, raw)
     X_tr, y_tr = X_all[:tr_end], y_all[:tr_end]
     X_va, y_va = X_all[tr_end:va_end], y_all[tr_end:va_end]
     X_te, y_te, amt_te = X_all[va_end:], y_all[va_end:], amt_all[va_end:]
