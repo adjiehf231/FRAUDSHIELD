@@ -249,29 +249,35 @@ export function CostFrontierChart({
   );
 }
 
-export function PrCalibrationChart() {
+export function PrCalibrationChart({
+  bins,
+  emptyLabel = 'No calibration bins recorded.',
+}: {
+  bins?: Array<{ bin_mid: number; pred: number; obs: number; count: number }>;
+  emptyLabel?: string;
+}) {
+  if (!bins || !bins.length) {
+    return <div className="fs-inner-surface muted">{emptyLabel}</div>;
+  }
   const w = 520;
   const h = 160;
   const pad = 28;
-  const pts = [
-    { x: 0.0, pr: 0.96, cal: 0.04 },
-    { x: 0.2, pr: 0.92, cal: 0.21 },
-    { x: 0.4, pr: 0.87, cal: 0.39 },
-    { x: 0.6, pr: 0.79, cal: 0.61 },
-    { x: 0.8, pr: 0.68, cal: 0.78 },
-    { x: 1.0, pr: 0.51, cal: 0.95 },
-  ];
-  const toX = (v: number) => pad + v * (w - pad * 2);
-  const toY = (v: number) => h - pad - v * (h - pad * 2);
-  const prPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.x).toFixed(1)},${toY(p.pr).toFixed(1)}`).join(' ');
-  const calPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.x).toFixed(1)},${toY(p.cal).toFixed(1)}`).join(' ');
+  const toX = (v: number) => pad + Math.min(1, Math.max(0, v)) * (w - pad * 2);
+  const toY = (v: number) => h - pad - Math.min(1, Math.max(0, v)) * (h - pad * 2);
+  const calPath = bins
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.pred).toFixed(1)},${toY(p.obs).toFixed(1)}`)
+    .join(' ');
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Precision-Recall & Calibration">
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Calibration Reliability Curve">
       <line x1={pad} x2={w - pad} y1={h - pad} y2={pad} stroke="var(--line)" strokeDasharray="3 3" />
-      <path d={prPath} fill="none" stroke="var(--link)" strokeWidth="2.2" />
-      <path d={calPath} fill="none" stroke="var(--green)" strokeWidth="2" />
-      {pts.map((p) => (
-        <circle key={p.x} cx={toX(p.x)} cy={toY(p.pr)} r="3.2" fill="var(--link)" />
+      <path d={calPath} fill="none" stroke="var(--green)" strokeWidth="2.2" />
+      {bins.map((p, i) => (
+        <g key={i}>
+          <circle cx={toX(p.pred)} cy={toY(p.obs)} r="3.6" fill="var(--link)" />
+          <text x={toX(p.bin_mid)} y={h - 8} textAnchor="middle" fontSize="9.5" fill="var(--muted)" fontFamily="var(--mono)">
+            {p.bin_mid.toFixed(1)}
+          </text>
+        </g>
       ))}
     </svg>
   );

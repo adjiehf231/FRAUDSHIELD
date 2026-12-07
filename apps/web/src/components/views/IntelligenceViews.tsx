@@ -419,6 +419,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
         onBandFilterChange={setAnBand}
         onExportCsv={() => exportTransactionsCsv(p.txItems)}
         searchPlaceholder={T('Filter cohort unit or status…', 'Filter unit kohor atau status…')}
+        exportLabel={T('Export CSV', 'Ekspor CSV')}
       />
       <MetricStrip
         items={[
@@ -439,9 +440,17 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
         <Panel title={T('Cohort Breakdown', 'Rincian Kohor')} subtitle="M11" span={4}>
           <DistributionBars
             buckets={[
-              { band: 'HIGH', count: p.cohorts?.high_risk_events ?? 0, tone: 'warn' },
-              { band: 'SCORED', count: p.cohorts?.scored_events ?? 0, tone: 'good' },
-              { band: 'TOTAL', count: p.cohorts?.total_events ?? 0, tone: 'info' },
+              { band: 'HIGH_RISK', count: p.cohorts?.high_risk_events ?? 0, tone: 'warn' },
+              {
+                band: 'STANDARD',
+                count: Math.max(0, (p.cohorts?.scored_events ?? 0) - (p.cohorts?.high_risk_events ?? 0)),
+                tone: 'good',
+              },
+              {
+                band: 'UNSCORED',
+                count: Math.max(0, (p.cohorts?.total_events ?? 0) - (p.cohorts?.scored_events ?? 0)),
+                tone: 'muted',
+              },
             ]}
           />
         </Panel>

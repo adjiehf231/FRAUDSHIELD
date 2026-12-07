@@ -435,7 +435,8 @@ def create_app(
                     text(
                         f"""
                         SELECT t.id, t.replay_id, t.source_tx_id, t.source_order,
-                               t.amount, t.unit, d.status AS decision_status, d.action, d.p AS prob
+                               t.amount, t.unit, d.id AS decision_id, d.status AS decision_status,
+                               d.action, d.risk_band, d.p AS prob
                           FROM fs_private.transactions t
                           LEFT JOIN fs_private.decisions d
                             ON d.scope_id = t.scope_id AND d.transaction_id = t.id
@@ -459,8 +460,10 @@ def create_app(
                     "source_order": int(r["source_order"]),
                     "amount": float(r["amount"]),
                     "unit": r["unit"],
+                    "decision_id": str(r["decision_id"]) if r["decision_id"] is not None else None,
                     "decision_status": r["decision_status"],
                     "action": r["action"],
+                    "risk_band": r["risk_band"],
                     "probability": float(r["prob"]) if r["prob"] is not None else None,
                 }
                 for r in rows

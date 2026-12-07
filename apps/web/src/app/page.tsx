@@ -141,8 +141,9 @@ export default function RiskWorkbenchPage() {
       if (tRes.ok) {
         setTxItems(tRes.items);
         setTxErr(null);
-        if (tRes.items[0]?.decision_id && !selectedDecisionId) {
-          setSelectedDecisionId(tRes.items[0].decision_id);
+        const firstDec = tRes.items.find((it) => it.decision_id)?.decision_id;
+        if (firstDec) {
+          setSelectedDecisionId((prev) => prev || firstDec);
         }
       } else {
         setTxItems([]);
@@ -173,12 +174,16 @@ export default function RiskWorkbenchPage() {
         if (tTel.ok && tTel.data) setTelemetryData(tTel.data);
       }
     },
-    [session, selectedDecisionId],
+    [session],
   );
 
   useEffect(() => {
-    void refreshStatus(null);
-  }, [refreshStatus]);
+    void refreshStatus(session);
+  }, [refreshStatus, session]);
+
+  useEffect(() => {
+    document.getElementById('main')?.scrollTo({ top: 0 });
+  }, [section]);
 
   const [enteredWorkstation, setEnteredWorkstation] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);

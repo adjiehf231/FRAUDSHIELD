@@ -241,17 +241,19 @@ export async function fetchTransactions(session?: DemoSession | null): Promise<{
             ? Math.round(prob * 100)
             : null;
       const band =
-        typeof r.band === 'string' && r.band
-          ? r.band
-          : riskScore == null
-            ? 'UNSCORED'
-            : riskScore >= 80
-              ? 'CRITICAL'
-              : riskScore >= 55
-                ? 'HIGH'
-                : riskScore >= 25
-                  ? 'MEDIUM'
-                  : 'LOW';
+        typeof r.risk_band === 'string' && r.risk_band
+          ? r.risk_band
+          : typeof r.band === 'string' && r.band
+            ? r.band
+            : riskScore == null
+              ? 'UNSCORED'
+              : riskScore >= 80
+                ? 'CRITICAL'
+                : riskScore >= 55
+                  ? 'HIGH'
+                  : riskScore >= 25
+                    ? 'MEDIUM'
+                    : 'LOW';
       return {
         tx_id: String(r.tx_id || r.source_tx_id || r.id || ''),
         decision_id: typeof r.decision_id === 'string' ? r.decision_id : undefined,

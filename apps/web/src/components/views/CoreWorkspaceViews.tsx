@@ -481,7 +481,12 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
                 type="button"
                 className="fs-btn sm"
                 onClick={() => {
-                  if (p.caseReason.trim()) setCaseNotes((prev) => [...prev, p.caseReason.trim()]);
+                  if (p.caseReason.trim()) {
+                    setCaseNotes((prev) => [...prev, p.caseReason.trim()]);
+                    p.onToast(T('Evidence note pinned', 'Catatan bukti disematkan'));
+                  } else {
+                    p.onToast(T('Enter an evidence note first.', 'Masukkan catatan bukti terlebih dahulu.'), 'warn');
+                  }
                 }}
               >
                 {T('Pin Note', 'Sematkan Catatan')}

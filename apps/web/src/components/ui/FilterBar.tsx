@@ -21,6 +21,8 @@ export function FilterBar({
   return (
     <div className="fs-filterbar">
       <input
+        id="fs-filter-search"
+        name="filter_search"
         className="fs-input"
         style={{ maxWidth: 260 }}
         placeholder={searchPlaceholder}

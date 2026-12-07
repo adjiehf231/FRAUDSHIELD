@@ -35,46 +35,65 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
   const [simScenario, setSimScenario] = useState<'normal' | 'burst' | 'outage'>('normal');
 
   if (p.section === 'ml-lab') {
-    const fallbackExps: Array<Record<string, unknown>> = [
-      { id: 'exp-dummy', model: 'DummyBaseline', pr_auc: 0.41, brier: 0.142, split: 'chronological' },
-      { id: 'exp-lgbm', model: 'LightGBM-v1', pr_auc: 0.84, brier: 0.052, split: 'chronological' },
-      { id: 'exp-xgb', model: 'XGBoost-Champion', pr_auc: 0.88, brier: 0.041, split: 'chronological' },
-    ];
-    const rows = p.mlExps.length > 0 ? p.mlExps : fallbackExps;
-    const activeExp = rows[selectedExpIdx] || rows[0];
+    const rows = p.mlExps;
+    const activeExp = rows[selectedExpIdx] || rows[0] || null;
+    const activeMetrics = (activeExp?.metrics || {}) as Record<string, unknown>;
+    const calBins = Array.isArray(activeMetrics.calibration_bins)
+      ? (activeMetrics.calibration_bins as Array<{ bin_mid: number; pred: number; obs: number; count: number }>)
+      : undefined;
     return (
       <>
         <Panel title={T('Experiment Inventory', 'Inventaris Eksperimen')} subtitle="M12 · GET /api/v1/ml/experiments">
-          <div className="fs-tablewrap">
-            <table className="fs-table">
-              <thead><tr><th>ID / Run</th><th>Model</th><th>Split</th><th className="num">Inspect</th></tr></thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    <td className="mono">{String(r.id || r.run_id || `exp-${i + 1}`)}</td>
-                    <td className="mono">{String(r.model || r.algorithm || 'Champion')}</td>
-                    <td className="mono">{String(r.split || 'chronological')}</td>
-                    <td className="num">
-                      <button type="button" className={`fs-btn sm${selectedExpIdx === i ? ' primary' : ''}`} onClick={() => setSelectedExpIdx(i)}>
-                        {T('Inspect', 'Periksa')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {!p.session ? (
+            <div className="fs-banner warn">{T('Start Demo Session to load verified experiment_runs from Postgres.', 'Mulai Sesi Demo untuk memuat experiment_runs terverifikasi dari Postgres.')}</div>
+          ) : rows.length === 0 ? (
+            <div className="fs-inner-surface muted">{T('No verified experiment runs recorded yet. Run scripts/ml/train_local_experiments.py.', 'Belum ada eksperimen terverifikasi. Jalankan scripts/ml/train_local_experiments.py.')}</div>
+          ) : (
+            <div className="fs-tablewrap">
+              <table className="fs-table">
+                <thead><tr><th>Candidate</th><th>Status</th><th className="num">PR-AUC</th><th className="num">Brier</th><th className="num">Inspect</th></tr></thead>
+                <tbody>
+                  {rows.map((r, i) => {
+                    const m = (r.metrics || {}) as Record<string, unknown>;
+                    return (
+                      <tr key={String(r.id || i)}>
+                        <td className="mono">{String(r.candidate_name || r.id)}</td>
+                        <td><span className={`fs-tag ${r.status === 'PASSED_G4' ? 'good' : 'info'}`}>{String(r.status || 'LOGGED')}</span></td>
+                        <td className="num mono">{m.pr_auc != null ? Number(m.pr_auc).toFixed(4) : '—'}</td>
+                        <td className="num mono">{m.brier_score != null ? Number(m.brier_score).toFixed(4) : '—'}</td>
+                        <td className="num">
+                          <button type="button" className={`fs-btn sm${selectedExpIdx === i ? ' primary' : ''}`} onClick={() => setSelectedExpIdx(i)}>
+                            {T('Inspect', 'Periksa')}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Panel>
         <div className="fs-bento">
-          <Panel title={T('Precision–Recall & Calibration', 'Precision–Recall & Kalibrasi')} subtitle="G4 Frozen Holdout Parity" span={7}>
-            <PrCalibrationChart />
+          <Panel title={T('Calibration Reliability Curve', 'Kurva Reliabilitas Kalibrasi')} subtitle="G4 Frozen Holdout Parity" span={7}>
+            <PrCalibrationChart
+              bins={calBins}
+              emptyLabel={T('Select a trained experiment run to view holdout calibration bins.', 'Pilih eksperimen terlatih untuk melihat bin kalibrasi holdout.')}
+            />
           </Panel>
           <Panel title={T('Selected Research Record', 'Rekaman Riset Terpilih')} subtitle="Q13 Leakage-Free" span={5}>
-            <div className="fs-inner-surface fs-kv mono">
-              {Object.entries(activeExp || {}).slice(0, 6).map(([k, v]) => (
-                <div key={k} className="fs-kv-row"><span className="muted">{k}</span><span>{String(v)}</span></div>
-              ))}
-            </div>
+            {activeExp ? (
+              <div className="fs-inner-surface fs-kv mono">
+                <div className="fs-kv-row"><span className="muted">Candidate</span><span>{String(activeExp.candidate_name || '—')}</span></div>
+                <div className="fs-kv-row"><span className="muted">Dataset</span><span>{String(activeMetrics.dataset || 'DS-A')}</span></div>
+                <div className="fs-kv-row"><span className="muted">Split</span><span>{String(activeMetrics.split || 'chronological')}</span></div>
+                <div className="fs-kv-row"><span className="muted">PR-AUC</span><span>{activeMetrics.pr_auc != null ? Number(activeMetrics.pr_auc).toFixed(4) : '—'}</span></div>
+                <div className="fs-kv-row"><span className="muted">Brier</span><span>{activeMetrics.brier_score != null ? Number(activeMetrics.brier_score).toFixed(4) : '—'}</span></div>
+                <div className="fs-kv-row"><span className="muted">Report Hash</span><span>{String(activeExp.report_hash || '').slice(0, 14)}…</span></div>
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">{T('No experiment selected.', 'Belum ada eksperimen dipilih.')}</div>
+            )}
           </Panel>
         </div>
       </>

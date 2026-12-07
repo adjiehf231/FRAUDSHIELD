@@ -20,7 +20,7 @@ export function RiskGauge({ score }: { score: number | null }) {
       height="68"
       viewBox="0 0 120 68"
       role="img"
-      aria-label={`Risk score gauge: ${score === null ? 'N/A' : `${val}/100`}`}
+      aria-label={`Risk score gauge: ${score === null ? 'N/A' : `${Math.round(val)}/100`}`}
     >
       <path
         d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
