@@ -1,0 +1,143 @@
+/* ==========================================================================
+   FRAUDSHIELD v1.4 — CARBON FROSTED BENTO DESIGN TOKENS
+   Extracted from docs/design/prototypes/FRAUDSHIELD_v1.4_P_CARBON_FROSTED_BENTO.html
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 4pt Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Fluid Type Scale */
+  --fs-2xs: 10px;
+  --fs-xs: clamp(10px, 0.61rem + 0.08vw, 11px);
+  --fs-sm: clamp(12px, 0.72rem + 0.1vw, 13px);
+  --fs-base: clamp(13px, 0.78rem + 0.14vw, 14px);
+  --fs-md: clamp(14px, 0.84rem + 0.2vw, 15px);
+  --fs-lg: clamp(16px, 0.96rem + 0.3vw, 19px);
+  --fs-xl: clamp(20px, 1.15rem + 0.65vw, 26px);
+
+  /* Radii & Elevations */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* Typography */
+  --sans: "Inter", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --heading: "IBM Plex Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Dark Carbon Surfaces */
+  --frame: #06090e;
+  --bg: #080c12;
+  --sunken: #0c111a;
+  --surface: #101722;
+  --raised: #161f2e;
+  --line: rgba(148, 163, 184, 0.16);
+  --line-ctrl: rgba(148, 163, 184, 0.28);
+  --line-strong: rgba(148, 163, 184, 0.36);
+  --text: #e6edf7;
+  --muted: #8fa1b9;
+
+  /* Single Action Accent */
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-fg: #ffffff;
+  --link: #60a5fa;
+  --selected: rgba(37, 99, 235, 0.18);
+
+  /* Risk Semantics (CRITICAL/HIGH = Red, MEDIUM/REVIEW = Amber, LOW = Green) */
+  --green: #34d399;
+  --greenbg: rgba(16, 185, 129, 0.13);
+  --green-bd: rgba(52, 211, 153, 0.42);
+  --amber: #fbbf24;
+  --amberbg: rgba(245, 158, 11, 0.14);
+  --amber-bd: rgba(251, 191, 36, 0.44);
+  --red: #f87171;
+  --redbg: rgba(239, 68, 68, 0.15);
+  --red-bd: rgba(248, 113, 113, 0.48);
+
+  /* Shadows */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.52);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36), 0 10px 24px -8px rgba(0, 0, 0, 0.44);
+
+  /* Motion Tokens */
+  --dur-micro: 90ms;
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
+  --dur-slow: 320ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-liquid: cubic-bezier(0.22, 1.18, 0.36, 1);
+
+  /* v1.4 Option B: Frosted Bento + Ambient Slate (Dark) */
+  --glass-bg: rgba(13, 19, 29, 0.72);
+  --glass-bg-elevated: rgba(18, 26, 40, 0.80);
+  --glass-pill: rgba(255, 255, 255, 0.11);
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --glass-blur: blur(20px) saturate(165%);
+  --glass-bento: rgba(16, 23, 34, 0.74);
+  --glass-inner: rgba(12, 18, 28, 0.88);
+  --ambient-bg: radial-gradient(920px 520px at 14% -8%, rgba(59, 130, 246, 0.11), transparent 62%), radial-gradient(780px 480px at 88% 12%, rgba(148, 163, 184, 0.08), transparent 60%), #070b11;
+
+  /* Shell Dimensions */
+  --nav: 228px;
+  --head: 46px;
+  --pad: var(--sp-4);
+  --gap: var(--sp-3);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --frame: #e3e8ef;
+  --bg: #f6f8fb;
+  --sunken: #eceff4;
+  --surface: #ffffff;
+  --raised: #eef2f7;
+  --line: #d4dce6;
+  --line-ctrl: #8896a8;
+  --line-strong: #64748b;
+  --text: #111c2d;
+  --muted: #4b5b6e;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-fg: #ffffff;
+  --link: #1d4ed8;
+  --selected: #e0ecff;
+
+  --green: #0f766e;
+  --greenbg: #dff4ef;
+  --green-bd: #3c8e82;
+  --amber: #92400e;
+  --amberbg: #fef3d6;
+  --amber-bd: #b45309;
+  --red: #b91c1c;
+  --redbg: #fde8e8;
+  --red-bd: #dc2626;
+
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.14);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
+
+  --glass-bg: rgba(246, 248, 251, 0.76);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.84);
+  --glass-pill: rgba(255, 255, 255, 0.94);
+  --glass-rim: rgba(15, 23, 42, 0.10);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+  --glass-blur: blur(20px) saturate(175%);
+  --glass-bento: rgba(255, 255, 255, 0.76);
+  --glass-inner: rgba(255, 255, 255, 0.92);
+  --ambient-bg: radial-gradient(920px 520px at 14% -8%, rgba(37, 99, 235, 0.07), transparent 62%), radial-gradient(780px 480px at 88% 12%, rgba(100, 116, 139, 0.08), transparent 60%), #eef2f7;
+}
