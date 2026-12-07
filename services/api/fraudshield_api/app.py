@@ -760,6 +760,122 @@ def create_app(
             ]
         }
 
+    @app.get("/api/v1/data/eda")
+    def get_data_eda(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """Return latest verified EDA profile from fs_private.quality_reports."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            row = conn.execute(
+                text(
+                    """
+                    SELECT qr.detail, qr.created_at
+                      FROM fs_private.quality_reports qr
+                      JOIN fs_private.pipeline_runs pr ON pr.id = qr.pipeline_run_id
+                     WHERE (pr.scope_id = :sid OR pr.scope_id IS NULL)
+                       AND qr.check_name = 'EDA_PROFILE'
+                     ORDER BY qr.created_at DESC
+                     LIMIT 1
+                    """
+                ),
+                {"sid": ctx.scope_id},
+            ).fetchone()
+        if not row:
+            return {"eda": None}
+        return {"eda": dict(row.detail or {}), "created_at": row.created_at.isoformat() if row.created_at else None}
+
+    @app.post("/api/v1/ml/local/run-eda-train")
+    def run_local_eda_and_train(
+        payload: dict[str, Any] | None = None,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """On-demand local EDA + chronological ML training (LOCAL runtime only)."""
+        if os.environ.get("FS_RUNTIME_MODE", "LOCAL") != "LOCAL":
+            raise ApiError(
+                status_code=403,
+                code="FORBIDDEN_ENV",
+                message="On-demand local training is restricted to FS_RUNTIME_MODE=LOCAL",
+            )
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        body = payload or {}
+        max_rows = max(1000, min(300000, int(body.get("max_rows", 150000))))
+        use_class_weight = bool(body.get("use_class_weight", True))
+        force_synthetic = bool(body.get("force_synthetic", False))
+
+        from fraudshield_domain.eda_eval import run_eda_and_experiments
+        from pathlib import Path
+        import json as _json
+        import uuid as _uuid
+
+        root_dir = Path(__file__).resolve().parents[3]
+        eda, results = run_eda_and_experiments(
+            root=root_dir,
+            max_rows=max_rows,
+            use_class_weight=use_class_weight,
+            force_synthetic=force_synthetic,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            pipe_id = str(_uuid.uuid4())
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fs_private.pipeline_runs
+                        (id, scope_id, dataset_version_id, stage, status, row_count, reject_count, started_at, finished_at)
+                    VALUES
+                        (:id, :sid, NULL, 'EDA_EVAL_LOCAL', 'COMPLETED', :rc, 0, NOW(), NOW())
+                    """
+                ),
+                {"id": pipe_id, "sid": ctx.scope_id, "rc": int(eda["total_rows"])},
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fs_private.quality_reports
+                        (id, pipeline_run_id, check_name, status, detail, created_at)
+                    VALUES
+                        (:id, :pid, 'EDA_PROFILE', 'PASS', CAST(:detail AS jsonb), NOW())
+                    """
+                ),
+                {"id": str(_uuid.uuid4()), "pid": pipe_id, "detail": _json.dumps(eda)},
+            )
+            conn.execute(
+                text("DELETE FROM fs_private.experiment_runs WHERE scope_id = :sid"),
+                {"sid": ctx.scope_id},
+            )
+            for r in results:
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fs_private.experiment_runs
+                            (id, scope_id, dataset_version_id, candidate_name, status, metrics, report_hash, created_at)
+                        VALUES
+                            (:id, :sid, NULL, :name, :status, CAST(:metrics AS jsonb), :rhash, NOW())
+                        """
+                    ),
+                    {
+                        "id": str(_uuid.uuid4()),
+                        "sid": ctx.scope_id,
+                        "name": r["candidate_name"],
+                        "status": r["status"],
+                        "metrics": _json.dumps(r["metrics"], sort_keys=True),
+                        "rhash": r["report_hash"],
+                    },
+                )
+        return {"eda": eda, "experiments": results}
+
     @app.get("/api/v1/models/registry")
     def get_models_registry(
         authorization: str | None = Header(default=None, alias="Authorization"),

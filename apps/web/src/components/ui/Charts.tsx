@@ -357,3 +357,61 @@ export function NetworkGraphSvg({
     </div>
   );
 }
+
+export function PrCurveChart({
+  points,
+  emptyLabel = 'No PR curve points recorded.',
+}: {
+  points?: Array<{ threshold: number; precision: number; recall: number }>;
+  emptyLabel?: string;
+}) {
+  if (!points || !points.length) {
+    return <div className="fs-inner-surface muted">{emptyLabel}</div>;
+  }
+  const w = 480;
+  const h = 160;
+  const pad = 28;
+  const sorted = [...points].sort((a, b) => a.recall - b.recall);
+  const toX = (v: number) => pad + Math.min(1, Math.max(0, v)) * (w - pad * 2);
+  const toY = (v: number) => h - pad - Math.min(1, Math.max(0, v)) * (h - pad * 2);
+  const path = sorted.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.recall).toFixed(1)},${toY(p.precision).toFixed(1)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Precision-Recall Curve">
+      <line x1={pad} x2={w - pad} y1={h - pad} y2={h - pad} stroke="var(--line)" />
+      <line x1={pad} x2={pad} y1={pad} y2={h - pad} stroke="var(--line)" />
+      <path d={path} fill="none" stroke="var(--link)" strokeWidth="2.2" />
+      {sorted.map((p, i) => (
+        <circle key={i} cx={toX(p.recall)} cy={toY(p.precision)} r="3.2" fill="var(--link)" />
+      ))}
+      <text x={w / 2} y={h - 6} textAnchor="middle" fontSize="9.5" fill="var(--muted)" fontFamily="var(--mono)">Recall (0 → 1)</text>
+    </svg>
+  );
+}
+
+export function RocCurveChart({
+  points,
+  emptyLabel = 'No ROC curve points recorded.',
+}: {
+  points?: Array<{ fpr: number; tpr: number }>;
+  emptyLabel?: string;
+}) {
+  if (!points || !points.length) {
+    return <div className="fs-inner-surface muted">{emptyLabel}</div>;
+  }
+  const w = 480;
+  const h = 160;
+  const pad = 28;
+  const toX = (v: number) => pad + Math.min(1, Math.max(0, v)) * (w - pad * 2);
+  const toY = (v: number) => h - pad - Math.min(1, Math.max(0, v)) * (h - pad * 2);
+  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.fpr).toFixed(1)},${toY(p.tpr).toFixed(1)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="ROC Curve">
+      <line x1={pad} x2={w - pad} y1={h - pad} y2={pad} stroke="var(--line)" strokeDasharray="4 4" />
+      <path d={path} fill="none" stroke="var(--amber)" strokeWidth="2.2" />
+      {points.map((p, i) => (
+        <circle key={i} cx={toX(p.fpr)} cy={toY(p.tpr)} r="3" fill="var(--amber)" />
+      ))}
+      <text x={w / 2} y={h - 6} textAnchor="middle" fontSize="9.5" fill="var(--muted)" fontFamily="var(--mono)">FPR (0 → 1)</text>
+    </svg>
+  );
+}

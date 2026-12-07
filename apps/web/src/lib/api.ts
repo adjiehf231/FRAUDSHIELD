@@ -560,3 +560,56 @@ export async function fetchSystemTelemetry(
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }
+
+
+export interface EdaProfile {
+  source: string;
+  dataset: string;
+  total_rows: number;
+  fraud_count: number;
+  legit_count: number;
+  fraud_rate_pct: number;
+  unique_entities: number;
+  time_span_hours: number;
+  by_type: Array<{ type: string; count: number; fraud_count: number; fraud_rate: number; share_pct: number }>;
+  amount_quantiles: {
+    fraud: { p50: number; p90: number; p99: number; max: number };
+    legit: { p50: number; p90: number; p99: number; max: number };
+  };
+  temporal_drift: Array<{ bucket: string; count: number; fraud_count: number; fraud_rate_pct: number }>;
+  excluded_columns: Array<{ column: string; reason: string }>;
+}
+
+export async function fetchDataEda(
+  session: DemoSession,
+): Promise<{ ok: boolean; eda: EdaProfile | null; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/data/eda`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, eda: null, error: toErr(res, body, 'EDA_UNAVAILABLE') };
+    return { ok: true, eda: (body?.eda as EdaProfile) || null };
+  } catch (err) {
+    return { ok: false, eda: null, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function runLocalEdaAndTrain(
+  session: DemoSession,
+  opts: { max_rows: number; use_class_weight: boolean; force_synthetic?: boolean },
+): Promise<{ ok: boolean; eda?: EdaProfile; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/ml/local/run-eda-train`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(session) },
+      body: JSON.stringify(opts),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'LOCAL_TRAIN_FAILED') };
+    return { ok: true, eda: body?.eda as EdaProfile };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}

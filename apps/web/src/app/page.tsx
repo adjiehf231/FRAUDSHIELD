@@ -22,6 +22,7 @@ import {
   createDemoSession,
   fetchAnalyticsCohorts,
   fetchBackendHealth,
+  fetchDataEda,
   fetchDecisionExplanation,
   fetchMlExperiments,
   fetchModelRegistry,
@@ -30,12 +31,14 @@ import {
   fetchSystemTelemetry,
   fetchTransactions,
   postLocalScore,
+  runLocalEdaAndTrain,
   runReplayBatch,
   simulateStrategy,
   startReplay,
   type ApiErrorShape,
   type CohortsResponse,
   type DemoSession,
+  type EdaProfile,
   type ExplanationResponse,
   type HealthResponse,
   type ModelRegistryResponse,
@@ -108,6 +111,8 @@ export default function RiskWorkbenchPage() {
   const [strSim, setStrSim] = useState<StrategySimResponse | null>(null);
   const [cohortsData, setCohortsData] = useState<CohortsResponse | null>(null);
   const [mlExps, setMlExps] = useState<Array<Record<string, unknown>>>([]);
+  const [edaData, setEdaData] = useState<EdaProfile | null>(null);
+  const [trainBusy, setTrainBusy] = useState(false);
   const [registryData, setRegistryData] = useState<ModelRegistryResponse | null>(null);
   const [telemetryData, setTelemetryData] = useState<{
     dlq_count: number;
@@ -152,11 +157,12 @@ export default function RiskWorkbenchPage() {
       setTxLoading(false);
 
       if (activeSess) {
-        const [qRes, gRes, cRes, mRes, rRes, tTel] = await Promise.all([
+        const [qRes, gRes, cRes, mRes, eRes, rRes, tTel] = await Promise.all([
           fetchSystemQuota(activeSess),
           fetchNetworkGraph(activeSess),
           fetchAnalyticsCohorts(activeSess),
           fetchMlExperiments(activeSess),
+          fetchDataEda(activeSess),
           fetchModelRegistry(activeSess),
           fetchSystemTelemetry(activeSess),
         ]);
@@ -170,6 +176,7 @@ export default function RiskWorkbenchPage() {
         if (gRes.ok && gRes.data) setGraphData(gRes.data);
         if (cRes.ok && cRes.data) setCohortsData(cRes.data);
         if (mRes.ok) setMlExps(mRes.items);
+        if (eRes.ok) setEdaData(eRes.eda);
         if (rRes.ok && rRes.data) setRegistryData(rRes.data);
         if (tTel.ok && tTel.data) setTelemetryData(tTel.data);
       }
@@ -387,6 +394,23 @@ export default function RiskWorkbenchPage() {
     }
   }
 
+  async function handleRunEdaTrain(opts: { max_rows: number; use_class_weight: boolean }) {
+    if (!session) {
+      pushToast(T('Start Demo Session first.', 'Mulai Sesi Demo dahulu.'), 'warn');
+      return;
+    }
+    setTrainBusy(true);
+    const res = await runLocalEdaAndTrain(session, opts);
+    if (res.ok) {
+      if (res.eda) setEdaData(res.eda);
+      pushToast(T('EDA & ML training completed', 'EDA & training ML selesai'));
+      await refreshStatus(session);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+    setTrainBusy(false);
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -597,6 +621,9 @@ export default function RiskWorkbenchPage() {
           session={session}
           health={health}
           mlExps={mlExps}
+          edaData={edaData}
+          trainBusy={trainBusy}
+          onRunEdaTrain={(opts) => void handleRunEdaTrain(opts)}
           registry={registryData}
           telemetry={{
             dlq_count: telemetryData?.dlq_count ?? 0,

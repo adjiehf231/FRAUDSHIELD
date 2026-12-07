@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import type {
   DemoSession,
+  EdaProfile,
   HealthResponse,
   ModelRegistryResponse,
 } from '../../lib/api';
-import { PrCalibrationChart } from '../ui/Charts';
+import { PrCalibrationChart, PrCurveChart, RocCurveChart, TrendChart } from '../ui/Charts';
 import { DagPipeline } from '../ui/DagPipeline';
 import { MetricStrip } from '../ui/MetricStrip';
 import { Panel } from '../ui/Panel';
@@ -22,6 +23,9 @@ export interface EngineeringAdminProps {
   session: DemoSession | null;
   health: HealthResponse | null;
   mlExps: Array<Record<string, unknown>>;
+  edaData: EdaProfile | null;
+  trainBusy: boolean;
+  onRunEdaTrain: (opts: { max_rows: number; use_class_weight: boolean }) => void;
   registry: ModelRegistryResponse | null;
   telemetry: { dlq_count: number; drift_reports: number; active_pointers: number } | null;
   onRefresh: () => void;
@@ -32,8 +36,37 @@ export interface EngineeringAdminProps {
 export function EngineeringAdminViews(p: EngineeringAdminProps) {
   const { T } = p;
   const [selectedExpIdx, setSelectedExpIdx] = useState(0);
+  const [selectedThrIdx, setSelectedThrIdx] = useState(4);
+  const [trainRows, setTrainRows] = useState(150000);
+  const [classWeight, setClassWeight] = useState(true);
   const [selectedBundleIdx, setSelectedBundleIdx] = useState(0);
   const [simScenario, setSimScenario] = useState<'normal' | 'burst' | 'outage'>('normal');
+
+  const localRunBar = (
+    <div className="fs-filterbar">
+      <label htmlFor="ml-max-rows" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="eyebrow">{T('Sample Rows', 'Jumlah Baris')}</span>
+        <select id="ml-max-rows" className="fs-select" style={{ width: 'auto' }} value={trainRows} onChange={(e) => setTrainRows(Number(e.target.value))}>
+          <option value={50000}>50,000</option>
+          <option value={150000}>150,000</option>
+          <option value={300000}>300,000</option>
+        </select>
+      </label>
+      <label htmlFor="ml-class-weight" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+        <input id="ml-class-weight" type="checkbox" checked={classWeight} onChange={(e) => setClassWeight(e.target.checked)} />
+        <span>{T('Class-weighted (scale_pos_weight)', 'Bobot kelas (scale_pos_weight)')}</span>
+      </label>
+      <button
+        type="button"
+        className="fs-btn primary sm"
+        style={{ marginLeft: 'auto' }}
+        disabled={!p.session || p.trainBusy}
+        onClick={() => p.onRunEdaTrain({ max_rows: trainRows, use_class_weight: classWeight })}
+      >
+        {p.trainBusy ? T('Running EDA & Training…', 'Menjalankan EDA & Training…') : T('Run EDA & Train (PaySim)', 'Jalankan EDA & Training (PaySim)')}
+      </button>
+    </div>
+  );
 
   if (p.section === 'ml-lab') {
     const rows = p.mlExps;
@@ -42,25 +75,46 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
     const calBins = Array.isArray(activeMetrics.calibration_bins)
       ? (activeMetrics.calibration_bins as Array<{ bin_mid: number; pred: number; obs: number; count: number }>)
       : undefined;
+    const prCurve = Array.isArray(activeMetrics.pr_curve)
+      ? (activeMetrics.pr_curve as Array<{ threshold: number; precision: number; recall: number }>)
+      : undefined;
+    const rocCurve = Array.isArray(activeMetrics.roc_curve)
+      ? (activeMetrics.roc_curve as Array<{ fpr: number; tpr: number }>)
+      : undefined;
+    const thrMatrix = Array.isArray(activeMetrics.threshold_matrix)
+      ? (activeMetrics.threshold_matrix as Array<{ threshold: number; tp: number; fp: number; tn: number; fn: number; precision: number; recall: number; f1: number; net_savings: number }>)
+      : [];
+    const activeThr = thrMatrix[selectedThrIdx] || thrMatrix[0] || null;
+    const featImp = Array.isArray(activeMetrics.feature_importance)
+      ? (activeMetrics.feature_importance as Array<{ feature: string; weight: number }>)
+      : [];
+    const backtest = Array.isArray(activeMetrics.rolling_backtest)
+      ? (activeMetrics.rolling_backtest as Array<{ fold: string; samples: number; positives: number; pr_auc: number; brier: number }>)
+      : [];
+    const q13 = Array.isArray(activeMetrics.q13_checks)
+      ? (activeMetrics.q13_checks as Array<{ check: string; status: string; detail: string }>)
+      : [];
+
     return (
       <>
+        {localRunBar}
         <Panel
-          title={T('Experiment Inventory', 'Inventaris Eksperimen')}
+          title={T('Experiment Inventory & Benchmark', 'Inventaris Eksperimen & Benchmark')}
           subtitle="M12 · GET /api/v1/ml/experiments"
-          actions={
-            <button type="button" className="fs-btn sm" onClick={p.onRefresh}>
-              {T('Refresh', 'Segarkan')}
-            </button>
-          }
+          actions={<button type="button" className="fs-btn sm" onClick={p.onRefresh}>{T('Refresh', 'Segarkan')}</button>}
         >
           {!p.session ? (
             <div className="fs-banner warn">{T('Start Demo Session to load verified experiment_runs from Postgres.', 'Mulai Sesi Demo untuk memuat experiment_runs terverifikasi dari Postgres.')}</div>
           ) : rows.length === 0 ? (
-            <div className="fs-inner-surface muted">{T('No verified experiment runs recorded yet. Run scripts/ml/train_local_experiments.py.', 'Belum ada eksperimen terverifikasi. Jalankan scripts/ml/train_local_experiments.py.')}</div>
+            <div className="fs-inner-surface muted">{T('No verified experiment runs yet. Click Run EDA & Train above.', 'Belum ada eksperimen. Klik Jalankan EDA & Training di atas.')}</div>
           ) : (
             <div className="fs-tablewrap">
               <table className="fs-table">
-                <thead><tr><th>Candidate</th><th>Source</th><th>Dataset</th><th>Status</th><th className="num">PR-AUC</th><th className="num">Brier</th><th className="num">Inspect</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Candidate</th><th>Source</th><th>Dataset</th><th className="num">PR-AUC</th><th className="num">ROC-AUC</th><th className="num">Brier</th><th className="num">ECE</th><th className="num">Recall@2%</th><th className="num">Inspect</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {rows.map((r, i) => {
                     const m = (r.metrics || {}) as Record<string, unknown>;
@@ -68,10 +122,12 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
                       <tr key={String(r.id || i)}>
                         <td className="mono">{String(r.candidate_name || r.id)}</td>
                         <td className="mono">{String(m.source || '—')}</td>
-                        <td className="mono">{String(m.dataset || 'DS-A')}</td>
-                        <td><span className={`fs-tag ${r.status === 'PASSED_G4' ? 'good' : 'info'}`}>{String(r.status || 'LOGGED')}</span></td>
+                        <td className="mono">{String(m.dataset || 'DS-B')}</td>
                         <td className="num mono">{m.pr_auc != null ? Number(m.pr_auc).toFixed(4) : '—'}</td>
+                        <td className="num mono">{m.roc_auc != null ? Number(m.roc_auc).toFixed(4) : '—'}</td>
                         <td className="num mono">{m.brier_score != null ? Number(m.brier_score).toFixed(4) : '—'}</td>
+                        <td className="num mono">{m.ece != null ? Number(m.ece).toFixed(4) : '—'}</td>
+                        <td className="num mono">{m.recall_at_2pct != null ? `${(Number(m.recall_at_2pct) * 100).toFixed(1)}%` : '—'}</td>
                         <td className="num">
                           <button type="button" className={`fs-btn sm${selectedExpIdx === i ? ' primary' : ''}`} onClick={() => setSelectedExpIdx(i)}>
                             {T('Inspect', 'Periksa')}
@@ -85,28 +141,76 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
             </div>
           )}
         </Panel>
+
         <div className="fs-bento">
-          <Panel title={T('Calibration Reliability Curve', 'Kurva Reliabilitas Kalibrasi')} subtitle="G4 Frozen Holdout Parity" span={7}>
-            <PrCalibrationChart
-              bins={calBins}
-              emptyLabel={T('Select a trained experiment run to view holdout calibration bins.', 'Pilih eksperimen terlatih untuk melihat bin kalibrasi holdout.')}
-            />
+          <Panel title={T('Precision–Recall Curve', 'Kurva Precision–Recall')} subtitle="Holdout Evaluation" span={4}>
+            <PrCurveChart points={prCurve} />
           </Panel>
-          <Panel title={T('Selected Research Record', 'Rekaman Riset Terpilih')} subtitle="Q13 Leakage-Free" span={5}>
-            {activeExp ? (
-              <div className="fs-inner-surface fs-kv mono">
-                <div className="fs-kv-row"><span className="muted">Candidate</span><span>{String(activeExp.candidate_name || '—')}</span></div>
-                <div className="fs-kv-row"><span className="muted">Source</span><span>{String(activeMetrics.source || '—')}</span></div>
-                <div className="fs-kv-row"><span className="muted">Dataset</span><span>{String(activeMetrics.dataset || 'DS-A')}</span></div>
-                <div className="fs-kv-row"><span className="muted">Holdout Rows</span><span>{activeMetrics.holdout_rows != null ? Number(activeMetrics.holdout_rows).toLocaleString('en-US') : '—'}</span></div>
-                <div className="fs-kv-row"><span className="muted">Split</span><span>{String(activeMetrics.split || 'chronological')}</span></div>
-                <div className="fs-kv-row"><span className="muted">PR-AUC</span><span>{activeMetrics.pr_auc != null ? Number(activeMetrics.pr_auc).toFixed(4) : '—'}</span></div>
-                <div className="fs-kv-row"><span className="muted">Brier</span><span>{activeMetrics.brier_score != null ? Number(activeMetrics.brier_score).toFixed(4) : '—'}</span></div>
-                <div className="fs-kv-row"><span className="muted">Report Hash</span><span>{String(activeExp.report_hash || '').slice(0, 14)}…</span></div>
+          <Panel title={T('ROC Curve', 'Kurva ROC')} subtitle={`ROC-AUC: ${activeMetrics.roc_auc ?? '—'}`} span={4}>
+            <RocCurveChart points={rocCurve} />
+          </Panel>
+          <Panel title={T('Calibration Reliability', 'Reliabilitas Kalibrasi')} subtitle={`ECE: ${activeMetrics.ece ?? '—'}`} span={4}>
+            <PrCalibrationChart bins={calBins} />
+          </Panel>
+        </div>
+
+        <div className="fs-bento">
+          <Panel title={T('Threshold & Confusion Matrix Explorer', 'Eksplorasi Ambang & Matriks Kebingungan')} subtitle="TP / FP / TN / FN & Financial Impact" span={7}>
+            {thrMatrix.length > 0 && activeThr ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {thrMatrix.map((t, idx) => (
+                    <button key={t.threshold} type="button" className={`fs-btn sm${selectedThrIdx === idx ? ' primary' : ''}`} onClick={() => setSelectedThrIdx(idx)}>
+                      T={t.threshold}
+                    </button>
+                  ))}
+                </div>
+                <div className="fs-tablewrap">
+                  <table className="fs-table">
+                    <thead><tr><th>Metric</th><th className="num">Value</th><th>Confusion Cell</th><th className="num">Count</th></tr></thead>
+                    <tbody>
+                      <tr><td>Precision</td><td className="num mono">{(activeThr.precision * 100).toFixed(2)}%</td><td>True Positive (TP)</td><td className="num mono">{activeThr.tp}</td></tr>
+                      <tr><td>Recall</td><td className="num mono">{(activeThr.recall * 100).toFixed(2)}%</td><td>False Positive (FP)</td><td className="num mono">{activeThr.fp}</td></tr>
+                      <tr><td>F1 Score</td><td className="num mono">{activeThr.f1.toFixed(4)}</td><td>False Negative (FN)</td><td className="num mono">{activeThr.fn}</td></tr>
+                      <tr><td>Net Savings</td><td className="num mono">{activeThr.net_savings.toLocaleString('en-US')}</td><td>True Negative (TN)</td><td className="num mono">{activeThr.tn}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : (
-              <div className="fs-inner-surface muted">{T('No experiment selected.', 'Belum ada eksperimen dipilih.')}</div>
+              <div className="fs-inner-surface muted">{T('Select a trained experiment to explore threshold matrix.', 'Pilih eksperimen terlatih untuk eksplorasi threshold.')}</div>
             )}
+          </Panel>
+
+          <Panel title={T('Feature Importance & Validation', 'Kepentingan Fitur & Validasi')} subtitle="Rolling Backtest + Q13" span={5}>
+            {featImp.length > 0 ? (
+              <div style={{ display: 'grid', gap: 6 }}>
+                {featImp.slice(0, 5).map((f) => (
+                  <div key={f.feature} className="fs-kv-row mono" style={{ fontSize: 11 }}>
+                    <span>{f.feature}</span>
+                    <span>{f.weight.toFixed(4)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {backtest.length > 0 ? (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead><tr><th>Fold</th><th className="num">Pos</th><th className="num">PR-AUC</th><th className="num">Brier</th></tr></thead>
+                  <tbody>
+                    {backtest.map((b) => (
+                      <tr key={b.fold}><td className="mono">{b.fold}</td><td className="num mono">{b.positives}</td><td className="num mono">{b.pr_auc.toFixed(4)}</td><td className="num mono">{b.brier.toFixed(4)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            {q13.map((q) => (
+              <div key={q.check} className="fs-inner-surface" style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', fontSize: 11 }}>
+                <span className="mono">{q.check}</span>
+                <span className="fs-tag good">{q.status}</span>
+              </div>
+            ))}
           </Panel>
         </div>
       </>
@@ -114,38 +218,91 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
   }
 
   if (p.section === 'data') {
+    const eda = p.edaData;
     const stages = [
-      { id: 'd1', code: 'INGEST', title: T('Dataset Adapters', 'Adapter Dataset'), status: 'ok' as const, detail: 'DS-A (PaySim), DS-B (IEEE-CIS), DS-C (CreditCard) canonical adapters.' },
+      { id: 'd1', code: 'INGEST', title: T('Dataset Adapters', 'Adapter Dataset'), status: 'ok' as const, detail: 'DS-A (IEEE-CIS), DS-B (PaySim), DS-C (CreditCard) canonical adapters.' },
       { id: 'd2', code: 'SPLIT', title: T('Chronological Split', 'Pemisahan Kronologis'), status: 'ok' as const, detail: 'Strict time-ordered train/val/holdout split — zero future leakage (Q13).' },
-      { id: 'd3', code: 'FEAT', title: T('Feature Manifest', 'Manifes Fitur'), status: 'info' as const, detail: 'Versioned feature_manifests table with serving parity hash (Q33a).' },
-      { id: 'd4', code: 'QUAL', title: T('Quality Reports', 'Laporan Kualitas'), status: 'ok' as const, detail: 'Null-rate, drift, and schema contract assertions persisted to Postgres.' },
+      { id: 'd3', code: 'FEAT', title: T('Feature Manifest', 'Manifes Fitur'), status: 'info' as const, detail: 'Causal velocity & transaction type flags without post-event balances.' },
+      { id: 'd4', code: 'QUAL', title: T('EDA & Quality Reports', 'Laporan EDA & Kualitas'), status: 'ok' as const, detail: 'Persisted to fs_private.quality_reports via Postgres RLS.' },
     ];
     return (
       <>
-        <Panel title={T('Lineage & Pipeline DAG', 'DAG Silsilah & Pipeline')} subtitle="M13 · DS-A / DS-B / DS-C">
-          <DagPipeline stages={stages} label="Data lineage stages" />
-        </Panel>
+        {localRunBar}
+        <MetricStrip
+          items={[
+            { label: T('Total Rows', 'Total Baris'), value: eda ? eda.total_rows.toLocaleString('en-US') : '—', note: eda?.source || 'No EDA yet' },
+            { label: T('Fraud Count', 'Jumlah Fraud'), value: eda ? eda.fraud_count.toLocaleString('en-US') : '—', tone: 'warn', note: eda ? `${eda.fraud_rate_pct}% rate` : '' },
+            { label: T('Unique Entities', 'Entitas Unik'), value: eda ? eda.unique_entities.toLocaleString('en-US') : '—', tone: 'good' },
+            { label: T('Time Span', 'Rentang Waktu'), value: eda ? `${eda.time_span_hours}h` : '—', note: eda?.dataset || 'DS-B' },
+          ]}
+        />
         <div className="fs-bento">
-          <Panel title={T('Quality Register', 'Daftar Kualitas')} subtitle="quality_reports & feature_manifests" span={8}>
-            <div className="fs-tablewrap">
-              <table className="fs-table">
-                <thead><tr><th>Dataset</th><th>Check</th><th>Status</th><th className="num">Rows</th></tr></thead>
-                <tbody>
-                  <tr><td className="mono">DS-A</td><td className="mono">Q13_LEAKAGE</td><td><span className="fs-tag good">PASS</span></td><td className="num mono">10,000</td></tr>
-                  <tr><td className="mono">DS-B</td><td className="mono">SCHEMA_PARITY</td><td><span className="fs-tag good">PASS</span></td><td className="num mono">5,000</td></tr>
-                  <tr><td className="mono">DS-C</td><td className="mono">CALIBRATION_DRIFT</td><td><span className="fs-tag good">PASS</span></td><td className="num mono">2,500</td></tr>
-                </tbody>
-              </table>
-            </div>
+          <Panel title={T('Fraud Rate by Transaction Type', 'Rasio Fraud per Tipe Transaksi')} subtitle="PaySim / DS-B EDA Breakdown" span={7}>
+            {eda && eda.by_type.length > 0 ? (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead><tr><th>Type</th><th className="num">Count</th><th className="num">Share</th><th className="num">Fraud</th><th className="num">Fraud Rate</th></tr></thead>
+                  <tbody>
+                    {eda.by_type.map((t) => (
+                      <tr key={t.type}>
+                        <td className="mono">{t.type}</td>
+                        <td className="num mono">{t.count.toLocaleString('en-US')}</td>
+                        <td className="num mono">{t.share_pct}%</td>
+                        <td className="num mono">{t.fraud_count}</td>
+                        <td className="num mono">{(t.fraud_rate * 100).toFixed(3)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">{T('Start Demo Session & click Run EDA & Train to profile PaySim.', 'Mulai Sesi Demo & klik Jalankan EDA & Training untuk profil PaySim.')}</div>
+            )}
           </Panel>
-          <Panel title={T('Lineage Contract', 'Kontrak Silsilah')} subtitle="Zero-Leakage Standard" span={4}>
-            <div className="fs-inner-surface fs-kv mono">
-              <div className="fs-kv-row"><span className="muted">Adapters</span><span>DS-A, DS-B, DS-C</span></div>
-              <div className="fs-kv-row"><span className="muted">Leakage Gate</span><span>Q13 PASS</span></div>
-              <div className="fs-kv-row"><span className="muted">Storage</span><span>fs_private</span></div>
+          <Panel title={T('Amount Quantiles (Fraud vs Legit)', 'Kuantil Nominal (Fraud vs Legit)')} subtitle="Distribution Shift" span={5}>
+            {eda ? (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead><tr><th>Quantile</th><th className="num">Fraud</th><th className="num">Legit</th></tr></thead>
+                  <tbody>
+                    {(['p50', 'p90', 'p99', 'max'] as const).map((q) => (
+                      <tr key={q}>
+                        <td className="mono">{q.toUpperCase()}</td>
+                        <td className="num mono">{eda.amount_quantiles.fraud[q].toLocaleString('en-US')}</td>
+                        <td className="num mono">{eda.amount_quantiles.legit[q].toLocaleString('en-US')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">{T('No quantile stats loaded.', 'Belum ada statistik kuantil.')}</div>
+            )}
+          </Panel>
+        </div>
+
+        <div className="fs-bento">
+          <Panel title={T('Temporal Prevalence Drift', 'Pergeseran Prevalensi Temporal')} subtitle="Chronological Window Buckets (W1–W8)" span={7}>
+            <TrendChart
+              points={(eda?.temporal_drift || []).map((d) => ({ label: d.bucket, value: d.fraud_rate_pct }))}
+              primaryLabel={T('Fraud Rate % per Window', 'Rasio Fraud % per Jendela')}
+              emptyLabel={T('Run EDA to plot temporal prevalence drift.', 'Jalankan EDA untuk memplot pergeseran prevalensi.')}
+            />
+          </Panel>
+          <Panel title={T('R03 Excluded-Columns Leakage Audit', 'Audit Kolom Terlarang R03')} subtitle="Zero Post-Event Balance Leakage" span={5}>
+            <div style={{ display: 'grid', gap: 6 }}>
+              {(eda?.excluded_columns || []).map((col) => (
+                <div key={col.column} className="fs-inner-surface" style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', fontSize: 11 }}>
+                  <span className="mono">{col.column}</span>
+                  <span className="fs-tag warn">{col.reason.split(' ')[0]}</span>
+                </div>
+              ))}
             </div>
           </Panel>
         </div>
+        <Panel title={T('Lineage & Pipeline DAG', 'DAG Silsilah & Pipeline')} subtitle="M13 · DS-A / DS-B / DS-C">
+          <DagPipeline stages={stages} label="Data lineage stages" />
+        </Panel>
       </>
     );
   }
