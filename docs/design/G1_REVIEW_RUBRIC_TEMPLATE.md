@@ -51,5 +51,5 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 - **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `v1.2` baseline `code-reviewer` + `ux-engineer` + Lighthouse `100/100` A11y/BP verified on `4a75a47`). Official numeric scores above remain `TBD` until moderated human scoring occurs (`R03 §39`).
 - **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.4 Frosted Bento provisionally nominated)`
 - **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD`
-- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in static/VM verification; live Chrome DevTools v1.4 visual check pending local DevTools port`
+- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in v1.4 ux-engineer WCAG 2.2 AA audit + verify-v14-carbon.js (864 renders PASS); live Chrome DevTools v1.4 visual check pending local DevTools port`
 - **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`

@@ -1,0 +1,49 @@
+name: FRAUDSHIELD Quality Gates (G1 / G2)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  docs-and-prototypes:
+    name: Docs, Prototypes & Orchestrator Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify R03 documentation & memory integrity
+        run: node scripts/verify/verify-docs.js
+      - name: Verify v1.0 baseline prototypes
+        run: node scripts/verify/verify-prototypes.js
+      - name: Verify v1.2 Carbon matrix & security
+        run: node scripts/verify/verify-v12-carbon.js
+      - name: Verify v1.4 Frosted Bento matrix & security
+        run: node scripts/verify/verify-v14-carbon.js
+      - name: Verify ai-orchestrator adapter sync
+        run: node ai-orchestrator/scripts/sync-adapters.js --check
+
+  web-quality:
+    name: Web App (apps/web) Test, Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
