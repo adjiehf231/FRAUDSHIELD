@@ -1,0 +1,468 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import type {
+  ApiErrorShape,
+  CohortsResponse,
+  DemoSession,
+  ExplanationResponse,
+  HealthResponse,
+  NetworkGraphResponse,
+  QuotaItem,
+  ScoreResponse,
+  StrategySimResponse,
+  TransactionRecord,
+} from '../../lib/api';
+import {
+  CostFrontierChart,
+  DistributionBars,
+  NetworkGraphSvg,
+  TrendChart,
+  WaterfallChart,
+} from '../ui/Charts';
+import { DagPipeline } from '../ui/DagPipeline';
+import { FilterBar } from '../ui/FilterBar';
+import { MetricStrip } from '../ui/MetricStrip';
+import { Panel } from '../ui/Panel';
+import { RiskGauge } from '../ui/RiskGauge';
+import { RiskTag } from '../ui/RiskTag';
+import type { WorkbenchSection } from '../ui/TerminalShell';
+import { exportTransactionsCsv } from './CoreWorkspaceViews';
+
+export interface IntelligenceViewsProps {
+  section: WorkbenchSection;
+  onSectionChange: (s: WorkbenchSection) => void;
+  T: (en: string, id: string) => string;
+  session: DemoSession | null;
+  health: HealthResponse | null;
+  txItems: TransactionRecord[];
+  graphData: NetworkGraphResponse | null;
+  onRefresh: () => void;
+  amount: string;
+  setAmount: (v: string) => void;
+  priorCount: string;
+  setPriorCount: (v: string) => void;
+  reviewSlots: string;
+  setReviewSlots: (v: string) => void;
+  scoring: boolean;
+  scoreRes: ScoreResponse | null;
+  scoreErr: ApiErrorShape | null;
+  derivedScore: number | null;
+  onScoreSubmit: (e: FormEvent) => void;
+  selectedDecisionId: string;
+  onSelectDecisionId: (id: string) => void;
+  expData: ExplanationResponse | null;
+  expErr: ApiErrorShape | null;
+  onLoadExplanation: () => void;
+  policyThreshold: number;
+  setPolicyThreshold: (v: number) => void;
+  policyVersionId: string;
+  setPolicyVersionId: (v: string) => void;
+  policyHash: string;
+  setPolicyHash: (v: string) => void;
+  policyState: string;
+  setPolicyState: (v: string) => void;
+  onPolicyDecision: (act: 'APPROVED' | 'RETURNED') => void;
+  quotaItems: QuotaItem[];
+  quotaErr: ApiErrorShape | null;
+  strThreshold: string;
+  setStrThreshold: (v: string) => void;
+  strK: string;
+  setStrK: (v: string) => void;
+  strSim: StrategySimResponse | null;
+  onRunStrategy: (e: FormEvent) => void;
+  cohorts: CohortsResponse | null;
+  onToast: (msg: string, tone?: 'info' | 'warn' | 'bad') => void;
+}
+
+export function IntelligenceViews(p: IntelligenceViewsProps) {
+  const { T } = p;
+  const [netTab, setNetTab] = useState<'graph' | 'list'>('graph');
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [strLgf, setStrLgf] = useState('0.80');
+  const [strCost, setStrCost] = useState('25000');
+  const [strPrev, setStrPrev] = useState('0.90');
+  const [strMode, setStrMode] = useState('online');
+  const [strHorizon, setStrHorizon] = useState('30d');
+  const [anSearch, setAnSearch] = useState('');
+  const [anBand, setAnBand] = useState('ALL');
+
+  if (p.section === 'network') {
+    const nodes = p.graphData?.nodes || [];
+    const edges = p.graphData?.edges || [];
+    const selNode = nodes.find((n) => n.id === selectedNodeId) || nodes[0] || null;
+    return (
+      <div className="fs-bento">
+        <Panel
+          title={T('Entity Relationship Map', 'Peta Relasi Entitas')}
+          subtitle="GET /api/v1/network/graph · max 200 nodes · depth 2"
+          span={8}
+          actions={
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button type="button" className={`fs-btn sm${netTab === 'graph' ? ' primary' : ''}`} onClick={() => setNetTab('graph')}>
+                {T('Graph', 'Graf')}
+              </button>
+              <button type="button" className={`fs-btn sm${netTab === 'list' ? ' primary' : ''}`} onClick={() => setNetTab('list')}>
+                {T('Accessible list', 'Daftar aksesibel')}
+              </button>
+              <button type="button" className="fs-btn sm" onClick={p.onRefresh}>{T('Refresh', 'Segarkan')}</button>
+            </div>
+          }
+        >
+          {!p.session ? (
+            <div className="fs-banner warn">{T('Start Demo Session to query /api/v1/network/graph.', 'Mulai Sesi Demo untuk mengambil graf jaringan.')}</div>
+          ) : netTab === 'graph' && nodes.length > 0 ? (
+            <NetworkGraphSvg nodes={nodes} edges={edges} selectedId={selNode?.id || null} onSelectNode={setSelectedNodeId} />
+          ) : (
+            <div className="fs-tablewrap">
+              <table className="fs-table">
+                <thead><tr><th>Entity ID</th><th>Type</th><th>Label</th></tr></thead>
+                <tbody>
+                  {nodes.map((n) => (
+                    <tr key={n.id} onClick={() => setSelectedNodeId(n.id)} style={{ cursor: 'pointer', background: selNode?.id === n.id ? 'var(--selected)' : undefined }}>
+                      <td className="mono">{n.id}</td>
+                      <td><span className="fs-tag info">{n.entity_type}</span></td>
+                      <td>{n.label}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+        <Panel title={T('Entity Inspector', 'Inspektur Entitas')} subtitle="M06 · Bounded Subgraph" span={4}>
+          <div className="fs-inner-surface fs-kv mono">
+            <div className="fs-kv-row"><span className="muted">Nodes</span><span>{nodes.length} / {p.graphData?.cap_nodes ?? 200}</span></div>
+            <div className="fs-kv-row"><span className="muted">Edges</span><span>{edges.length} / {p.graphData?.cap_edges ?? 400}</span></div>
+            <div className="fs-kv-row"><span className="muted">Selected</span><span>{selNode ? selNode.id.slice(0, 12) : '—'}</span></div>
+            <div className="fs-kv-row"><span className="muted">Type</span><span>{selNode?.entity_type || '—'}</span></div>
+          </div>
+          <button
+            type="button"
+            className="fs-btn primary sm"
+            disabled={!selNode}
+            onClick={() => {
+              p.onToast(T(`Attached entity ${selNode?.id.slice(0, 8)} to case draft`, `Entitas ${selNode?.id.slice(0, 8)} dilampirkan ke draf kasus`));
+              p.onSectionChange('cases');
+            }}
+          >
+            {T('Attach to case draft', 'Lampirkan ke draf kasus')}
+          </button>
+        </Panel>
+      </div>
+    );
+  }
+
+  if (p.section === 'engine') {
+    const stages = [
+      { id: 's1', code: 'S1', title: T('Input Validation', 'Validasi Input'), status: 'ok' as const, detail: 'Pydantic strict schema + non-negative bounds check.' },
+      { id: 's2', code: 'S2', title: T('Feature Assembly', 'Perakitan Fitur'), status: 'ok' as const, detail: 'Chronological 24h velocity & amount parity (Q13 leak-free).' },
+      { id: 's3', code: 'S3', title: T('Champion Model', 'Model Juara'), status: 'info' as const, detail: `Bundle ${p.health?.active_bundle_id || 'g0b-poc-two-tree-v1'} raw margin.` },
+      { id: 's4', code: 'S4', title: T('Calibration', 'Kalibrasi'), status: 'ok' as const, detail: 'Isotonic/Sigmoid probability calibration (Q33a verified).' },
+      { id: 's5', code: 'S5', title: T('Policy & Quota', 'Kebijakan & Kuota'), status: 'warn' as const, detail: 'Threshold + atomic review slot admission check.' },
+      { id: 's6', code: 'S6', title: T('Decision Trace', 'Jejak Keputusan'), status: 'ok' as const, detail: 'Immutable fs_private.decisions record + SHAP eligibility.' },
+    ];
+    return (
+      <>
+        <MetricStrip
+          items={[
+            { label: T('Active Bundle', 'Bundle Aktif'), value: p.health?.active_bundle_id || 'g0b-poc', tone: 'good' },
+            { label: T('Derived Score', 'Skor Terhitung'), value: p.derivedScore != null ? `${p.derivedScore}/100` : 'READY', tone: 'default' },
+            { label: T('Action', 'Aksi'), value: p.scoreRes?.action || '—', tone: 'info' as 'default' },
+            { label: T('Latency', 'Latensi'), value: p.scoreRes?.latency_ms != null ? `${p.scoreRes.latency_ms}ms` : '<15ms', tone: 'good' },
+          ]}
+        />
+        <div className="fs-bento">
+          <Panel title={T('6-Stage Scoring Pipeline DAG', 'DAG Pipeline Skor 6-Tahap')} subtitle="M04 · Deterministic Decision Engine" span={7}>
+            <DagPipeline stages={stages} label={T('Scoring pipeline stages', 'Tahap pipeline skor')} />
+          </Panel>
+          <Panel title={T('Disposition & Live Probe', 'Disposisi & Probe Langsung')} subtitle="POST /api/backend/local/poc/score" span={5}>
+            <form onSubmit={p.onScoreSubmit} style={{ display: 'grid', gap: 10 }}>
+              <label htmlFor="eng-amount" style={{ display: 'grid', gap: 4 }}>
+                <span className="eyebrow">{T('Amount (IDR)', 'Nominal (IDR)')}</span>
+                <input id="eng-amount" className="fs-input" type="number" min={0} step="1000" value={p.amount} onChange={(e) => p.setAmount(e.target.value)} />
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <input className="fs-input" type="number" min={0} value={p.priorCount} onChange={(e) => p.setPriorCount(e.target.value)} aria-label="Prior 24h" />
+                <input className="fs-input" type="number" min={0} value={p.reviewSlots} onChange={(e) => p.setReviewSlots(e.target.value)} aria-label="Review slots" />
+              </div>
+              <button type="submit" className="fs-btn primary" disabled={p.scoring}>{p.scoring ? '…' : T('Execute Score Probe', 'Jalankan Probe Skor')}</button>
+            </form>
+            <div className="fs-inner-surface" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <RiskGauge score={p.derivedScore} />
+              <div style={{ display: 'grid', gap: 4 }}>
+                <RiskTag band={p.scoreRes?.band || (p.derivedScore === null ? 'UNSCORED' : 'MEDIUM')} />
+                <span className="mono" style={{ fontSize: 12 }}>Reason: {p.scoreRes?.reason_code || 'THRESHOLD_POLICY'}</span>
+              </div>
+            </div>
+          </Panel>
+        </div>
+      </>
+    );
+  }
+
+  if (p.section === 'explainability') {
+    return (
+      <>
+        <MetricStrip
+          items={[
+            { label: T('Method', 'Metode'), value: p.expData?.method || 'SHAP', tone: 'good' },
+            { label: T('Status', 'Status'), value: p.expData?.explanation_status || 'READY', tone: 'default' },
+            { label: T('Base Margin', 'Margin Dasar'), value: p.expData ? p.expData.base_margin.toFixed(3) : '—' },
+            { label: T('Calibrated P', 'P Terkalibrasi'), value: p.expData?.calibrated_p != null ? `${(p.expData.calibrated_p * 100).toFixed(1)}%` : '—' },
+          ]}
+        />
+        <div className="fs-bento">
+          <Panel
+            title={T('SHAP Contribution Waterfall', 'Waterfall Kontribusi SHAP')}
+            subtitle="M05 · GET /api/v1/decisions/{id}/explanation"
+            span={7}
+            actions={
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input className="fs-input" style={{ width: 220 }} placeholder="Decision UUID…" value={p.selectedDecisionId} onChange={(e) => p.onSelectDecisionId(e.target.value)} />
+                <button type="button" className="fs-btn primary sm" onClick={p.onLoadExplanation}>{T('Load', 'Muat')}</button>
+              </div>
+            }
+          >
+            {p.expErr ? (
+              <div className="fs-banner warn">{p.expErr.code}: {p.expErr.message}</div>
+            ) : p.expData && p.expData.contributions.length > 0 ? (
+              <WaterfallChart contributions={p.expData.contributions} baseMargin={p.expData.base_margin} />
+            ) : (
+              <div className="fs-inner-surface muted">{T('Select a scored transaction or enter Decision UUID to plot waterfall.', 'Pilih transaksi berskor atau masukkan Decision UUID untuk memplot waterfall.')}</div>
+            )}
+          </Panel>
+          <Panel title={T('Feature Contribution Table', 'Tabel Kontribusi Fitur')} subtitle="Additive Evidence (Q24/Q35a)" span={5}>
+            {p.expData && p.expData.contributions.length > 0 ? (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead><tr><th>Feature</th><th className="num">Value</th><th className="num">Margin</th></tr></thead>
+                  <tbody>
+                    {p.expData.contributions.map((c) => (
+                      <tr key={c.feature}>
+                        <td className="mono">{c.feature}</td>
+                        <td className="num mono">{c.value}</td>
+                        <td className="num mono">{c.contribution >= 0 ? `+${c.contribution.toFixed(4)}` : c.contribution.toFixed(4)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">{T('No explanation loaded.', 'Belum ada penjelasan dimuat.')}</div>
+            )}
+          </Panel>
+        </div>
+      </>
+    );
+  }
+
+  if (p.section === 'policies') {
+    const scored = p.txItems.filter((t) => t.risk_score != null);
+    const hits = scored.filter((t) => (t.risk_score ?? 0) >= p.policyThreshold).length;
+    const histBins = Array.from({ length: 16 }, (_, b) => {
+      const lo = b * (100 / 16);
+      const hi = (b + 1) * (100 / 16);
+      const count = scored.filter((t) => (t.risk_score ?? 0) >= lo && (t.risk_score ?? 0) < hi).length;
+      return { lo, count };
+    });
+    const maxBin = Math.max(1, ...histBins.map((b) => b.count));
+
+    return (
+      <div className="fs-bento">
+        <Panel title={T('Rule Editor & Threshold Histogram', 'Editor Aturan & Histogram Ambang')} subtitle="POST /api/v1/policies/{id}/approve" span={7}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="eyebrow">{T('Candidate Threshold (0–100)', 'Ambang Kandidat (0–100)')}</span>
+            <span className="mono">{hits}/{scored.length} hits</span>
+          </div>
+          <div className="fs-policy-hist" aria-label="Score distribution histogram">
+            {histBins.map((b, i) => (
+              <div
+                key={i}
+                className={`fs-policy-bar${b.lo >= p.policyThreshold ? ' is-hit' : ''}`}
+                style={{ height: `${Math.max(10, Math.round((b.count / maxBin) * 100))}%` }}
+              />
+            ))}
+          </div>
+          <input type="range" min={0} max={100} value={p.policyThreshold} onChange={(e) => { p.setPolicyThreshold(Number(e.target.value)); p.setPolicyState('DRAFT'); }} />
+          <pre className="fs-inner-surface mono" style={{ margin: 0, fontSize: 12 }}>{`WHEN risk_score >= ${p.policyThreshold}\nTHEN REVIEW\nELSE baseline_action`}</pre>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <input className="fs-input" placeholder="Policy Version UUID" value={p.policyVersionId} onChange={(e) => p.setPolicyVersionId(e.target.value)} />
+            <input className="fs-input" placeholder="64-hex target_hash" value={p.policyHash} onChange={(e) => p.setPolicyHash(e.target.value)} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <span className="fs-tag info">STATE: {p.policyState}</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T(`Dry-run: ${hits} transactions impacted`, `Dry-run: ${hits} transaksi terdampak`))}>{T('Dry-run', 'Uji Kering')}</button>
+              <button type="button" className="fs-btn primary sm" onClick={() => p.onPolicyDecision('APPROVED')}>{T('Approve', 'Setujui')}</button>
+              <button type="button" className="fs-btn sm" onClick={() => p.onPolicyDecision('RETURNED')}>{T('Return', 'Kembalikan')}</button>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title={T('Version Comparison & System Quota', 'Perbandingan Versi & Kuota Sistem')} subtitle="M09 · GET /api/v1/system/quota" span={5}>
+          <div className="fs-diff">
+            <span className="muted">- baseline_threshold = 70</span>
+            <span style={{ color: 'var(--green)' }}>+ candidate_threshold = {p.policyThreshold}</span>
+          </div>
+          {!p.session ? (
+            <div className="fs-banner warn">{T('Start Demo Session to view quota.', 'Mulai Sesi Demo untuk melihat kuota.')}</div>
+          ) : p.quotaErr ? (
+            <div className="fs-banner warn">{p.quotaErr.code}: {p.quotaErr.message}</div>
+          ) : (
+            <div className="fs-tablewrap">
+              <table className="fs-table">
+                <thead><tr><th>Resource</th><th>Scope</th><th className="num">Used / Limit</th></tr></thead>
+                <tbody>
+                  {p.quotaItems.map((q, i) => (
+                    <tr key={i}><td className="mono">{q.resource}</td><td className="mono">{q.scope_key}</td><td className="num mono">{q.used} / {q.limit_value}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
+    );
+  }
+
+  if (p.section === 'strategy') {
+    return (
+      <div className="fs-bento">
+        <Panel title={T('Scenario Assumptions', 'Asumsi Skenario')} subtitle="M10 · POST /api/v1/strategy/simulate" span={5}>
+          <form onSubmit={p.onRunStrategy} style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">{T('Threshold (0–100)', 'Ambang (0–100)')}</span>
+                <input className="fs-input" type="number" min={0} max={100} value={p.strThreshold} onChange={(e) => p.setStrThreshold(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">{T('Capacity K', 'Kapasitas K')}</span>
+                <input className="fs-input" type="number" min={0} max={50} value={p.strK} onChange={(e) => p.setStrK(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">LGF</span>
+                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={strLgf} onChange={(e) => setStrLgf(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">{T('Review Cost', 'Biaya Tinjauan')}</span>
+                <input className="fs-input" type="number" step="1000" value={strCost} onChange={(e) => setStrCost(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">{T('Prevention Rate', 'Laju Pencegahan')}</span>
+                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={strPrev} onChange={(e) => setStrPrev(e.target.value)} />
+              </label>
+              <label style={{ display: 'grid', gap: 3 }}>
+                <span className="eyebrow">{T('Mode / Horizon', 'Mode / Horizon')}</span>
+                <select className="fs-select" value={strMode} onChange={(e) => setStrMode(e.target.value)}>
+                  <option value="online">online ({strHorizon})</option>
+                  <option value="offline">offline ({strHorizon})</option>
+                </select>
+              </label>
+            </div>
+            <label style={{ display: 'grid', gap: 3 }}>
+              <span className="eyebrow">{T('Window Horizon', 'Jendela Horizon')}</span>
+              <select className="fs-select" value={strHorizon} onChange={(e) => setStrHorizon(e.target.value)}>
+                <option value="7d">7 days</option>
+                <option value="30d">30 days</option>
+                <option value="90d">90 days</option>
+              </select>
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="submit" className="fs-btn primary" style={{ flex: 1 }}>{T('Run Scenario', 'Jalankan Skenario')}</button>
+              <button type="button" className="fs-btn sm" onClick={() => { p.setStrThreshold('55'); p.setStrK('10'); setStrLgf('0.80'); setStrCost('25000'); setStrPrev('0.90'); }}>
+                {T('Reset', 'Reset')}
+              </button>
+            </div>
+          </form>
+        </Panel>
+
+        <Panel title={T('Baseline vs Candidate Cost-Frontier', 'Baseline vs Kandidat Kurva Biaya')} subtitle="fs_private.scenario_runs" span={7}>
+          {p.strSim ? (
+            <div style={{ display: 'grid', gap: 10 }}>
+              {!p.strSim.feasible ? (
+                <div className="fs-banner warn">{T('Infeasible capacity', 'Kapasitas tidak layak')} ({p.strSim.wanted} &gt; {p.strSim.budget_k})</div>
+              ) : (
+                <span className="fs-tag good">{T('Feasible Strategy', 'Strategi Layak')}</span>
+              )}
+              <CostFrontierChart
+                baselineCost={p.strSim.baseline_cost}
+                candidateCost={p.strSim.candidate_cost}
+                threshold={Number(p.strThreshold) || 55}
+              />
+              <div className="fs-inner-surface fs-kv mono">
+                <div className="fs-kv-row"><span>Baseline Cost</span><span>{p.strSim.baseline_cost.toLocaleString('en-US')}</span></div>
+                <div className="fs-kv-row"><span>Candidate Cost</span><span>{p.strSim.candidate_cost !== null ? p.strSim.candidate_cost.toLocaleString('en-US') : 'N/A'}</span></div>
+                <div className="fs-kv-row"><span>Avoided Loss</span><span>{p.strSim.avoided !== null ? p.strSim.avoided.toLocaleString('en-US') : 'N/A'}</span></div>
+              </div>
+            </div>
+          ) : (
+            <div className="fs-inner-surface muted">{T('Run a simulation to plot Cost-Frontier curve.', 'Jalankan simulasi untuk memplot kurva Cost-Frontier.')}</div>
+          )}
+        </Panel>
+      </div>
+    );
+  }
+
+  // section === 'analytics'
+  const cohortRows = (p.cohorts?.breakdown || []).filter((b) => {
+    const matchBand = anBand === 'ALL' || (b.risk_band || 'UNSCORED') === anBand;
+    const matchQ = !anSearch.trim() || b.unit.toLowerCase().includes(anSearch.toLowerCase()) || b.status.toLowerCase().includes(anSearch.toLowerCase());
+    return matchBand && matchQ;
+  });
+  return (
+    <>
+      <FilterBar
+        search={anSearch}
+        onSearchChange={setAnSearch}
+        bandFilter={anBand}
+        onBandFilterChange={setAnBand}
+        onExportCsv={() => exportTransactionsCsv(p.txItems)}
+        searchPlaceholder={T('Filter cohort unit or status…', 'Filter unit kohor atau status…')}
+      />
+      <MetricStrip
+        items={[
+          { label: T('Total Events', 'Total Event'), value: String(p.cohorts?.total_events ?? 0) },
+          { label: T('Scored Events', 'Event Berskor'), value: String(p.cohorts?.scored_events ?? 0), tone: 'good' },
+          { label: T('High Risk', 'Risiko Tinggi'), value: String(p.cohorts?.high_risk_events ?? 0), tone: 'warn' },
+          { label: T('High Rate', 'Rasio Tinggi'), value: p.cohorts?.predicted_high_rate != null ? `${(p.cohorts.predicted_high_rate * 100).toFixed(1)}%` : '0.0%' },
+        ]}
+      />
+      <div className="fs-bento">
+        <Panel title={T('Source-Order Cohorts', 'Kohor Urutan Sumber')} subtitle="GET /api/v1/analytics/cohorts" span={8}>
+          <TrendChart
+            points={p.txItems.map((t, i) => ({ label: `#${i + 1}`, value: t.risk_score ?? 0 }))}
+            primaryLabel={T('Cohort Risk Trajectory', 'Lintasan Risiko Kohor')}
+            emptyLabel={T('No cohort series yet.', 'Belum ada seri kohor.')}
+          />
+        </Panel>
+        <Panel title={T('Cohort Breakdown', 'Rincian Kohor')} subtitle="M11" span={4}>
+          <DistributionBars
+            buckets={[
+              { band: 'HIGH', count: p.cohorts?.high_risk_events ?? 0, tone: 'warn' },
+              { band: 'SCORED', count: p.cohorts?.scored_events ?? 0, tone: 'good' },
+              { band: 'TOTAL', count: p.cohorts?.total_events ?? 0, tone: 'info' },
+            ]}
+          />
+        </Panel>
+      </div>
+      <Panel title={T('Channel Cohorts Table', 'Tabel Kohor Kanal')} subtitle={`${cohortRows.length} rows`}>
+        <div className="fs-tablewrap">
+          <table className="fs-table">
+            <thead><tr><th>Unit</th><th>Status</th><th>Risk Band</th><th className="num">Count</th></tr></thead>
+            <tbody>
+              {cohortRows.map((c, idx) => (
+                <tr key={idx}>
+                  <td className="mono">{c.unit}</td>
+                  <td className="mono">{c.status}</td>
+                  <td><RiskTag band={c.risk_band || 'UNSCORED'} /></td>
+                  <td className="num mono">{c.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </>
+  );
+}

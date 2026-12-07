@@ -604,3 +604,218 @@ body {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) * { animation: none !important; transition: none !important; }
 }
+
+
+/* ==========================================================================
+   v1.4 Parity Additions: Login Gate, DAG, FilterBar, Bars, Diff, KV, Graph
+   ========================================================================== */
+.fs-login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  background: var(--ambient-bg);
+}
+.fs-intro {
+  padding: clamp(28px, 5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  border-right: 1px solid var(--glass-rim);
+}
+.fs-intro h1 {
+  margin: 10px 0 0;
+  font: 700 clamp(28px, 4vw, 44px)/1.08 var(--heading);
+  letter-spacing: -0.025em;
+}
+.fs-miniflow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.fs-miniflow > div {
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--glass-bento);
+  border: 1px solid var(--glass-rim);
+}
+.fs-entry {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 4vw, 48px);
+}
+.fs-entry-inner {
+  width: min(440px, 100%);
+  padding: 26px;
+  border-radius: var(--r-lg);
+  background: var(--glass-bento);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-specular), var(--shadow-lg);
+  display: grid;
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .fs-login { grid-template-columns: minmax(0, 1fr); }
+  .fs-intro { border-right: 0; border-bottom: 1px solid var(--glass-rim); }
+  .fs-miniflow { grid-template-columns: minmax(0, 1fr); }
+}
+
+.fs-filterbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  background: var(--glass-bento);
+  border: 1px solid var(--glass-rim);
+}
+
+.fs-split-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) 10px var(--insp-w, 340px);
+  align-items: start;
+}
+@media (max-width: 1120px) {
+  .fs-split-two { grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+}
+
+.fs-dag {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.fs-dag-node {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-rim);
+  background: var(--glass-inner);
+  color: var(--text);
+  cursor: pointer;
+}
+.fs-dag-node.is-active {
+  border-color: var(--link);
+  background: var(--selected);
+}
+
+.fs-barline-btn {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.fs-barline-btn:hover, .fs-barline-btn.is-active {
+  background: var(--selected);
+  border-color: var(--glass-rim);
+}
+.fs-barline {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.fs-barline-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--dur-med) var(--ease-enter);
+}
+
+.fs-waterfall-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+}
+
+.fs-graph-wrap {
+  position: relative;
+  border-radius: 10px;
+  background: var(--glass-inner);
+  border: 1px solid var(--glass-rim);
+  padding: 10px;
+  overflow: hidden;
+}
+.fs-graph-hud {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+
+.fs-kv {
+  display: grid;
+  gap: 6px;
+}
+.fs-kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
+}
+.fs-kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.fs-gov-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.fs-gov-step {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font: 600 10px/1.2 var(--mono);
+  text-align: center;
+  color: var(--muted);
+}
+.fs-gov-step.is-done {
+  border-color: var(--link);
+  background: var(--selected);
+  color: var(--link);
+}
+
+.fs-policy-hist {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 54px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--glass-inner);
+  border: 1px solid var(--glass-rim);
+}
+.fs-policy-bar {
+  border-radius: 3px 3px 0 0;
+  background: var(--muted);
+  opacity: 0.55;
+  min-height: 4px;
+}
+.fs-policy-bar.is-hit {
+  background: var(--link);
+  opacity: 0.95;
+}
+.fs-diff {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--glass-inner);
+  border: 1px solid var(--glass-rim);
+  font: 12px/1.4 var(--mono);
+}
+.fs-spark { display: block; margin-top: 2px; }
