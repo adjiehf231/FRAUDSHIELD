@@ -24,6 +24,7 @@ export interface EngineeringAdminProps {
   mlExps: Array<Record<string, unknown>>;
   registry: ModelRegistryResponse | null;
   telemetry: { dlq_count: number; drift_reports: number; active_pointers: number } | null;
+  onRefresh: () => void;
   onOpenLoginGate: () => void;
   onToast: (msg: string, tone?: 'info' | 'warn' | 'bad') => void;
 }
@@ -43,7 +44,15 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
       : undefined;
     return (
       <>
-        <Panel title={T('Experiment Inventory', 'Inventaris Eksperimen')} subtitle="M12 · GET /api/v1/ml/experiments">
+        <Panel
+          title={T('Experiment Inventory', 'Inventaris Eksperimen')}
+          subtitle="M12 · GET /api/v1/ml/experiments"
+          actions={
+            <button type="button" className="fs-btn sm" onClick={p.onRefresh}>
+              {T('Refresh', 'Segarkan')}
+            </button>
+          }
+        >
           {!p.session ? (
             <div className="fs-banner warn">{T('Start Demo Session to load verified experiment_runs from Postgres.', 'Mulai Sesi Demo untuk memuat experiment_runs terverifikasi dari Postgres.')}</div>
           ) : rows.length === 0 ? (
@@ -51,13 +60,15 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
           ) : (
             <div className="fs-tablewrap">
               <table className="fs-table">
-                <thead><tr><th>Candidate</th><th>Status</th><th className="num">PR-AUC</th><th className="num">Brier</th><th className="num">Inspect</th></tr></thead>
+                <thead><tr><th>Candidate</th><th>Source</th><th>Dataset</th><th>Status</th><th className="num">PR-AUC</th><th className="num">Brier</th><th className="num">Inspect</th></tr></thead>
                 <tbody>
                   {rows.map((r, i) => {
                     const m = (r.metrics || {}) as Record<string, unknown>;
                     return (
                       <tr key={String(r.id || i)}>
                         <td className="mono">{String(r.candidate_name || r.id)}</td>
+                        <td className="mono">{String(m.source || '—')}</td>
+                        <td className="mono">{String(m.dataset || 'DS-A')}</td>
                         <td><span className={`fs-tag ${r.status === 'PASSED_G4' ? 'good' : 'info'}`}>{String(r.status || 'LOGGED')}</span></td>
                         <td className="num mono">{m.pr_auc != null ? Number(m.pr_auc).toFixed(4) : '—'}</td>
                         <td className="num mono">{m.brier_score != null ? Number(m.brier_score).toFixed(4) : '—'}</td>
@@ -85,7 +96,9 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
             {activeExp ? (
               <div className="fs-inner-surface fs-kv mono">
                 <div className="fs-kv-row"><span className="muted">Candidate</span><span>{String(activeExp.candidate_name || '—')}</span></div>
+                <div className="fs-kv-row"><span className="muted">Source</span><span>{String(activeMetrics.source || '—')}</span></div>
                 <div className="fs-kv-row"><span className="muted">Dataset</span><span>{String(activeMetrics.dataset || 'DS-A')}</span></div>
+                <div className="fs-kv-row"><span className="muted">Holdout Rows</span><span>{activeMetrics.holdout_rows != null ? Number(activeMetrics.holdout_rows).toLocaleString('en-US') : '—'}</span></div>
                 <div className="fs-kv-row"><span className="muted">Split</span><span>{String(activeMetrics.split || 'chronological')}</span></div>
                 <div className="fs-kv-row"><span className="muted">PR-AUC</span><span>{activeMetrics.pr_auc != null ? Number(activeMetrics.pr_auc).toFixed(4) : '—'}</span></div>
                 <div className="fs-kv-row"><span className="muted">Brier</span><span>{activeMetrics.brier_score != null ? Number(activeMetrics.brier_score).toFixed(4) : '—'}</span></div>

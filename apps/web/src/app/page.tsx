@@ -603,6 +603,7 @@ export default function RiskWorkbenchPage() {
             drift_reports: telemetryData?.drift_reports.length ?? 0,
             active_pointers: registryData?.active_pointers.length ?? 0,
           }}
+          onRefresh={() => void refreshStatus()}
           onOpenLoginGate={() => setEnteredWorkstation(false)}
           onToast={pushToast}
         />
