@@ -49,6 +49,18 @@ export interface QuotaItem {
   reconciled_at?: string | null;
 }
 
+export interface ExplanationResponse {
+  decision_id: string;
+  decision_status: string;
+  explanation_status: string;
+  method: string;
+  base_margin: number;
+  raw_margin: number | null;
+  calibrated_p: number | null;
+  contributions: Array<{ feature: string; value: number; contribution: number }>;
+  note: string;
+}
+
 export interface ApiErrorShape {
   status: number;
   code: string;
@@ -327,6 +339,23 @@ export async function approvePolicy(
     const body = await parseJsonSafe(res);
     if (!res.ok) return { ok: false, error: toErr(res, body, 'POLICY_APPROVE_ERROR') };
     return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchDecisionExplanation(
+  session: DemoSession,
+  decisionId: string,
+): Promise<{ ok: boolean; data?: ExplanationResponse; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/decisions/${decisionId}/explanation`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'EXPLANATION_UNAVAILABLE') };
+    return { ok: true, data: body as ExplanationResponse };
   } catch (err) {
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }

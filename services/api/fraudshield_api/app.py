@@ -14,6 +14,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, St
 from sqlalchemy import text
 
 from .accounting import evaluate_threshold_band
+from fraudshield_domain.explainability import compute_additive_explanation
 from .db import DatabaseManager
 from .errors import ApiError
 from .replay_engine import ReplayAndGovernanceService
@@ -474,6 +475,60 @@ def create_app(
             requested_scope_id=requested_scope,
         )
         return replay_svc.get_transaction_detail(ctx, tx_id=tx_id)
+
+    @app.get("/api/v1/decisions/{decision_id}/explanation")
+    def get_decision_explanation(
+        decision_id: UUID,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """M05 / Q24 / Q35a scoped additive explanation (refuses fabrication for UNSCORED)."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="transactions.detail",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            row = conn.execute(
+                text(
+                    """
+                    SELECT d.id, d.status, d.p, d.action, d.risk_band, t.amount
+                      FROM fs_private.decisions d
+                      JOIN fs_private.transactions t
+                        ON t.id = d.transaction_id AND t.scope_id = d.scope_id
+                     WHERE d.scope_id = :sid AND d.id = :did
+                    """
+                ),
+                {"sid": ctx.scope_id, "did": decision_id},
+            ).fetchone()
+        if row is None:
+            raise ApiError(
+                status_code=404,
+                code="NOT_FOUND",
+                message="Decision not found in active scope",
+            )
+        expl = compute_additive_explanation(
+            status=str(row.status),
+            calibrated_p=float(row.p) if row.p is not None else None,
+            amount=float(row.amount),
+        )
+        return {
+            "decision_id": str(row.id),
+            "decision_status": str(row.status),
+            "action": str(row.action),
+            "risk_band": row.risk_band,
+            "explanation_status": expl.status,
+            "method": expl.method,
+            "base_margin": expl.base_margin,
+            "raw_margin": expl.raw_margin,
+            "calibrated_p": expl.calibrated_p,
+            "contributions": [
+                {"feature": c.feature, "value": c.value, "contribution": c.contribution}
+                for c in expl.contributions
+            ],
+            "note": expl.note,
+        }
 
     @app.post("/api/v1/cases")
     def create_case(

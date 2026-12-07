@@ -16,6 +16,7 @@ import {
   createCase,
   createDemoSession,
   fetchBackendHealth,
+  fetchDecisionExplanation,
   fetchSystemQuota,
   fetchTransactions,
   postLocalScore,
@@ -23,6 +24,7 @@ import {
   startReplay,
   type ApiErrorShape,
   type DemoSession,
+  type ExplanationResponse,
   type HealthResponse,
   type QuotaItem,
   type ReplayRunState,
@@ -77,6 +79,8 @@ export default function RiskWorkbenchPage() {
   const [policyState, setPolicyState] = useState('DRAFT');
   const [quotaItems, setQuotaItems] = useState<QuotaItem[]>([]);
   const [quotaErr, setQuotaErr] = useState<ApiErrorShape | null>(null);
+  const [explData, setExplData] = useState<ExplanationResponse | null>(null);
+  const [explErr, setExplErr] = useState<ApiErrorShape | null>(null);
 
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     setToastMsg({ id: Date.now(), text, tone });
@@ -288,6 +292,23 @@ export default function RiskWorkbenchPage() {
     }
   }
 
+  async function handleFetchExplanation(targetDecisionId?: string) {
+    const id = (targetDecisionId ?? selectedDecisionId).trim();
+    if (!session || !id) {
+      pushToast('Requires active session and decision UUID.', 'warn');
+      return;
+    }
+    const res = await fetchDecisionExplanation(session, id);
+    if (res.ok && res.data) {
+      setExplData(res.data);
+      setExplErr(null);
+      pushToast(`Explanation: ${res.data.explanation_status}`);
+    } else {
+      setExplData(null);
+      setExplErr(res.error || { status: 0, code: 'EXPLANATION_ERROR', message: 'Failed to load explanation' });
+    }
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -408,7 +429,86 @@ export default function RiskWorkbenchPage() {
         </Panel>
       )}
 
-      {section === 'policies' ? (
+      {section === 'explainability' ? (
+        <div className="fs-bento">
+          <Panel
+            title="Explainable AI — Additive Log-Odds (M05 / Q24)"
+            subtitle="GET /api/v1/decisions/{decision_id}/explanation"
+            span={12}
+            actions={
+              <button
+                type="button"
+                className="fs-btn primary sm"
+                onClick={() => void handleFetchExplanation()}
+              >
+                Load Explanation
+              </button>
+            }
+          >
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                className="fs-input"
+                style={{ maxWidth: 420 }}
+                placeholder="Decision UUID from committed transaction"
+                value={selectedDecisionId}
+                onChange={(e) => setSelectedDecisionId(e.target.value)}
+              />
+              {!session ? (
+                <span className="fs-tag warn">Start Demo Session first</span>
+              ) : null}
+            </div>
+            {explErr ? (
+              <div className="fs-banner bad" role="alert">
+                <strong>{explErr.code}:</strong> {explErr.message}
+              </div>
+            ) : explData ? (
+              explData.explanation_status !== 'AVAILABLE' ? (
+                <div className="fs-banner warn" role="status">
+                  <strong>{explData.explanation_status}:</strong> {explData.note}
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="fs-inner-surface mono" style={{ fontSize: 12, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+                    <span>Decision: {explData.decision_status}</span>
+                    <span>Raw margin (z): {explData.raw_margin}</span>
+                    <span>Calibrated p: {explData.calibrated_p}</span>
+                    <span>Base: {explData.base_margin}</span>
+                  </div>
+                  <div className="fs-tablewrap">
+                    <table className="fs-table">
+                      <thead>
+                        <tr>
+                          <th>Feature</th>
+                          <th className="num">Input Value</th>
+                          <th className="num">Signed Margin Contribution</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {explData.contributions.map((c) => (
+                          <tr key={c.feature}>
+                            <td className="mono">{c.feature}</td>
+                            <td className="num mono">{c.value}</td>
+                            <td
+                              className="num mono"
+                              style={{ color: c.contribution >= 0 ? 'var(--red)' : 'var(--green)' }}
+                            >
+                              {c.contribution >= 0 ? `+${c.contribution}` : c.contribution}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )
+            ) : (
+              <div className="fs-inner-surface muted">
+                Enter a scored Decision UUID (from Transactions after running Live Replay) and click Load Explanation.
+              </div>
+            )}
+          </Panel>
+        </div>
+      ) : section === 'policies' ? (
         <div className="fs-bento">
           <Panel
             title="Risk Policy & Threshold Scrubber (Slice D)"
