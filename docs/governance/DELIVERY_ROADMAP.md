@@ -9,9 +9,9 @@
 
 | Milestone | Phase | Core Deliverables | Exit Gate | Current Status |
 |---|---|---|---|---|
-| **M1 — Core Fraud Intelligence** | **0** | Blueprint baseline `R03`, `ADR-01`–`ADR-19`, free provider PoC (`G0b`: `P0`–`P7`, `TC-01`–`39`, `AC01`–`12`) | `G0a` (Design) + `G0b` (Feasibility & `Rp0`) | `G0a` **PASS** (spec-only); `G0b` **HOLD (`NOT RUN`)** |
-| **M1 — Core Fraud Intelligence** | **1** | 3 interactive HTML prototypes (`P-01 Carbon`, `P-02 Porcelain`, `P-03 Atlas`), design system audit | `G1` selection & UX rubric (`>= 90/100`) | **NOT STARTED** (`3` prototypes pre-G1 remediated) |
-| **M1 — Core Fraud Intelligence** | **2** | Monorepo foundation (`R03 §35`), Supabase/local Auth, Alembic migrations (`58` tables), deterministic fixtures, CI | `G2` clean foundation, RBAC & `non-BYPASSRLS` | **PENDING** (blocked on `G0b` & `G1`) |
+| **M1 — Core Fraud Intelligence** | **0** | Blueprint baseline `R03`, `ADR-01`–`ADR-19`, free provider PoC (`G0b`: `P0`–`P7`, `TC-01`–`39`, `AC01`–`12`) | `G0a` (Design) + `G0b` (Feasibility & `Rp0`) | `G0a` **PASS** (spec-only); `G0b` **PASS (`Rp0`)** |
+| **M1 — Core Fraud Intelligence** | **1** | Interactive HTML prototypes (`P-01 Carbon v1.4 Frosted Bento`, `P-02 Porcelain`, `P-03 Atlas`), design system audit | `G1` selection & UX rubric | **PASS (Owner Conditional Sign-Off)** (`v1.4`: `UX-T01`–`T05` `5/5 PASS`) |
+| **M1 — Core Fraud Intelligence** | **2** | Monorepo foundation (`R03 §35`), Auth/RBAC, Alembic migrations (`58` tables), `apps/web` slices A–D, CI | `G2` clean foundation, RBAC & `non-BYPASSRLS` | **PASS** (`0005` `58/58` tables + RLS, `pytest` `53 passed`) |
 | **M1 — Core Fraud Intelligence** | **3** | Dataset adapters (`DS-A/B/C`), `feature_manifests`, data quality validation & baseline chronological experiments | `G3` dataset license/profile + leakage checks (`Q13`) | **PENDING** |
 | **M1 — Core Fraud Intelligence** | **4** | Champion candidate, calibration (sigmoid/isotonic), cost baseline, immutable bundle & cloud serving parity check | `G4` frozen holdout (`ML-G1`–`G8`) + serving parity (`Q33a`) | **PENDING** |
 | **M1 — Core Fraud Intelligence** | **5** | Core scoring (`M04`), bounded/Kafka replay (`M02`), Command Center (`M01`), Transaction Explorer (`M03`), quotas | `G5` P0 E2E + atomic quota + min recovery (`IS-01..05, 09`, `Q25–29`) | **PENDING** |
