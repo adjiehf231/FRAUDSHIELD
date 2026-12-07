@@ -1,0 +1,20 @@
+{
+  "bundle_id": "paysim-xgb-v1",
+  "version": "1.0.0",
+  "engine": "xgboost",
+  "engine_version": "3.2.0",
+  "artifact_filename": "model.xgb.json",
+  "artifact_hash": "0d892391c004e05a0302d1c68ef44a2da94730952c3f9d70b98baab6c09dec11",
+  "feature_order": [
+    "amount",
+    "prior_count_24h"
+  ],
+  "feature_schema_hash": "4a6fec90ae2fdeeafef86680158dada19de4364a9d3e81442ac065247f813039",
+  "preprocess": "identity",
+  "calibrator": "identity",
+  "policy_profile": "g0b_poc_cost_matrix_v1",
+  "origin": "kaggle-paysim-ds-b-chronological",
+  "training_executed": true,
+  "license": "CC-BY-SA-4.0",
+  "content_hash": "e57509e4c486ad248b2114ea220e6e9e422ac6ee08c66a11e44e6fa898f14275"
+}

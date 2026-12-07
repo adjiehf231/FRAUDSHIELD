@@ -1,0 +1,15 @@
+{
+  "scope_id": "global-master-local",
+  "bundle_id": "paysim-xgb-v1",
+  "content_hash": "e57509e4c486ad248b2114ea220e6e9e422ac6ee08c66a11e44e6fa898f14275",
+  "approval_id": "apr-paysim-xgb-v1",
+  "approval_target_hash": "e57509e4c486ad248b2114ea220e6e9e422ac6ee08c66a11e44e6fa898f14275",
+  "approval_result": "APPROVED",
+  "environment": "local",
+  "dataset_profile": "kaggle-paysim-ds-b",
+  "deployment_ref": "local-paysim-v1",
+  "artifact_hash": "0d892391c004e05a0302d1c68ef44a2da94730952c3f9d70b98baab6c09dec11",
+  "golden_report_hash": "7e04b27acc8b5ffbe5e70e8dc079e271c7095a4dfa088a8365aff56a4d1422f9",
+  "verified_at": "2026-12-07T07:36:38Z",
+  "release_envelope_hash": "b7a4326d577b8e88286e492e732cf9c604d2b544ec1e1806a40918b231a9853a"
+}

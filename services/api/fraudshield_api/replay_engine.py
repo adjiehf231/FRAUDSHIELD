@@ -44,7 +44,11 @@ from .security import (
     AuthorizedContext,
 )
 
-DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parents[3] / "artifacts" / "manifests" / "g0b_poc_two_tree_v1"
+import os
+DEFAULT_BUNDLE_DIR = Path(
+    os.environ.get("FS_BUNDLE_DIR")
+    or str(Path(__file__).resolve().parents[3] / "artifacts" / "manifests" / "g0b_poc_two_tree_v1")
+)
 DEFAULT_BASE_TIME = datetime(2026, 1, 2, 12, 0, 0, tzinfo=timezone.utc)
 
 

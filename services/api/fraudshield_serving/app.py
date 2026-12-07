@@ -13,7 +13,12 @@ from fraudshield_domain import BundleActivationError
 
 from .runtime import BundleRuntime
 
-_DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parents[3] / "artifacts" / "manifests" / "g0b_poc_two_tree_v1"
+import os
+
+_DEFAULT_BUNDLE_DIR = Path(
+    os.environ.get("FS_BUNDLE_DIR")
+    or str(Path(__file__).resolve().parents[3] / "artifacts" / "manifests" / "g0b_poc_two_tree_v1")
+)
 
 runtime = BundleRuntime(environment="local")
 _startup_error: str | None = None
