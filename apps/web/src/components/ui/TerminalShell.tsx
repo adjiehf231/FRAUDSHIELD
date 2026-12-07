@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SpotlightPalette, type SpotlightItem } from './SpotlightPalette';
 
-export type WorkbenchSection = 'overview' | 'scoring' | 'transactions' | 'replay' | 'cases';
+export type WorkbenchSection = 'overview' | 'scoring' | 'transactions' | 'replay' | 'cases' | 'policies';
 
 interface TerminalShellProps {
   activeSection: WorkbenchSection;
@@ -18,6 +18,7 @@ const NAV_ITEMS: Array<{ id: WorkbenchSection; num: string; label: string }> = [
   { id: 'cases', num: '03', label: 'Cases Workbench' },
   { id: 'replay', num: '04', label: 'Live Replay' },
   { id: 'scoring', num: '05', label: 'Scoring Probe' },
+  { id: 'policies', num: '06', label: 'Policies & Quota' },
 ];
 
 export function TerminalShell({

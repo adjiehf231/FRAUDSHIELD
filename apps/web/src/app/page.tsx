@@ -11,10 +11,12 @@ import { TerminalShell, type WorkbenchSection } from '@/components/ui/TerminalSh
 import { Toast, type ToastMessage } from '@/components/ui/Toast';
 import {
   approveCaseDecision,
+  approvePolicy,
   controlReplay,
   createCase,
   createDemoSession,
   fetchBackendHealth,
+  fetchSystemQuota,
   fetchTransactions,
   postLocalScore,
   runReplayBatch,
@@ -22,6 +24,7 @@ import {
   type ApiErrorShape,
   type DemoSession,
   type HealthResponse,
+  type QuotaItem,
   type ReplayRunState,
   type ScoreResponse,
   type TransactionRecord,
@@ -68,6 +71,13 @@ export default function RiskWorkbenchPage() {
   const [casesList, setCasesList] = useState<LocalCaseDraft[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
 
+  const [policyThreshold, setPolicyThreshold] = useState(75);
+  const [policyVersionId, setPolicyVersionId] = useState('');
+  const [policyHash, setPolicyHash] = useState('');
+  const [policyState, setPolicyState] = useState('DRAFT');
+  const [quotaItems, setQuotaItems] = useState<QuotaItem[]>([]);
+  const [quotaErr, setQuotaErr] = useState<ApiErrorShape | null>(null);
+
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     setToastMsg({ id: Date.now(), text, tone });
   }, []);
@@ -99,6 +109,18 @@ export default function RiskWorkbenchPage() {
       setTxErr(tRes.error || { status: 0, code: 'TX_UNAVAILABLE', message: 'Transactions unavailable' });
     }
     setTxLoading(false);
+
+    const activeSess = activeSession ?? session;
+    if (activeSess) {
+      const qRes = await fetchSystemQuota(activeSess);
+      if (qRes.ok) {
+        setQuotaItems(qRes.items);
+        setQuotaErr(null);
+      } else {
+        setQuotaItems([]);
+        setQuotaErr(qRes.error || { status: 0, code: 'QUOTA_UNAVAILABLE', message: 'Quota unavailable' });
+      }
+    }
   }, [session, selectedDecisionId]);
 
   useEffect(() => {
@@ -246,6 +268,26 @@ export default function RiskWorkbenchPage() {
     }
   }
 
+  async function handlePolicyDecision(result: 'APPROVED' | 'RETURNED') {
+    if (!session || !policyVersionId.trim() || policyHash.trim().length !== 64) {
+      pushToast('Requires active session, policy UUID, and 64-char SHA-256 hash.', 'warn');
+      return;
+    }
+    const res = await approvePolicy(session, policyVersionId.trim(), {
+      target_revision: 1,
+      target_hash: policyHash.trim(),
+      result,
+      reason: `Workbench policy ${result.toLowerCase()} (threshold ${policyThreshold})`,
+      simulated: true,
+    });
+    if (res.ok) {
+      setPolicyState(result);
+      pushToast(`Policy ${result}`);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -366,7 +408,125 @@ export default function RiskWorkbenchPage() {
         </Panel>
       )}
 
-      {section === 'cases' ? (
+      {section === 'policies' ? (
+        <div className="fs-bento">
+          <Panel
+            title="Risk Policy & Threshold Scrubber (Slice D)"
+            subtitle="POST /api/v1/policies/{policy_version_id}/approve"
+            span={7}
+          >
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="eyebrow">Candidate Threshold (0–100)</span>
+                <span className="mono">
+                  {txItems.filter((t) => t.risk_score != null && t.risk_score >= policyThreshold).length}/
+                  {txItems.filter((t) => t.risk_score != null).length} scored hits
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={policyThreshold}
+                onChange={(e) => {
+                  setPolicyThreshold(Number(e.target.value));
+                  setPolicyState('DRAFT');
+                }}
+                aria-label="Candidate review threshold"
+              />
+              <pre className="fs-inner-surface mono" style={{ margin: 0, fontSize: 12 }}>
+                {`WHEN risk_score >= ${policyThreshold}\nTHEN REVIEW\nELSE baseline_action`}
+              </pre>
+              <label style={{ display: 'grid', gap: 4 }}>
+                <span className="eyebrow">Policy Version UUID</span>
+                <input
+                  className="fs-input"
+                  placeholder="UUID of policy version"
+                  value={policyVersionId}
+                  onChange={(e) => setPolicyVersionId(e.target.value)}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 4 }}>
+                <span className="eyebrow">Target SHA-256 Hash (64 chars)</span>
+                <input
+                  className="fs-input"
+                  placeholder="64-hex target_hash"
+                  value={policyHash}
+                  onChange={(e) => setPolicyHash(e.target.value)}
+                />
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span className="fs-tag info">STATE: {policyState}</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="fs-btn primary sm"
+                    onClick={() => void handlePolicyDecision('APPROVED')}
+                  >
+                    Approve Policy
+                  </button>
+                  <button
+                    type="button"
+                    className="fs-btn sm"
+                    onClick={() => void handlePolicyDecision('RETURNED')}
+                  >
+                    Return
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel
+            title="System Quota Counters"
+            subtitle="GET /api/v1/system/quota"
+            span={5}
+            actions={
+              <button type="button" className="fs-btn sm" onClick={() => void refreshStatus()}>
+                Refresh
+              </button>
+            }
+          >
+            {!session ? (
+              <div className="fs-banner warn" role="status">
+                Start Demo Session to query `/api/v1/system/quota`.
+              </div>
+            ) : quotaErr ? (
+              <div className="fs-banner warn" role="status">
+                <strong>{quotaErr.code}:</strong> {quotaErr.message}
+              </div>
+            ) : quotaItems.length === 0 ? (
+              <div className="fs-inner-surface muted">No quota counter rows returned yet.</div>
+            ) : (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead>
+                    <tr>
+                      <th>Resource</th>
+                      <th>Scope</th>
+                      <th className="num">Used / Limit</th>
+                      <th className="num">Reserved</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quotaItems.map((q, idx) => (
+                      <tr key={`${q.resource}-${q.scope_key}-${idx}`}>
+                        <td className="mono">{q.resource}</td>
+                        <td className="mono">{q.scope_key}</td>
+                        <td className="num mono">
+                          {q.used} / {q.limit_value}
+                        </td>
+                        <td className="num mono">{q.reserved}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </div>
+      ) : section === 'cases' ? (
         <div
           className="fs-triple"
           style={{ '--q-w': `${queueWidth}px`, '--i-w': `${inspWidth}px` } as CSSProperties}

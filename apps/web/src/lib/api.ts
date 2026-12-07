@@ -40,6 +40,15 @@ export interface ReplayRunState {
   version: number;
 }
 
+export interface QuotaItem {
+  resource: string;
+  scope_key: string;
+  used: number;
+  reserved: number;
+  limit_value: number;
+  reconciled_at?: string | null;
+}
+
 export interface ApiErrorShape {
   status: number;
   code: string;
@@ -288,5 +297,56 @@ export async function approveCaseDecision(
     return { ok: true, data: body as Record<string, unknown> };
   } catch (err) {
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function approvePolicy(
+  session: DemoSession,
+  policyVersionId: string,
+  payload: {
+    target_revision: number;
+    target_hash: string;
+    result: 'APPROVED' | 'RETURNED';
+    reason: string;
+    simulated?: boolean;
+  },
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/policies/${policyVersionId}/approve`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify({
+        target_revision: payload.target_revision,
+        target_hash: payload.target_hash,
+        result: payload.result,
+        reason: payload.reason,
+        environment: 'LOCAL',
+        simulated: payload.simulated ?? true,
+      }),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'POLICY_APPROVE_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchSystemQuota(session: DemoSession): Promise<{
+  ok: boolean;
+  items: QuotaItem[];
+  error?: ApiErrorShape;
+}> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/system/quota`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, items: [], error: toErr(res, body, 'QUOTA_UNAVAILABLE') };
+    const items = Array.isArray(body?.items) ? body.items : Array.isArray(body?.quotas) ? body.quotas : [];
+    return { ok: true, items };
+  } catch (err) {
+    return { ok: false, items: [], error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }
