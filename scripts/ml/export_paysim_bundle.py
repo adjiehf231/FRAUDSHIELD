@@ -51,19 +51,19 @@ def main() -> None:
 
     pos = max(1.0, float(y_tr.sum()))
     neg = max(1.0, float(len(y_tr) - pos))
-    spw = min(neg / pos, 25.0)
+    spw = min(neg / pos, 600.0)
 
     dtrain = xgb.DMatrix(X_tr, label=y_tr, feature_names=list(FEATURE_ORDER))
     params = {
         "objective": "binary:logistic",
-        "max_depth": 4,
-        "eta": 0.08,
+        "max_depth": 5,
+        "eta": 0.12,
         "subsample": 0.9,
         "colsample_bytree": 0.9,
         "scale_pos_weight": spw,
         "seed": 42,
     }
-    booster = xgb.train(params, dtrain, num_boost_round=45)
+    booster = xgb.train(params, dtrain, num_boost_round=60)
 
     out_dir = ROOT / "artifacts" / "manifests" / "paysim_xgb_v1"
     out_dir.mkdir(parents=True, exist_ok=True)

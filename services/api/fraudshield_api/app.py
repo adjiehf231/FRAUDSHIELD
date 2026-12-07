@@ -297,14 +297,14 @@ def create_app(
         ring_custs = ["DSD-CUST-RING-1", "DSD-CUST-RING-2", "DSD-CUST-RING-3"]
         scenarios = [
             (1, "DSD-NORM-01", "DSD-CUST-01", 65000.0, 0),
-            (2, "DSD-NORM-02", "DSD-CUST-02", 145000.0, 1),
-            (3, "DSD-NORM-03", "DSD-CUST-03", 290000.0, 1),
+            (2, "DSD-MED-02", "DSD-CUST-02", 250000.0, 1),
+            (3, "DSD-MED-03", "DSD-CUST-03", 250000.0, 2),
             (4, "DSD-BURST-04", ring_custs[0], 4500000.0, 3),
             (5, "DSD-BURST-05", ring_custs[1], 12800000.0, 4),
             (6, "DSD-BURST-06", ring_custs[2], 28000000.0, 5),
             (7, "DSD-BURST-07", ring_custs[0], 45000000.0, 6),
             (8, "DSD-BOUND-08", "DSD-CUST-04", 0.0, 0),
-            (9, "DSD-BOUND-09", "DSD-CUST-05", 95000000.0, 2),
+            (9, "DSD-BOUND-09", "DSD-CUST-05", 95000000.0, 3),
             (10, "DSD-QUAR-10", "DSD-CUST-06", -100.0, 0),
         ]
         for order, tx_code, cust, amt, prior_n in scenarios:
@@ -375,6 +375,33 @@ def create_app(
                         )
                         edges_created += 1
 
+            alert_rows = conn.execute(
+                text("SELECT decision_id FROM fs_private.alerts WHERE scope_id = :sid ORDER BY created_at ASC LIMIT 2"),
+                {"sid": str(ctx.scope_id)},
+            ).fetchall()
+
+        created_cases: list[dict[str, Any]] = []
+        for idx_c, ar in enumerate(alert_rows):
+            disp = "FRAUD" if idx_c == 0 else "INCONCLUSIVE"
+            rsn = "DS-D synthetic velocity burst + shared device ring" if idx_c == 0 else "DS-D high-value transfer review"
+            c_res = replay_svc.create_case_for_decision(
+                ctx,
+                decision_id=UUID(str(ar.decision_id)),
+                proposed_disposition=disp,
+                reason=rsn,
+            )
+            created_cases.append(
+                {
+                    "case_id": str(c_res["case_id"]),
+                    "decision_id": str(ar.decision_id),
+                    "disposition": disp,
+                    "reason": rsn,
+                    "revision": int(c_res.get("revision") or 1),
+                    "target_hash": c_res.get("target_hash"),
+                    "state": str(c_res.get("state") or "PENDING_APPROVAL"),
+                }
+            )
+
         return {
             "status": "SEEDED",
             "source": "SYNTHETIC_DS_D",
@@ -383,6 +410,7 @@ def create_app(
             "batch_status": batch.get("batch_status"),
             "events_processed": len(batch.get("items", [])),
             "edges_created": edges_created,
+            "cases": created_cases,
         }
 
     @app.post("/api/v1/replay/start")

@@ -4,7 +4,7 @@
   "engine": "xgboost",
   "engine_version": "3.2.0",
   "artifact_filename": "model.xgb.json",
-  "artifact_hash": "0d892391c004e05a0302d1c68ef44a2da94730952c3f9d70b98baab6c09dec11",
+  "artifact_hash": "975cdddb726a03c003301b095baf2bde7529b0ea66be17782d52aba5cd188853",
   "feature_order": [
     "amount",
     "prior_count_24h"
@@ -16,5 +16,5 @@
   "origin": "kaggle-paysim-ds-b-chronological",
   "training_executed": true,
   "license": "CC-BY-SA-4.0",
-  "content_hash": "e57509e4c486ad248b2114ea220e6e9e422ac6ee08c66a11e44e6fa898f14275"
+  "content_hash": "de507d79afeb06ea1f90c498d4b8df120f257b71008e744c8a9d477ff6d1670f"
 }

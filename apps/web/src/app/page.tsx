@@ -421,10 +421,14 @@ export default function RiskWorkbenchPage() {
     setSeedBusy(true);
     const res = await seedSyntheticDemo(session);
     if (res.ok && res.data) {
+      if (Array.isArray(res.data.cases) && res.data.cases.length > 0) {
+        setCasesList((prev) => [...(res.data?.cases || []), ...prev]);
+        setActiveCaseId(res.data.cases[0].case_id);
+      }
       pushToast(
         T(
-          `Seeded ${res.data.events_processed} DS-D events & ${res.data.edges_created} graph edges (${res.data.bundle_id})`,
-          `${res.data.events_processed} event DS-D & ${res.data.edges_created} relasi graf dimuat (${res.data.bundle_id})`,
+          `Seeded ${res.data.events_processed} DS-D events, ${res.data.cases?.length || 0} cases & ${res.data.edges_created} graph edges (${res.data.bundle_id})`,
+          `${res.data.events_processed} event DS-D, ${res.data.cases?.length || 0} kasus & ${res.data.edges_created} relasi graf dimuat (${res.data.bundle_id})`,
         ),
       );
       await refreshStatus(session);

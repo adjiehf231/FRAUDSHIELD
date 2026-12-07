@@ -616,7 +616,24 @@ export async function runLocalEdaAndTrain(
 
 export async function seedSyntheticDemo(
   session: DemoSession,
-): Promise<{ ok: boolean; data?: { events_processed: number; edges_created: number; bundle_id: string }; error?: ApiErrorShape }> {
+): Promise<{
+  ok: boolean;
+  data?: {
+    events_processed: number;
+    edges_created: number;
+    bundle_id: string;
+    cases?: Array<{
+      case_id: string;
+      decision_id: string;
+      disposition: string;
+      reason: string;
+      revision: number;
+      target_hash?: string;
+      state: string;
+    }>;
+  };
+  error?: ApiErrorShape;
+}> {
   try {
     const res = await fetch(`${API_BASE}/api/v1/demo/seed-synthetic`, {
       method: 'POST',

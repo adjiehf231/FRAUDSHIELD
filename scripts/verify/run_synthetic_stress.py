@@ -71,16 +71,17 @@ def main() -> int:
     checks.append(
         (
             "DS-D/SeedSynthetic",
-            st == 200 and seeded.get("events_processed", 0) >= 9 and seeded.get("edges_created", 0) >= 6,
-            f"http={st} events={seeded.get('events_processed')} edges={seeded.get('edges_created')} bundle={seeded.get('bundle_id')} ({ms:.1f}ms)",
+            st == 200 and seeded.get("events_processed", 0) >= 9 and seeded.get("edges_created", 0) >= 6 and len(seeded.get("cases", [])) >= 1,
+            f"http={st} events={seeded.get('events_processed')} edges={seeded.get('edges_created')} cases={len(seeded.get('cases', []))} bundle={seeded.get('bundle_id')} ({ms:.1f}ms)",
         )
     )
 
-    # 3. Verify Transactions (scored + quarantine), Explainability, Network Graph, Strategy & Cohorts
+    # 3. Verify Transactions (varied bands: LOW, MEDIUM, HIGH), Explainability, Network Graph, Strategy & Cohorts
     st, txs, _ = _req("/api/backend/api/v1/transactions?limit=16", headers=auth)
     items = txs.get("items", [])
+    bands = {it.get("risk_band") for it in items if it.get("risk_band")}
     dec_id = next((it.get("decision_id") for it in items if it.get("decision_id")), None)
-    checks.append(("Program/Transactions", st == 200 and len(items) >= 9 and bool(dec_id), f"count={len(items)} dec_id={str(dec_id)[:8]}"))
+    checks.append(("Program/TransactionsVaried", st == 200 and len(items) >= 9 and {"LOW", "MEDIUM", "HIGH"}.issubset(bands), f"count={len(items)} bands={sorted(bands)}"))
 
     if dec_id:
         st, exp, _ = _req(f"/api/backend/api/v1/decisions/{dec_id}/explanation", headers=auth)

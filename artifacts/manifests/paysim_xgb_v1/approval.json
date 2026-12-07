@@ -1,13 +1,13 @@
 {
   "approval_id": "apr-paysim-xgb-v1",
   "target_kind": "BUNDLE",
-  "target_hash": "e57509e4c486ad248b2114ea220e6e9e422ac6ee08c66a11e44e6fa898f14275",
+  "target_hash": "de507d79afeb06ea1f90c498d4b8df120f257b71008e744c8a9d477ff6d1670f",
   "target_revision": 1,
   "maker_actor_id": "ml-engineer-local",
   "checker_actor_id": "risk-manager-local",
   "checker_actor_type": "HUMAN",
   "result": "APPROVED",
   "reason": "Trained on Kaggle PaySim DS-B (150k chronological rows, 4 balance cols excluded per R03)",
-  "timestamp": "2026-12-07T07:36:38Z",
+  "timestamp": "2026-12-07T08:05:45Z",
   "simulated": false
 }
