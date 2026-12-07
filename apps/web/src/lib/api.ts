@@ -613,3 +613,19 @@ export async function runLocalEdaAndTrain(
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }
 }
+
+export async function seedSyntheticDemo(
+  session: DemoSession,
+): Promise<{ ok: boolean; data?: { events_processed: number; edges_created: number; bundle_id: string }; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/demo/seed-synthetic`, {
+      method: 'POST',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'SEED_SYNTHETIC_FAILED') };
+    return { ok: true, data: body as { events_processed: number; edges_created: number; bundle_id: string } };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}

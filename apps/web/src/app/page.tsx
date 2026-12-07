@@ -33,6 +33,7 @@ import {
   postLocalScore,
   runLocalEdaAndTrain,
   runReplayBatch,
+  seedSyntheticDemo,
   simulateStrategy,
   startReplay,
   type ApiErrorShape,
@@ -113,6 +114,7 @@ export default function RiskWorkbenchPage() {
   const [mlExps, setMlExps] = useState<Array<Record<string, unknown>>>([]);
   const [edaData, setEdaData] = useState<EdaProfile | null>(null);
   const [trainBusy, setTrainBusy] = useState(false);
+  const [seedBusy, setSeedBusy] = useState(false);
   const [registryData, setRegistryData] = useState<ModelRegistryResponse | null>(null);
   const [telemetryData, setTelemetryData] = useState<{
     dlq_count: number;
@@ -411,6 +413,27 @@ export default function RiskWorkbenchPage() {
     setTrainBusy(false);
   }
 
+  async function handleSeedSynthetic() {
+    if (!session) {
+      pushToast(T('Start Demo Session first.', 'Mulai Sesi Demo dahulu.'), 'warn');
+      return;
+    }
+    setSeedBusy(true);
+    const res = await seedSyntheticDemo(session);
+    if (res.ok && res.data) {
+      pushToast(
+        T(
+          `Seeded ${res.data.events_processed} DS-D events & ${res.data.edges_created} graph edges (${res.data.bundle_id})`,
+          `${res.data.events_processed} event DS-D & ${res.data.edges_created} relasi graf dimuat (${res.data.bundle_id})`,
+        ),
+      );
+      await refreshStatus(session);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+    setSeedBusy(false);
+  }
+
   const derivedScore =
     scoreRes?.risk_score != null
       ? Number(scoreRes.risk_score)
@@ -463,9 +486,12 @@ export default function RiskWorkbenchPage() {
               : T('Start a scoped demo session to unlock live Postgres endpoints.', 'Mulai sesi demo tercakup untuk mengaktifkan endpoint Postgres langsung.')}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="fs-btn primary sm" onClick={() => void handleBootstrapSession()}>
             {session ? T('New Session', 'Sesi Baru') : T('Start Demo Session', 'Mulai Sesi Demo')}
+          </button>
+          <button type="button" className="fs-btn sm" disabled={!session || seedBusy} onClick={() => void handleSeedSynthetic()}>
+            {seedBusy ? T('Seeding DS-D…', 'Memuat DS-D…') : T('Seed & Test DS-D', 'Uji Data Sintetis (DS-D)')}
           </button>
           <button type="button" className="fs-btn sm" onClick={() => void refreshStatus()}>
             {T('Refresh API', 'Segarkan API')}

@@ -264,6 +264,127 @@ def create_app(
         replay_svc.notifications.revoke_scope(ctx.scope_id)
         return {"scope_id": str(ctx.scope_id), "state": "TERMINATED"}
 
+    @app.post("/api/v1/demo/seed-synthetic")
+    def seed_synthetic_scope(
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """Seed DS-D synthetic test scenarios (normal, burst, boundary, quarantine, fraud ring) scored live."""
+        if os.environ.get("FS_RUNTIME_MODE", "LOCAL") != "LOCAL":
+            raise ApiError(
+                status_code=403,
+                code="FORBIDDEN_ENV",
+                message="Synthetic DS-D seeding is restricted to FS_RUNTIME_MODE=LOCAL",
+            )
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.score",
+            requested_scope_id=requested_scope,
+        )
+        from datetime import datetime, timedelta, timezone
+        from uuid import uuid4
+        from .replay_engine import SourceEventSpec
+
+        run = replay_svc.start_replay(
+            ctx,
+            scenario_id="DS-D",
+            initial_cursor=0,
+            idempotency_key=f"dsd-start-{uuid4()}",
+        )
+        run_id = UUID(str(run["run_id"]))
+        base_ts = datetime(2026, 2, 1, 10, 0, 0, tzinfo=timezone.utc)
+        ring_custs = ["DSD-CUST-RING-1", "DSD-CUST-RING-2", "DSD-CUST-RING-3"]
+        scenarios = [
+            (1, "DSD-NORM-01", "DSD-CUST-01", 65000.0, 0),
+            (2, "DSD-NORM-02", "DSD-CUST-02", 145000.0, 1),
+            (3, "DSD-NORM-03", "DSD-CUST-03", 290000.0, 1),
+            (4, "DSD-BURST-04", ring_custs[0], 4500000.0, 3),
+            (5, "DSD-BURST-05", ring_custs[1], 12800000.0, 4),
+            (6, "DSD-BURST-06", ring_custs[2], 28000000.0, 5),
+            (7, "DSD-BURST-07", ring_custs[0], 45000000.0, 6),
+            (8, "DSD-BOUND-08", "DSD-CUST-04", 0.0, 0),
+            (9, "DSD-BOUND-09", "DSD-CUST-05", 95000000.0, 2),
+            (10, "DSD-QUAR-10", "DSD-CUST-06", -100.0, 0),
+        ]
+        for order, tx_code, cust, amt, prior_n in scenarios:
+            ev_ts = base_ts + timedelta(minutes=order * 7)
+            hist = tuple((ev_ts - timedelta(hours=i + 1), 1, 500000.0) for i in range(prior_n))
+            replay_svc.register_custom_event(
+                run_id,
+                SourceEventSpec(
+                    source_order=order,
+                    source_tx_id=f"{tx_code}-{str(run_id)[:6]}",
+                    customer_key=cust,
+                    amount=amt,
+                    unit="IDR",
+                    event_time=ev_ts,
+                    prior_history=hist,
+                ),
+            )
+        batch1 = replay_svc.run_batch(
+            ctx,
+            run_id=run_id,
+            expected_cursor=0,
+            batch_size=5,
+            idempotency_key=f"dsd-batch1-{uuid4()}",
+        )
+        batch2 = replay_svc.run_batch(
+            ctx,
+            run_id=run_id,
+            expected_cursor=int(batch1.get("next_cursor") or 5),
+            batch_size=5,
+            idempotency_key=f"dsd-batch2-{uuid4()}",
+        )
+        all_items = list(batch1.get("items", [])) + list(batch2.get("items", []))
+        batch = {"batch_status": batch2.get("batch_status") or batch1.get("batch_status"), "items": all_items}
+
+        edges_created = 0
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            cust_rows = conn.execute(
+                text("SELECT id, dataset_version_id, source_entity_key FROM fs_private.entities WHERE scope_id = :sid LIMIT 12"),
+                {"sid": str(ctx.scope_id)},
+            ).fetchall()
+            if cust_rows:
+                ds_ver_id = str(cust_rows[0].dataset_version_id)
+                dev_id = str(uuid4())
+                merch_id = str(uuid4())
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fs_private.entities (id, scope_id, dataset_version_id, source_entity_key, kind)
+                        VALUES (:id, :sid, :dvid, :key, :kind)
+                        ON CONFLICT DO NOTHING
+                        """
+                    ),
+                    [
+                        {"id": dev_id, "sid": str(ctx.scope_id), "dvid": ds_ver_id, "key": f"DSD-DEV-{str(run_id)[:6]}", "kind": "DEVICE"},
+                        {"id": merch_id, "sid": str(ctx.scope_id), "dvid": ds_ver_id, "key": f"DSD-MERCH-{str(run_id)[:6]}", "kind": "MERCHANT"},
+                    ],
+                )
+                for cr in cust_rows[:4]:
+                    for dst_id, ltype in [(dev_id, "SHARED_DEVICE"), (merch_id, "TRANSACTED_AT")]:
+                        conn.execute(
+                            text(
+                                """
+                                INSERT INTO fs_private.entity_links (id, scope_id, src_entity_id, dst_entity_id, link_type, observed_at, created_at)
+                                VALUES (:id, :sid, :src, :dst, :ltype, NOW(), NOW())
+                                """
+                            ),
+                            {"id": str(uuid4()), "sid": str(ctx.scope_id), "src": str(cr.id), "dst": dst_id, "ltype": ltype},
+                        )
+                        edges_created += 1
+
+        return {
+            "status": "SEEDED",
+            "source": "SYNTHETIC_DS_D",
+            "bundle_id": replay_svc.runtime.pointer.active_bundle_id,
+            "run_id": str(run_id),
+            "batch_status": batch.get("batch_status"),
+            "events_processed": len(batch.get("items", [])),
+            "edges_created": edges_created,
+        }
+
     @app.post("/api/v1/replay/start")
     def start_replay(
         body: StartReplayBody,
