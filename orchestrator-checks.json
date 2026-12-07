@@ -10,6 +10,11 @@
       "args": [],
       "timeoutMs": 30000
     },
+    "v14-carbon": {
+      "script": "scripts/verify/verify-v14-carbon.js",
+      "args": [],
+      "timeoutMs": 30000
+    },
     "orchestrator-sync": {
       "script": "ai-orchestrator/scripts/sync-adapters.js",
       "args": [

@@ -11,7 +11,7 @@ All 3 prototypes implement `18` screen contracts, `6` role permission previews (
 
 | Candidate | Design Direction | Primary Strength | File Path |
 |---|---|---|---|
-| `P-01 Carbon Risk Terminal` (`v1.0` baseline / `v1.1` / `v1.2` studio) | Compact vertical nav, 12-col asymmetric Bento, Live Side Inspector, unified `UI.*` component library | High-throughput analyst/triage density (`v1.2`: Bento + interactive charts + `-33%` to `-50%` clicks, Lighthouse `100/100` A11y/BP) | [`v1.0`](prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) · [`v1.1`](prototypes/FRAUDSHIELD_v1.1_P_CARBON_RISK_TERMINAL.html) · [`v1.2`](prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html) · [`Audit v1.2`](prototypes/after/CHROME_VERIFICATION_REPORT_V12.md) |
+| `P-01 Carbon Risk Terminal` (`v1.0` baseline / `v1.1` / `v1.2` / `v1.3` / `v1.4` Frosted Bento) | Compact vertical nav, 12-col asymmetric Bento, Live Side Inspector, unified `UI.*` component library, selective Liquid Glass & Frosted Bento (`v1.4`) | High-throughput analyst/triage density (`v1.4`: Frosted Bento + Ambient Slate + semi-solid data backing + `864` matrix renders PASS) | [`v1.0`](prototypes/FRAUDSHIELD_v1.0_P_CARBON_RISK_TERMINAL.html) · [`v1.2`](prototypes/FRAUDSHIELD_v1.2_P_CARBON_RISK_TERMINAL.html) · [`v1.3`](prototypes/FRAUDSHIELD_v1.3_P_CARBON_LIQUID_GLASS.html) · [`v1.4`](prototypes/FRAUDSHIELD_v1.4_P_CARBON_FROSTED_BENTO.html) · [`Audit v1.2`](prototypes/after/CHROME_VERIFICATION_REPORT_V12.md) |
 | `P-02 Porcelain Analytics Studio` | Horizontal editorial chapter nav, spacious tables & charts | Executive/reviewer readability & storytelling | [`FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html`](prototypes/FRAUDSHIELD_v1.0_P_PORCELAIN_ANALYTICS_STUDIO.html) |
 | `P-03 Atlas Intelligence Workspace` | Docked queue/evidence/inspector, resizable split pane (`R03` recommended, unselected) | Deep end-to-end investigation & contextual focus | [`FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html`](prototypes/FRAUDSHIELD_v1.0_P_ATLAS_INTELLIGENCE_WORKSPACE.html) |
 
@@ -48,8 +48,8 @@ Formula (`UI_UX_MASTER_SPECIFICATION §14`): $\text{Score} = \sum (\text{Weight}
 
 ## 4. `G1` Sign-Off Record (Archive Completed Copy in `docs/reports/` or `docs/design/`)
 
-- **Provisional Pre-Selection Candidate (`2026-12-06`):** **`P-01 Carbon Risk Terminal (v1.2)`** provisionally advanced pending final moderated owner sign-off (`16d4229`: `code-reviewer APPROVE`, `ux-engineer APPROVED`, `verify-v12-carbon.js` `864` renders PASS; Chrome DevTools Lighthouse `100/100` A11y/BP verified on `4a75a47`). Official numeric scores above remain `TBD` until moderated human scoring occurs.
-- **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.2 provisionally nominated)`
+- **Provisional Pre-Selection Candidate (`2026-12-07`):** **`P-01 Carbon Frosted Bento (v1.4)`** selected by owner (`adjiehf231`) as the provisional `P-01` design direction (`verify-v14-carbon.js` `864` renders PASS; `v1.2` baseline `code-reviewer` + `ux-engineer` + Lighthouse `100/100` A11y/BP verified on `4a75a47`). Official numeric scores above remain `TBD` until moderated human scoring occurs (`R03 §39`).
+- **Selected Concept (`D-UX03`):** `TBD (Unselected — P-01 Carbon v1.4 Frosted Bento provisionally nominated)`
 - **Reviewers (`>= 5` recommended, or limitation recorded):** `TBD`
-- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open on v1.2 (16d4229)`
+- **Blocking Accessibility / Functional Findings:** `0 S1/S2 open in static/VM verification; live Chrome DevTools v1.4 visual check pending local DevTools port`
 - **Owner Final Approval (`adjiehf231`):** `PENDING` | **Date:** `TBD`
