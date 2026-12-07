@@ -190,6 +190,61 @@ def compute_eda_profile(rows: list[dict[str, Any]], dataset_code: str, source_ta
             }
         )
 
+    q_fraud = qstats(frauds)
+    q_legit = qstats(legits)
+    imbalance_ratio = round(len(legits) / max(1, len(frauds)), 1)
+    fraud_amt_ratio = round(q_fraud["p50"] / max(1.0, q_legit["p50"]), 2)
+    high_risk_frauds = sum(v["fraud"] for t, v in type_stats.items() if t in {"TRANSFER", "CASH_OUT"})
+    high_risk_types_share_pct = round((high_risk_frauds / max(1, len(frauds))) * 100.0, 2)
+    zero_amount_count = sum(1 for r in rows if float(r["amount"]) == 0.0)
+
+    tier_defs = [
+        ("<10k", 0.0, 10_000.0),
+        ("10k–100k", 10_000.0, 100_000.0),
+        ("100k–500k", 100_000.0, 500_000.0),
+        ("500k–2M", 500_000.0, 2_000_000.0),
+        ("2M+", 2_000_000.0, float("inf")),
+    ]
+    amount_buckets: list[dict[str, Any]] = []
+    for label, lo, hi in tier_defs:
+        l_cnt = sum(1 for r in legits if lo <= float(r["amount"]) < hi)
+        f_cnt = sum(1 for r in frauds if lo <= float(r["amount"]) < hi)
+        amount_buckets.append(
+            {
+                "tier": label,
+                "legit_count": l_cnt,
+                "fraud_count": f_cnt,
+                "legit_pct": round((l_cnt / max(1, len(legits))) * 100.0, 2),
+                "fraud_pct": round((f_cnt / max(1, len(frauds))) * 100.0, 2),
+            }
+        )
+
+    hourly_map: dict[str, dict[str, int]] = {}
+    for b in range(6):
+        hourly_map[f"{b * 4:02d}–{b * 4 + 3:02d}"] = {"count": 0, "fraud": 0}
+    for r in rows:
+        hr = int(r["event_ts"].hour)
+        key = f"{(hr // 4) * 4:02d}–{(hr // 4) * 4 + 3:02d}"
+        hourly_map[key]["count"] += 1
+        hourly_map[key]["fraud"] += int(r["is_fraud"])
+    hourly_pattern = [
+        {
+            "window": k,
+            "count": v["count"],
+            "fraud_count": v["fraud"],
+            "fraud_rate_pct": round((v["fraud"] / max(1, v["count"])) * 100.0, 4),
+        }
+        for k, v in hourly_map.items()
+    ]
+
+    tr_end = int(total * 0.6)
+    va_end = int(total * 0.8)
+    split_summary = [
+        {"split": "Train (60%)", "rows": tr_end, "fraud_count": sum(int(r["is_fraud"]) for r in rows[:tr_end])},
+        {"split": "Validation (20%)", "rows": va_end - tr_end, "fraud_count": sum(int(r["is_fraud"]) for r in rows[tr_end:va_end])},
+        {"split": "Holdout (20%)", "rows": total - va_end, "fraud_count": sum(int(r["is_fraud"]) for r in rows[va_end:])},
+    ]
+
     return {
         "source": source_tag,
         "dataset": dataset_code,
@@ -197,10 +252,17 @@ def compute_eda_profile(rows: list[dict[str, Any]], dataset_code: str, source_ta
         "fraud_count": len(frauds),
         "legit_count": len(legits),
         "fraud_rate_pct": round((len(frauds) / max(1, total)) * 100.0, 4),
+        "imbalance_ratio": imbalance_ratio,
+        "fraud_amount_ratio_p50": fraud_amt_ratio,
+        "high_risk_types_share_pct": high_risk_types_share_pct,
+        "zero_amount_count": zero_amount_count,
         "unique_entities": unique_cust,
         "time_span_hours": span_hours,
         "by_type": by_type,
-        "amount_quantiles": {"fraud": qstats(frauds), "legit": qstats(legits)},
+        "amount_quantiles": {"fraud": q_fraud, "legit": q_legit},
+        "amount_buckets": amount_buckets,
+        "hourly_pattern": hourly_pattern,
+        "split_summary": split_summary,
         "temporal_drift": temporal_drift,
         "excluded_columns": EXCLUDED_COLUMNS_AUDIT.get(dataset_code, []),
     }

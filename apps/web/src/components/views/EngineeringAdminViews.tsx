@@ -233,13 +233,38 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
         <MetricStrip
           items={[
             { label: T('Total Rows', 'Total Baris'), value: eda ? eda.total_rows.toLocaleString('en-US') : '—', note: eda?.source || 'No EDA yet' },
-            { label: T('Fraud Count', 'Jumlah Fraud'), value: eda ? eda.fraud_count.toLocaleString('en-US') : '—', tone: 'warn', note: eda ? `${eda.fraud_rate_pct}% rate` : '' },
-            { label: T('Unique Entities', 'Entitas Unik'), value: eda ? eda.unique_entities.toLocaleString('en-US') : '—', tone: 'good' },
+            { label: T('Fraud Count', 'Jumlah Fraud'), value: eda ? eda.fraud_count.toLocaleString('en-US') : '—', tone: 'warn', note: eda ? `${eda.fraud_rate_pct}% rate (1 : ${eda.imbalance_ratio ?? '—'})` : '' },
+            { label: T('Unique Entities', 'Entitas Unik'), value: eda ? eda.unique_entities.toLocaleString('en-US') : '—', tone: 'good', note: eda ? `${eda.zero_amount_count ?? 0} zero-amt` : '' },
             { label: T('Time Span', 'Rentang Waktu'), value: eda ? `${eda.time_span_hours}h` : '—', note: eda?.dataset || 'DS-B' },
           ]}
         />
+        {eda ? (
+          <div className="fs-panel" style={{ padding: '12px 16px', display: 'grid', gap: 6 }}>
+            <span className="eyebrow">{T('Key Exploratory Findings', 'Temuan Kunci Eksplorasi Data (EDA)')}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, fontSize: 12 }}>
+              <div className="fs-inner-surface">
+                <strong>{T('Class Imbalance:', 'Ketidakseimbangan Kelas:')}</strong>{' '}
+                <span className="muted">
+                  1 : {eda.imbalance_ratio ?? '—'} ({eda.fraud_rate_pct}% fraud) — {T('requires PR-AUC & class-weighted training.', 'membutuhkan PR-AUC & bobot kelas.')}
+                </span>
+              </div>
+              <div className="fs-inner-surface">
+                <strong>{T('Channel Concentration:', 'Konsentrasi Kanal:')}</strong>{' '}
+                <span className="muted">
+                  {eda.high_risk_types_share_pct ?? 100}% {T('of fraud occurs in TRANSFER & CASH_OUT.', 'fraud terjadi pada TRANSFER & CASH_OUT.')}
+                </span>
+              </div>
+              <div className="fs-inner-surface">
+                <strong>{T('Nominal Multiplier:', 'Pengali Nominal:')}</strong>{' '}
+                <span className="muted">
+                  {T('Fraud median (P50) is', 'Median fraud (P50)')} <strong>{eda.fraud_amount_ratio_p50 ?? '—'}×</strong> {T('higher than legit median.', 'lebih tinggi dari transaksi normal.')}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <div className="fs-bento">
-          <Panel title={T('Fraud Rate by Transaction Type', 'Rasio Fraud per Tipe Transaksi')} subtitle={T('Segment distribution breakdown', 'Rincian distribusi segmen')} span={7}>
+          <Panel title={T('Fraud Rate by Transaction Type', 'Rasio Fraud per Tipe Transaksi')} subtitle={T('Segment volume share & fraud rate', 'Porsi volume segmen & rasio fraud')} span={7}>
             {eda && eda.by_type.length > 0 ? (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -251,17 +276,17 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
                         <td className="num mono">{t.count.toLocaleString('en-US')}</td>
                         <td className="num mono">{t.share_pct}%</td>
                         <td className="num mono">{t.fraud_count}</td>
-                        <td className="num mono">{(t.fraud_rate * 100).toFixed(3)}%</td>
+                        <td className="num mono" style={{ color: t.fraud_count > 0 ? 'var(--amber)' : undefined }}>{(t.fraud_rate * 100).toFixed(3)}%</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="fs-inner-surface muted">{T('Start Demo Session & click Run EDA & Train to profile PaySim.', 'Mulai Sesi Demo & klik Jalankan EDA & Training untuk profil PaySim.')}</div>
+              <div className="fs-inner-surface muted">{T('Start a session & click Run EDA & Train to profile dataset.', 'Mulai sesi & klik Jalankan EDA & Training untuk profil dataset.')}</div>
             )}
           </Panel>
-          <Panel title={T('Amount Quantiles (Fraud vs Legit)', 'Kuantil Nominal (Fraud vs Legit)')} subtitle="Distribution Shift" span={5}>
+          <Panel title={T('Amount Quantiles (Fraud vs Legit)', 'Kuantil Nominal (Fraud vs Legit)')} subtitle={T('Nominal distribution spread', 'Sebaran nominal transaksi')} span={5}>
             {eda ? (
               <div className="fs-tablewrap">
                 <table className="fs-table">
@@ -284,14 +309,62 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
         </div>
 
         <div className="fs-bento">
-          <Panel title={T('Temporal Prevalence Drift', 'Pergeseran Prevalensi Temporal')} subtitle="Chronological Window Buckets (W1–W8)" span={7}>
+          <Panel title={T('Amount Tier Distribution (Legit vs Fraud)', 'Distribusi Tingkat Nominal (Normal vs Fraud)')} subtitle={T('Where fraud transactions cluster by nominal tier', 'Klasterisasi transaksi fraud berdasarkan rentang nominal')} span={5}>
+            {eda?.amount_buckets && eda.amount_buckets.length > 0 ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {eda.amount_buckets.map((b) => (
+                  <div key={b.tier} style={{ display: 'grid', gap: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }} className="mono">
+                      <span>{b.tier}</span>
+                      <span className="muted">Legit {b.legit_pct}% · <strong style={{ color: 'var(--amber)' }}>Fraud {b.fraud_pct}%</strong></span>
+                    </div>
+                    <div className="fs-barline" style={{ height: 6 }}>
+                      <div className="fs-barline-fill" style={{ width: `${Math.max(b.legit_pct, 2)}%`, background: 'var(--link)' }} />
+                    </div>
+                    <div className="fs-barline" style={{ height: 6 }}>
+                      <div className="fs-barline-fill" style={{ width: `${Math.max(b.fraud_pct, b.fraud_count > 0 ? 4 : 0)}%`, background: 'var(--amber)' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="fs-inner-surface muted">{T('Run EDA to inspect nominal tiers.', 'Jalankan EDA untuk melihat rentang nominal.')}</div>
+            )}
+          </Panel>
+          <Panel title={T('Time-of-Day Fraud Pattern', 'Pola Fraud Berdasarkan Jam')} subtitle={T('Fraud rate % across 4-hour daily windows', 'Rasio fraud % pada jendela waktu 4 jam')} span={7}>
+            <TrendChart
+              points={(eda?.hourly_pattern || []).map((h) => ({ label: h.window, value: h.fraud_rate_pct }))}
+              primaryLabel={T('Fraud Rate % by Hour Window', 'Rasio Fraud % per Jendela Jam')}
+              emptyLabel={T('Run EDA to plot hourly fraud pattern.', 'Jalankan EDA untuk memplot pola jam.')}
+            />
+          </Panel>
+        </div>
+
+        <div className="fs-bento">
+          <Panel title={T('Temporal Prevalence Drift', 'Pergeseran Prevalensi Temporal')} subtitle={T('Chronological Window Buckets (W1–W8)', 'Jendela Kronologis (W1–W8)')} span={7}>
             <TrendChart
               points={(eda?.temporal_drift || []).map((d) => ({ label: d.bucket, value: d.fraud_rate_pct }))}
               primaryLabel={T('Fraud Rate % per Window', 'Rasio Fraud % per Jendela')}
               emptyLabel={T('Run EDA to plot temporal prevalence drift.', 'Jalankan EDA untuk memplot pergeseran prevalensi.')}
             />
           </Panel>
-          <Panel title={T('Excluded-Columns Leakage Audit', 'Audit Kolom Terlarang (Anti-Leakage)')} subtitle={T('Post-event fields stripped before training', 'Kolom pasca-kejadian yang dikecualikan sebelum training')} span={5}>
+          <Panel title={T('Chronological Split & Leakage Audit', 'Pembagian Kronologis & Audit Kebocoran')} subtitle={T('Train/Val/Holdout health & stripped fields', 'Kesehatan split & kolom yang dikecualikan')} span={5}>
+            {eda?.split_summary && eda.split_summary.length > 0 ? (
+              <div className="fs-tablewrap">
+                <table className="fs-table">
+                  <thead><tr><th>Split</th><th className="num">Rows</th><th className="num">Fraud</th></tr></thead>
+                  <tbody>
+                    {eda.split_summary.map((sp) => (
+                      <tr key={sp.split}>
+                        <td className="mono">{sp.split}</td>
+                        <td className="num mono">{sp.rows.toLocaleString('en-US')}</td>
+                        <td className="num mono">{sp.fraud_count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
             <div style={{ display: 'grid', gap: 6 }}>
               {(eda?.excluded_columns || []).map((col) => (
                 <div key={col.column} className="fs-inner-surface" style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', fontSize: 11 }}>

@@ -569,6 +569,10 @@ export interface EdaProfile {
   fraud_count: number;
   legit_count: number;
   fraud_rate_pct: number;
+  imbalance_ratio?: number;
+  fraud_amount_ratio_p50?: number;
+  high_risk_types_share_pct?: number;
+  zero_amount_count?: number;
   unique_entities: number;
   time_span_hours: number;
   by_type: Array<{ type: string; count: number; fraud_count: number; fraud_rate: number; share_pct: number }>;
@@ -576,6 +580,9 @@ export interface EdaProfile {
     fraud: { p50: number; p90: number; p99: number; max: number };
     legit: { p50: number; p90: number; p99: number; max: number };
   };
+  amount_buckets?: Array<{ tier: string; legit_count: number; fraud_count: number; legit_pct: number; fraud_pct: number }>;
+  hourly_pattern?: Array<{ window: string; count: number; fraud_count: number; fraud_rate_pct: number }>;
+  split_summary?: Array<{ split: string; rows: number; fraud_count: number }>;
   temporal_drift: Array<{ bucket: string; count: number; fraud_count: number; fraud_rate_pct: number }>;
   excluded_columns: Array<{ column: string; reason: string }>;
 }
