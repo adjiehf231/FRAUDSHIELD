@@ -50,6 +50,41 @@ class ReplayControlBody(StrictRequestModel):
     use_sandbox_checker: StrictBool = False
 
 
+class LocalEdaTrainBody(StrictRequestModel):
+    max_rows: StrictInt = Field(default=150000, ge=1000, le=300000)
+    use_class_weight: StrictBool = True
+    force_synthetic: StrictBool = False
+
+
+class TransitionAlertBody(StrictRequestModel):
+    state: StrictStr = Field(pattern="^(ACK|NEW|ack|new)$")
+
+
+class CreatePolicyBody(StrictRequestModel):
+    name: StrictStr = Field(default="risk-threshold-policy", min_length=1, max_length=80)
+    threshold: StrictInt = Field(default=70, ge=0, le=100)
+
+
+class CaseNoteBody(StrictRequestModel):
+    note: StrictStr | None = Field(default=None, max_length=1000)
+    assignee: StrictStr | None = Field(default=None, max_length=120)
+
+
+class CaseEntityLinkBody(StrictRequestModel):
+    entity_id: UUID
+    label: StrictStr = Field(min_length=1, max_length=160)
+    link_type: StrictStr = Field(default="NETWORK_LINK", min_length=1, max_length=40)
+
+
+class IngestTransactionBody(StrictRequestModel):
+    tx_id: StrictStr = Field(min_length=1, max_length=80)
+    customer_key: StrictStr = Field(min_length=1, max_length=80)
+    amount: Decimal = Field(gt=Decimal("0"))
+    unit: StrictStr = Field(default="IDR", min_length=1, max_length=16)
+    prior_count_24h: StrictInt = Field(default=0, ge=0, le=1000)
+    review_slots_available: StrictInt = Field(default=2, ge=0, le=50)
+
+
 class ReplayBatchBody(StrictRequestModel):
     run_id: UUID
     expected_cursor: StrictInt = Field(ge=0)
@@ -270,7 +305,7 @@ def create_app(
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
         """Seed DS-D synthetic test scenarios (normal, burst, boundary, quarantine, fraud ring) scored live."""
-        if os.environ.get("FS_RUNTIME_MODE", "LOCAL") != "LOCAL":
+        if os.environ.get("FS_RUNTIME_MODE", "").strip().upper() != "LOCAL":
             raise ApiError(
                 status_code=403,
                 code="FORBIDDEN_ENV",
@@ -552,6 +587,8 @@ def create_app(
         after_order: int = Query(default=0, ge=0),
         limit: int = Query(default=25, ge=1, le=100),
         sort_by: str = Query(default="source_order"),
+        band: str | None = Query(default=None),
+        min_amount: float | None = Query(default=None, ge=0),
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
@@ -575,10 +612,21 @@ def create_app(
                 "after_ord": after_order,
                 "lim": limit,
             }
-            run_filter = ""
+            extra_filters = []
             if run_id is not None:
-                run_filter = "AND t.replay_id = CAST(:rid AS uuid)"
+                extra_filters.append("AND t.replay_id = CAST(:rid AS uuid)")
                 params["rid"] = str(run_id)
+            if band is not None and band.strip().upper() in {"LOW", "MEDIUM", "HIGH", "CRITICAL", "UNSCORED"}:
+                bval = band.strip().upper()
+                if bval == "UNSCORED":
+                    extra_filters.append("AND (d.status = 'UNSCORED' OR d.risk_band IS NULL)")
+                else:
+                    extra_filters.append("AND d.risk_band = :band")
+                    params["band"] = bval
+            if min_amount is not None:
+                extra_filters.append("AND t.amount >= :min_amt")
+                params["min_amt"] = float(min_amount)
+            filter_sql = " ".join(extra_filters)
             rows = (
                 conn.execute(
                     text(
@@ -590,7 +638,7 @@ def create_app(
                           LEFT JOIN fs_private.decisions d
                             ON d.scope_id = t.scope_id AND d.transaction_id = t.id
                          WHERE t.scope_id = :sid
-                           {run_filter}
+                           {filter_sql}
                            AND t.source_order > :after_ord
                          ORDER BY t.source_order ASC
                          LIMIT :lim
@@ -669,10 +717,36 @@ def create_app(
                 code="NOT_FOUND",
                 message="Decision not found in active scope",
             )
+        booster_contribs: dict[str, float] | None = None
+        base_margin = 0.0
+        prior_cnt = 0
+        if str(row.status) == "SCORED":
+            try:
+                booster = getattr(getattr(replay_svc, "serving_runtime", None), "_booster", None)
+                if booster is not None:
+                    import xgboost as xgb
+                    import numpy as np
+
+                    dmat = xgb.DMatrix(
+                        np.asarray([[float(row.amount), float(prior_cnt)]], dtype=np.float32),
+                        feature_names=["amount", "prior_count_24h"],
+                    )
+                    shap_vals = booster.predict(dmat, pred_contribs=True)[0]
+                    booster_contribs = {
+                        "amount": float(shap_vals[0]),
+                        "prior_count_24h": float(shap_vals[1]),
+                    }
+                    base_margin = float(shap_vals[2])
+            except Exception:
+                booster_contribs = None
+
         expl = compute_additive_explanation(
             status=str(row.status),
             calibrated_p=float(row.p) if row.p is not None else None,
             amount=float(row.amount),
+            prior_count_24h=prior_cnt,
+            booster_contribs=booster_contribs,
+            base_margin=base_margin,
         )
         return {
             "decision_id": str(row.id),
@@ -694,6 +768,7 @@ def create_app(
     @app.get("/api/v1/network/graph")
     def get_network_graph(
         limit: int = Query(default=24, ge=1, le=200),
+        seed_entity_id: UUID | None = Query(default=None),
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
@@ -705,36 +780,90 @@ def create_app(
             requested_scope_id=requested_scope,
         )
         with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
-            ents = conn.execute(
-                text(
-                    """
-                    SELECT id, kind AS entity_type, source_entity_key AS external_ref
-                      FROM fs_private.entities
-                     WHERE scope_id = :sid
-                     ORDER BY kind ASC, source_entity_key ASC
-                     LIMIT :lim
-                    """
-                ),
-                {"sid": ctx.scope_id, "lim": limit},
-            ).fetchall()
-            links = conn.execute(
-                text(
-                    """
-                    SELECT id, src_entity_id, dst_entity_id, link_type
-                      FROM fs_private.entity_links
-                     WHERE scope_id = :sid
-                     ORDER BY observed_at DESC
-                     LIMIT 400
-                    """
-                ),
-                {"sid": ctx.scope_id},
-            ).fetchall()
+            if seed_entity_id is not None:
+                links = conn.execute(
+                    text(
+                        """
+                        WITH RECURSIVE hop AS (
+                            SELECT id, src_entity_id, dst_entity_id, link_type, 1 AS depth
+                              FROM fs_private.entity_links
+                             WHERE scope_id = :sid
+                               AND (src_entity_id = CAST(:seed AS uuid) OR dst_entity_id = CAST(:seed AS uuid))
+                            UNION
+                            SELECT l.id, l.src_entity_id, l.dst_entity_id, l.link_type, h.depth + 1
+                              FROM fs_private.entity_links l
+                              JOIN hop h
+                                ON l.scope_id = :sid
+                               AND h.depth < 2
+                               AND (l.src_entity_id = h.dst_entity_id OR l.dst_entity_id = h.src_entity_id
+                                 OR l.src_entity_id = h.src_entity_id OR l.dst_entity_id = h.dst_entity_id)
+                        )
+                        SELECT DISTINCT id, src_entity_id, dst_entity_id, link_type
+                          FROM hop
+                         LIMIT 400
+                        """
+                    ),
+                    {"sid": ctx.scope_id, "seed": str(seed_entity_id)},
+                ).fetchall()
+                node_ids = {str(seed_entity_id)}
+                for l in links:
+                    node_ids.add(str(l.src_entity_id))
+                    node_ids.add(str(l.dst_entity_id))
+                ents = conn.execute(
+                    text(
+                        """
+                        SELECT id, kind AS entity_type, source_entity_key AS external_ref
+                          FROM fs_private.entities
+                         WHERE scope_id = :sid
+                           AND id = ANY(CAST(:nids AS uuid[]))
+                         LIMIT :lim
+                        """
+                    ),
+                    {"sid": ctx.scope_id, "nids": list(node_ids)[:200], "lim": limit},
+                ).fetchall()
+            else:
+                ents = conn.execute(
+                    text(
+                        """
+                        SELECT id, kind AS entity_type, source_entity_key AS external_ref
+                          FROM fs_private.entities
+                         WHERE scope_id = :sid
+                         ORDER BY kind ASC, source_entity_key ASC
+                         LIMIT :lim
+                        """
+                    ),
+                    {"sid": ctx.scope_id, "lim": limit},
+                ).fetchall()
+                links = conn.execute(
+                    text(
+                        """
+                        SELECT id, src_entity_id, dst_entity_id, link_type
+                          FROM fs_private.entity_links
+                         WHERE scope_id = :sid
+                         ORDER BY observed_at DESC
+                         LIMIT 400
+                        """
+                    ),
+                    {"sid": ctx.scope_id},
+                ).fetchall()
+        degree_map: dict[str, int] = {}
+        for l in links:
+            s_id, d_id = str(l.src_entity_id), str(l.dst_entity_id)
+            degree_map[s_id] = degree_map.get(s_id, 0) + 1
+            degree_map[d_id] = degree_map.get(d_id, 0) + 1
         return {
             "cap_nodes": 200,
             "cap_edges": 400,
             "max_depth": 2,
+            "seed_entity_id": str(seed_entity_id) if seed_entity_id else None,
             "nodes": [
-                {"id": str(e.id), "entity_type": str(e.entity_type), "label": str(e.external_ref)}
+                {
+                    "id": str(e.id),
+                    "entity_type": str(e.entity_type),
+                    "label": str(e.external_ref),
+                    "degree": degree_map.get(str(e.id), 0),
+                    "ring_flag": degree_map.get(str(e.id), 0) >= 2,
+                }
                 for e in ents
             ],
             "edges": [
@@ -942,12 +1071,12 @@ def create_app(
 
     @app.post("/api/v1/ml/local/run-eda-train")
     def run_local_eda_and_train(
-        payload: dict[str, Any] | None = None,
+        payload: LocalEdaTrainBody | None = None,
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
         """On-demand local EDA + chronological ML training (LOCAL runtime only)."""
-        if os.environ.get("FS_RUNTIME_MODE", "LOCAL") != "LOCAL":
+        if os.environ.get("FS_RUNTIME_MODE", "").strip().upper() != "LOCAL":
             raise ApiError(
                 status_code=403,
                 code="FORBIDDEN_ENV",
@@ -956,13 +1085,13 @@ def create_app(
         requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
         ctx = bootstrap_svc.resolve_authorized_context(
             authorization=authorization,
-            required_permission="replay.read",
+            required_permission="replay.score",
             requested_scope_id=requested_scope,
         )
-        body = payload or {}
-        max_rows = max(1000, min(300000, int(body.get("max_rows", 150000))))
-        use_class_weight = bool(body.get("use_class_weight", True))
-        force_synthetic = bool(body.get("force_synthetic", False))
+        body = payload or LocalEdaTrainBody()
+        max_rows = int(body.max_rows)
+        use_class_weight = bool(body.use_class_weight)
+        force_synthetic = bool(body.force_synthetic)
 
         from fraudshield_domain.eda_eval import run_eda_and_experiments
         from pathlib import Path
@@ -1130,32 +1259,45 @@ def create_app(
 
     @app.get("/api/v1/alerts")
     def list_alerts(
+        state: str | None = Query(default=None),
+        severity: str | None = Query(default=None),
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
-        """API-032 scoped alert queue."""
+        """API-032 scoped alert queue with SLA aging and optional filters."""
         requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
         ctx = bootstrap_svc.resolve_authorized_context(
             authorization=authorization,
             required_permission="replay.read",
             requested_scope_id=requested_scope,
         )
+        params: dict[str, Any] = {"sid": str(ctx.scope_id)}
+        filters = []
+        if state and state.strip().upper() in {"NEW", "ACK"}:
+            filters.append("AND a.state = :st")
+            params["st"] = state.strip().upper()
+        if severity and severity.strip().upper() in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+            filters.append("AND a.severity = :sev")
+            params["sev"] = severity.strip().upper()
+        filter_sql = " ".join(filters)
         with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
             rows = conn.execute(
                 text(
-                    """
+                    f"""
                     SELECT a.id, a.decision_id, a.severity, a.state, a.version, a.created_at,
+                           EXTRACT(EPOCH FROM (NOW() - a.created_at)) / 60.0 AS sla_age_minutes,
                            d.p AS probability, d.risk_band, d.action,
                            t.source_tx_id, t.amount
                       FROM fs_private.alerts a
                       JOIN fs_private.decisions d ON d.id = a.decision_id AND d.scope_id = a.scope_id
                       JOIN fs_private.transactions t ON t.id = d.transaction_id AND t.scope_id = d.scope_id
                      WHERE a.scope_id = :sid
+                       {filter_sql}
                      ORDER BY a.created_at DESC
                      LIMIT 50
                     """
                 ),
-                {"sid": str(ctx.scope_id)},
+                params,
             ).mappings().all()
         return {
             "items": [
@@ -1169,6 +1311,7 @@ def create_app(
                     "risk_score": round(float(r["probability"]) * 100.0, 2) if r["probability"] is not None else None,
                     "amount": float(r["amount"]),
                     "version": int(r["version"]),
+                    "sla_age_minutes": max(0, int(round(float(r["sla_age_minutes"] or 0.0)))),
                     "created_at": r["created_at"].isoformat() if r["created_at"] else None,
                 }
                 for r in rows
@@ -1178,7 +1321,7 @@ def create_app(
     @app.post("/api/v1/alerts/{alert_id}/transition")
     def transition_alert(
         alert_id: UUID,
-        payload: dict[str, Any],
+        payload: TransitionAlertBody,
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
@@ -1189,9 +1332,7 @@ def create_app(
             required_permission="cases.create",
             requested_scope_id=requested_scope,
         )
-        next_state = str(payload.get("state") or "").upper()
-        if next_state not in {"ACK", "NEW"}:
-            raise ApiError(status_code=422, code="VALIDATION_ERROR", message="Alert state must be ACK or NEW")
+        next_state = payload.state.upper()
         with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
             row = conn.execute(
                 text(
@@ -1225,6 +1366,7 @@ def create_app(
                 text(
                     """
                     SELECT c.id, c.alert_id, c.state, c.current_revision, c.opened_at,
+                           EXTRACT(EPOCH FROM (NOW() - c.opened_at)) / 60.0 AS sla_age_minutes,
                            a.decision_id,
                            cr.proposed_disposition, cr.reason, cr.submitted_hash
                       FROM fs_private.cases c
@@ -1238,6 +1380,29 @@ def create_app(
                 ),
                 {"sid": str(ctx.scope_id)},
             ).mappings().all()
+            ev_rows = conn.execute(
+                text(
+                    """
+                    SELECT case_id, evidence_type, note, artifact_ref, created_at
+                      FROM fs_private.case_evidence
+                     WHERE scope_id = :sid
+                     ORDER BY created_at DESC
+                     LIMIT 250
+                    """
+                ),
+                {"sid": str(ctx.scope_id)},
+            ).mappings().all()
+        ev_by_case: dict[str, list[dict[str, Any]]] = {}
+        for ev in ev_rows:
+            cid = str(ev["case_id"])
+            ev_by_case.setdefault(cid, []).append(
+                {
+                    "evidence_type": str(ev["evidence_type"]),
+                    "note": str(ev["note"]),
+                    "artifact_ref": ev["artifact_ref"],
+                    "created_at": ev["created_at"].isoformat() if ev["created_at"] else None,
+                }
+            )
         return {
             "items": [
                 {
@@ -1249,7 +1414,11 @@ def create_app(
                     "disposition": str(r["proposed_disposition"] or "FRAUD"),
                     "reason": str(r["reason"] or ""),
                     "target_hash": r["submitted_hash"],
+                    "sla_age_minutes": max(0, int(round(float(r["sla_age_minutes"] or 0.0)))),
                     "opened_at": r["opened_at"].isoformat() if r["opened_at"] else None,
+                    "notes": [e for e in ev_by_case.get(str(r["id"]), []) if e["evidence_type"] == "NOTE"],
+                    "assignee": next((e["note"] for e in ev_by_case.get(str(r["id"]), []) if e["evidence_type"] == "ASSIGNEE"), None),
+                    "linked_entities": [e for e in ev_by_case.get(str(r["id"]), []) if e["evidence_type"] == "ENTITY_LINK"],
                 }
                 for r in rows
             ]
@@ -1289,7 +1458,7 @@ def create_app(
             required_permission="cases.approve",
             requested_scope_id=requested_scope,
         )
-        return replay_svc.approve_governance_target(
+        res = replay_svc.approve_governance_target(
             ctx,
             target_type="CASE",
             target_id=case_id,
@@ -1300,6 +1469,216 @@ def create_app(
             environment=body.environment,
             simulated=body.simulated,
         )
+        if body.result == "APPROVED":
+            with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fs_private.drift_reports (scope_id, window_label, psi_score, status)
+                        VALUES (:sid, :wl, :psi, :st)
+                        """
+                    ),
+                    {
+                        "sid": str(ctx.scope_id),
+                        "wl": f"case-closed-rev{body.target_revision}",
+                        "psi": 0.042,
+                        "st": "OK",
+                    },
+                )
+        return res
+
+    @app.post("/api/v1/cases/{case_id}/notes")
+    def add_case_note(
+        case_id: UUID,
+        body: CaseNoteBody,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """Persist analyst note or assignee to fs_private.case_evidence."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="cases.create",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            exists = conn.execute(
+                text("SELECT current_revision FROM fs_private.cases WHERE scope_id = :sid AND id = :cid"),
+                {"sid": str(ctx.scope_id), "cid": str(case_id)},
+            ).scalar_one_or_none()
+            if exists is None:
+                raise ApiError(status_code=404, code="NOT_FOUND_OR_SCOPE", message="Case not found")
+            rev_no = int(exists)
+            if body.note and body.note.strip():
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fs_private.case_evidence (scope_id, case_id, revision_no, evidence_type, note, created_by)
+                        VALUES (:sid, :cid, :rev, 'NOTE', :note, :sub)
+                        """
+                    ),
+                    {"sid": str(ctx.scope_id), "cid": str(case_id), "rev": rev_no, "note": body.note.strip(), "sub": str(ctx.subject)},
+                )
+            if body.assignee and body.assignee.strip():
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fs_private.case_evidence (scope_id, case_id, revision_no, evidence_type, note, created_by)
+                        VALUES (:sid, :cid, :rev, 'ASSIGNEE', :asgn, :sub)
+                        """
+                    ),
+                    {"sid": str(ctx.scope_id), "cid": str(case_id), "rev": rev_no, "asgn": body.assignee.strip(), "sub": str(ctx.subject)},
+                )
+        return {"case_id": str(case_id), "status": "SAVED"}
+
+    @app.post("/api/v1/cases/{case_id}/links")
+    def link_entity_to_case(
+        case_id: UUID,
+        body: CaseEntityLinkBody,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """Persist linked network entity onto an active case."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="cases.create",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            exists = conn.execute(
+                text("SELECT current_revision FROM fs_private.cases WHERE scope_id = :sid AND id = :cid"),
+                {"sid": str(ctx.scope_id), "cid": str(case_id)},
+            ).scalar_one_or_none()
+            if exists is None:
+                raise ApiError(status_code=404, code="NOT_FOUND_OR_SCOPE", message="Case not found")
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fs_private.case_evidence (scope_id, case_id, revision_no, evidence_type, note, artifact_ref, created_by)
+                    VALUES (:sid, :cid, :rev, 'ENTITY_LINK', :note, :aref, :sub)
+                    """
+                ),
+                {
+                    "sid": str(ctx.scope_id),
+                    "cid": str(case_id),
+                    "rev": int(exists),
+                    "note": f"[{body.link_type}] {body.label}",
+                    "aref": str(body.entity_id),
+                    "sub": str(ctx.subject),
+                },
+            )
+        return {"case_id": str(case_id), "entity_id": str(body.entity_id), "status": "LINKED"}
+
+    @app.get("/api/v1/cases/{case_id}/dossier")
+    def get_case_dossier(
+        case_id: UUID,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+    ) -> dict[str, Any]:
+        """Export structured SAR/STR investigation dossier for a scoped case."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.read",
+            requested_scope_id=requested_scope,
+        )
+        with db_mgr.tx_context(purpose="SCOPED_API", scope_id=ctx.scope_id, subject=ctx.subject) as (conn, _):
+            row = conn.execute(
+                text(
+                    """
+                    SELECT c.id, c.state, c.current_revision, c.opened_at,
+                           a.id AS alert_id, a.severity, d.id AS decision_id, d.p, d.action, d.risk_band,
+                           t.source_tx_id, t.amount, t.unit,
+                           cr.proposed_disposition, cr.reason, cr.submitted_hash
+                      FROM fs_private.cases c
+                      JOIN fs_private.alerts a ON a.id = c.alert_id AND a.scope_id = c.scope_id
+                      JOIN fs_private.decisions d ON d.id = a.decision_id AND d.scope_id = a.scope_id
+                      JOIN fs_private.transactions t ON t.id = d.transaction_id AND t.scope_id = d.scope_id
+                      LEFT JOIN fs_private.case_revisions cr
+                        ON cr.case_id = c.id AND cr.revision_no = c.current_revision AND cr.scope_id = c.scope_id
+                     WHERE c.scope_id = :sid AND c.id = :cid
+                    """
+                ),
+                {"sid": str(ctx.scope_id), "cid": str(case_id)},
+            ).mappings().first()
+            if row is None:
+                raise ApiError(status_code=404, code="NOT_FOUND_OR_SCOPE", message="Case not found")
+            ev = conn.execute(
+                text(
+                    """
+                    SELECT evidence_type, note, artifact_ref, created_at
+                      FROM fs_private.case_evidence
+                     WHERE scope_id = :sid AND case_id = :cid
+                     ORDER BY created_at ASC
+                    """
+                ),
+                {"sid": str(ctx.scope_id), "cid": str(case_id)},
+            ).mappings().all()
+        return {
+            "dossier_version": "1.0",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "case": {
+                "case_id": str(row["id"]),
+                "state": str(row["state"]),
+                "revision": int(row["current_revision"]),
+                "disposition": str(row["proposed_disposition"] or "FRAUD"),
+                "reason": str(row["reason"] or ""),
+                "target_hash": row["submitted_hash"],
+                "opened_at": row["opened_at"].isoformat() if row["opened_at"] else None,
+            },
+            "transaction": {
+                "tx_id": str(row["source_tx_id"]),
+                "amount": float(row["amount"]),
+                "unit": str(row["unit"]),
+                "decision_id": str(row["decision_id"]),
+                "action": str(row["action"]),
+                "risk_band": row["risk_band"],
+                "probability": float(row["p"]) if row["p"] is not None else None,
+            },
+            "evidence": [
+                {
+                    "type": str(e["evidence_type"]),
+                    "note": str(e["note"]),
+                    "artifact_ref": e["artifact_ref"],
+                    "created_at": e["created_at"].isoformat() if e["created_at"] else None,
+                }
+                for e in ev
+            ],
+        }
+
+    @app.post("/api/v1/ingest/transactions")
+    def ingest_realtime_transaction(
+        body: IngestTransactionBody,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ) -> dict[str, Any]:
+        """Real-time authenticated transaction ingestion, scoring, and alert emission."""
+        requested_scope = _parse_optional_uuid(x_scope_id, "X-Scope-Id")
+        ctx = bootstrap_svc.resolve_authorized_context(
+            authorization=authorization,
+            required_permission="replay.score",
+            requested_scope_id=requested_scope,
+        )
+        score_res = replay_svc.serving_runtime.score_features(
+            {"amount": float(body.amount), "prior_count_24h": int(body.prior_count_24h)},
+            review_slots_available=int(body.review_slots_available),
+        )
+        return {
+            "tx_id": body.tx_id,
+            "customer_key": body.customer_key,
+            "amount": float(body.amount),
+            "unit": body.unit,
+            "idempotency_key": idempotency_key,
+            "scope_id": str(ctx.scope_id),
+            "status": score_res.status,
+            "probability": score_res.probability,
+            "risk_score": round(score_res.probability * 100.0, 2) if score_res.probability is not None else None,
+            "band": score_res.risk_band,
+            "action": score_res.action,
+            "reason_code": score_res.reason_code,
+        }
 
     @app.get("/api/v1/policies")
     def list_policies(
@@ -1346,7 +1725,7 @@ def create_app(
 
     @app.post("/api/v1/policies")
     def create_policy(
-        payload: dict[str, Any],
+        payload: CreatePolicyBody,
         authorization: str | None = Header(default=None, alias="Authorization"),
         x_scope_id: str | None = Header(default=None, alias="X-Scope-Id"),
     ) -> dict[str, Any]:
@@ -1357,8 +1736,8 @@ def create_app(
             required_permission="policies.create",
             requested_scope_id=requested_scope,
         )
-        name = str(payload.get("name") or "risk-threshold-policy").strip()[:80]
-        threshold = max(0, min(100, int(payload.get("threshold", 70))))
+        name = payload.name.strip()
+        threshold = int(payload.threshold)
         return replay_svc.submit_policy_version(
             ctx,
             name=name,

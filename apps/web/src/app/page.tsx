@@ -24,6 +24,7 @@ import {
   fetchAlerts,
   fetchAnalyticsCohorts,
   fetchBackendHealth,
+  fetchCaseDossier,
   fetchCases,
   fetchDataEda,
   fetchDecisionExplanation,
@@ -34,12 +35,15 @@ import {
   fetchSystemQuota,
   fetchSystemTelemetry,
   fetchTransactions,
+  linkEntityToCase,
   postLocalScore,
   runLocalEdaAndTrain,
   runReplayBatch,
+  saveCaseNote,
   seedSyntheticDemo,
   simulateStrategy,
   startReplay,
+  terminateDemoSession,
   transitionAlert,
   type AlertRecord,
   type ApiErrorShape,
@@ -66,14 +70,43 @@ interface LocalCaseDraft {
   revision: number;
   target_hash?: string;
   state: string;
+  sla_age_minutes?: number;
+  notes?: Array<{ note: string; created_at?: string | null }>;
+  assignee?: string | null;
+  linked_entities?: Array<{ note: string; artifact_ref?: string | null }>;
 }
 
 export default function RiskWorkbenchPage() {
   const [section, setSection] = useState<WorkbenchSection>('overview');
   const [lang, setLang] = useState<LangCode>('id');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [role, setRole] = useState<PreviewRole>('D');
   const [viewState, setViewState] = useState<ViewStateMode>('normal');
   const T = (en: string, id: string) => (lang === 'id' ? id : en);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('fs-theme');
+      if (saved === 'light' || saved === 'dark') {
+        setTheme(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('fs-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthErr, setHealthErr] = useState<ApiErrorShape | null>(null);
@@ -118,6 +151,10 @@ export default function RiskWorkbenchPage() {
   const [graphData, setGraphData] = useState<NetworkGraphResponse | null>(null);
   const [strThreshold, setStrThreshold] = useState('75');
   const [strK, setStrK] = useState('3');
+  const [strLgf, setStrLgf] = useState('0.80');
+  const [strCost, setStrCost] = useState('25000');
+  const [strPrev, setStrPrev] = useState('0.90');
+  const [strMode, setStrMode] = useState<'online' | 'hindsight'>('online');
   const [strSim, setStrSim] = useState<StrategySimResponse | null>(null);
   const [cohortsData, setCohortsData] = useState<CohortsResponse | null>(null);
   const [mlExps, setMlExps] = useState<Array<Record<string, unknown>>>([]);
@@ -236,6 +273,9 @@ export default function RiskWorkbenchPage() {
         if (res.ok && res.data) {
           setExplData(res.data);
           setExplErr(null);
+        } else {
+          setExplData(null);
+          setExplErr(res.error || { status: 0, code: 'EXPLANATION_ERROR', message: 'Failed to load explanation' });
         }
       });
     }
@@ -264,6 +304,9 @@ export default function RiskWorkbenchPage() {
   }
 
   function handleSignOut() {
+    if (session) {
+      void terminateDemoSession(session);
+    }
     try { window.sessionStorage.removeItem('fs_local_session'); } catch { /* noop */ }
     setSession(null);
     setEnteredWorkstation(false);
@@ -315,7 +358,9 @@ export default function RiskWorkbenchPage() {
     const res = await runReplayBatch(session, replayRun.run_id, replayRun.cursor, 2);
     if (res.ok && res.data) {
       const nextCursor = Number(res.data.next_cursor ?? replayRun.cursor + 2);
-      setReplayRun((r) => (r ? { ...r, cursor: nextCursor } : r));
+      const nextState = typeof res.data.state === 'string' ? res.data.state : replayRun.state;
+      const nextVer = Number(res.data.version ?? replayRun.version);
+      setReplayRun((r) => (r ? { ...r, cursor: nextCursor, state: nextState, version: nextVer } : r));
       pushToast(T(`Committed batch → cursor ${nextCursor}/16`, `Batch dicatat → kursor ${nextCursor}/16`));
       void refreshStatus(session);
     } else {
@@ -381,7 +426,7 @@ export default function RiskWorkbenchPage() {
       target_hash: active.target_hash,
       result,
       reason: `Workbench ${result.toLowerCase()} decision`,
-      simulated: true,
+      simulated: false,
     });
     if (res.ok) {
       setCasesList((prev) => prev.map((c) => (c.case_id === active.case_id ? { ...c, state: result } : c)));
@@ -396,16 +441,77 @@ export default function RiskWorkbenchPage() {
       pushToast(T('Requires active session, policy UUID, and 64-char SHA-256 hash.', 'Memerlukan sesi aktif, UUID kebijakan, dan hash SHA-256 64 karakter.'), 'warn');
       return;
     }
+    const matchedPolicy = policiesList.find((p) => p.policy_version_id === policyVersionId.trim());
     const res = await approvePolicy(session, policyVersionId.trim(), {
-      target_revision: 1,
+      target_revision: matchedPolicy?.version ?? 1,
       target_hash: policyHash.trim(),
       result,
       reason: `Workbench policy ${result.toLowerCase()} (threshold ${policyThreshold})`,
-      simulated: true,
+      simulated: false,
     });
     if (res.ok) {
       setPolicyState(result);
       pushToast(`Policy ${result}`);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
+  async function handleSaveCaseNote(caseId: string, payload: { note?: string; assignee?: string }) {
+    if (!session) return;
+    const res = await saveCaseNote(session, caseId, payload);
+    if (res.ok) {
+      pushToast(T('Case evidence saved to database', 'Bukti kasus disimpan ke database'));
+      await refreshStatus(session);
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
+  async function handleAttachEntityToCase(entityId: string, label: string, linkType: string) {
+    const targetCase = casesList.find((c) => c.case_id === activeCaseId) || casesList[0];
+    if (!session || !targetCase) {
+      pushToast(T('Create or select a case first.', 'Buat atau pilih kasus terlebih dahulu.'), 'warn');
+      setSection('cases');
+      return;
+    }
+    const res = await linkEntityToCase(session, targetCase.case_id, {
+      entity_id: entityId,
+      label,
+      link_type: linkType,
+    });
+    if (res.ok) {
+      pushToast(T(`Linked ${label} to case ${targetCase.case_id.slice(0, 8)}`, `Entitas ${label} ditautkan ke kasus ${targetCase.case_id.slice(0, 8)}`));
+      await refreshStatus(session);
+      setSection('cases');
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
+  async function handleExportDossier(caseId: string) {
+    if (!session) return;
+    const res = await fetchCaseDossier(session, caseId);
+    if (res.ok && res.data) {
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fraudshield-dossier-${caseId.slice(0, 8)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast(T('SAR/STR Dossier exported', 'Dossier SAR/STR diekspor'));
+    } else {
+      pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
+    }
+  }
+
+  async function handleFocusGraphEntity(entityId: string) {
+    if (!session) return;
+    const res = await fetchNetworkGraph(session, entityId);
+    if (res.ok && res.data) {
+      setGraphData(res.data);
+      pushToast(T('Loaded 2-hop ego-graph', 'Ego-graph 2-hop dimuat'));
     } else {
       pushToast(`${res.error?.code}: ${res.error?.message}`, 'bad');
     }
@@ -437,10 +543,10 @@ export default function RiskWorkbenchPage() {
     const res = await simulateStrategy(session, {
       threshold: Math.max(0, Math.min(100, Math.round(Number(strThreshold) || 0))),
       k_limit: Math.max(0, Math.min(50, Math.round(Number(strK) || 0))),
-      lgf: 0.8,
-      review_cost: 25000,
-      prevention: 0.9,
-      mode: 'online',
+      lgf: Math.max(0, Math.min(1, Number(strLgf) || 0.8)),
+      review_cost: Math.max(0, Number(strCost) || 25000),
+      prevention: Math.max(0, Math.min(1, Number(strPrev) || 0.9)),
+      mode: strMode === 'hindsight' ? 'hindsight' : 'online',
     });
     if (res.ok && res.data) {
       setStrSim(res.data);
@@ -548,10 +654,11 @@ export default function RiskWorkbenchPage() {
       <LoginGate
         lang={lang}
         onLangChange={setLang}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         busy={loginBusy}
         errorText={loginErr}
         onStartDemo={(scopeProfile) => void handleBootstrapSession(scopeProfile)}
-        onBypassToReadOnly={() => setEnteredWorkstation(true)}
       />
     );
   }
@@ -562,14 +669,16 @@ export default function RiskWorkbenchPage() {
       onSectionChange={setSection}
       lang={lang}
       onLangChange={setLang}
+      theme={theme}
+      onToggleTheme={toggleTheme}
       role={role}
       onRoleChange={setRole}
       viewState={viewState}
       onViewStateChange={setViewState}
       backendLabel={backendLabel}
     >
-      <div className="fs-panel" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="fs-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <span className={`fs-tag ${session ? 'good' : 'warn'}`}>
             {session ? T('ACTIVE WORKSPACE', 'WORKSPACE AKTIF') : T('READ-ONLY PREVIEW', 'PRATINJAU BACA-SAJA')}
           </span>
@@ -579,7 +688,7 @@ export default function RiskWorkbenchPage() {
               : T('Start an analyst session to enable live investigation and case actions.', 'Mulai sesi analis untuk mengaktifkan investigasi dan tindakan kasus.')}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', marginLeft: 'auto' }}>
           <button type="button" className="fs-btn primary sm" onClick={() => void handleBootstrapSession()}>
             {session ? T('New Session', 'Sesi Baru') : T('Start Session', 'Mulai Sesi')}
           </button>
@@ -682,6 +791,8 @@ export default function RiskWorkbenchPage() {
           setCaseReason={setCaseReason}
           onCreateCase={handleCreateCase}
           onCaseDecision={(act) => void handleCaseDecision(act)}
+          onSaveCaseNote={(cid, pl) => void handleSaveCaseNote(cid, pl)}
+          onExportDossier={(cid) => void handleExportDossier(cid)}
           selectedDecisionId={selectedDecisionId}
           onSelectDecisionId={setSelectedDecisionId}
           queueWidth={queueWidth}
@@ -700,6 +811,8 @@ export default function RiskWorkbenchPage() {
           txItems={txItems}
           graphData={graphData}
           onRefresh={() => void refreshStatus()}
+          onFocusGraphEntity={(eid) => void handleFocusGraphEntity(eid)}
+          onAttachEntityToCase={(eid, lbl, ltype) => void handleAttachEntityToCase(eid, lbl, ltype)}
           amount={amount}
           setAmount={setAmount}
           priorCount={priorCount}
@@ -733,6 +846,14 @@ export default function RiskWorkbenchPage() {
           setStrThreshold={setStrThreshold}
           strK={strK}
           setStrK={setStrK}
+          strLgf={strLgf}
+          setStrLgf={setStrLgf}
+          strCost={strCost}
+          setStrCost={setStrCost}
+          strPrev={strPrev}
+          setStrPrev={setStrPrev}
+          strMode={strMode}
+          setStrMode={setStrMode}
           strSim={strSim}
           onRunStrategy={handleRunStrategy}
           cohorts={cohortsData}

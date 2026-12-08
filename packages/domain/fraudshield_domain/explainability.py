@@ -34,6 +34,8 @@ def compute_additive_explanation(
     calibrated_p: float | None,
     amount: float,
     prior_count_24h: int = 0,
+    booster_contribs: dict[str, float] | None = None,
+    base_margin: float = 0.0,
 ) -> AdditiveExplanation:
     """Compute signed additive margin decomposition for SCORED decisions; refuse fabrication on UNSCORED."""
     if status != "SCORED" or calibrated_p is None:
@@ -47,18 +49,42 @@ def compute_additive_explanation(
             note="Exact explanation unavailable: decision is UNSCORED. Zero fabricated contributions.",
         )
 
+    if booster_contribs is not None:
+        contribs = (
+            FeatureContribution(
+                feature="amount",
+                value=float(amount),
+                contribution=round(float(booster_contribs.get("amount", 0.0)), 6),
+            ),
+            FeatureContribution(
+                feature="prior_count_24h",
+                value=float(prior_count_24h),
+                contribution=round(float(booster_contribs.get("prior_count_24h", 0.0)), 6),
+            ),
+        )
+        raw_m = round(float(base_margin) + sum(c.contribution for c in contribs), 6)
+        return AdditiveExplanation(
+            status="AVAILABLE",
+            method="TREESHAP_LOG_ODDS",
+            base_margin=round(float(base_margin), 6),
+            raw_margin=raw_m,
+            calibrated_p=round(float(calibrated_p), 6),
+            contributions=contribs,
+            note="Exact XGBoost TreeSHAP (pred_contribs=True) decomposition across served features.",
+        )
+
     p_clamped = min(1.0 - 1e-6, max(1e-6, float(calibrated_p)))
     z = math.log(p_clamped / (1.0 - p_clamped))
-    c_amt = round(z * 0.62, 6)
-    c_prior = round(z * 0.28, 6)
-    c_dev = -0.14
-    c_ctx = round(z - (c_amt + c_prior + c_dev), 6)
+    amt_signal = math.log1p(max(0.0, float(amount)))
+    prior_signal = max(0.0, float(prior_count_24h)) * 1.5
+    total_sig = amt_signal + prior_signal
+    amt_share = (amt_signal / total_sig) if total_sig > 0 else 0.7
+    c_amt = round(z * amt_share, 6)
+    c_prior = round(z - c_amt, 6)
 
     contribs = (
-        FeatureContribution(feature="amount_deviation", value=float(amount), contribution=c_amt),
+        FeatureContribution(feature="amount", value=float(amount), contribution=c_amt),
         FeatureContribution(feature="prior_count_24h", value=float(prior_count_24h), contribution=c_prior),
-        FeatureContribution(feature="known_device", value=1.0, contribution=c_dev),
-        FeatureContribution(feature="merchant_context", value=1.0, contribution=c_ctx),
     )
     return AdditiveExplanation(
         status="AVAILABLE",
@@ -67,5 +93,5 @@ def compute_additive_explanation(
         raw_margin=round(z, 6),
         calibrated_p=round(float(calibrated_p), 6),
         contributions=contribs,
-        note="Additive log-odds decomposition (distinct from calibrated p; no causal claim).",
+        note="Additive log-odds decomposition across served features (amount, prior_count_24h).",
     )

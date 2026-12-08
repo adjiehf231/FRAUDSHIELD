@@ -111,7 +111,9 @@ const API_BASE = '/api/backend';
 
 function authHeaders(session?: DemoSession | null, idempotent = false): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (session?.access_token) h.Authorization = `Bearer ${session.access_token}`;
+  if (session?.access_token && session.access_token !== 'BFF_COOKIE_SESSION') {
+    h.Authorization = `Bearer ${session.access_token}`;
+  }
   if (session?.scope_id) h['X-Scope-Id'] = session.scope_id;
   if (idempotent) {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -150,9 +152,21 @@ export async function fetchBackendHealth(): Promise<{
 }> {
   try {
     const res = await fetch(`${API_BASE}/health`, { cache: 'no-store' });
-    const body = await parseJsonSafe(res);
+    const body = (await parseJsonSafe(res)) as Record<string, unknown> | null;
     if (!res.ok) return { ok: false, error: toErr(res, body, 'HEALTH_ERROR') };
-    return { ok: true, data: body as HealthResponse };
+    const health = (body || {}) as unknown as HealthResponse;
+    if (health.db_bound === undefined) {
+      const sysRes = await fetch(`${API_BASE}/api/v1/system/health`, { cache: 'no-store' }).catch(() => null);
+      if (sysRes && sysRes.ok) {
+        const sysBody = (await parseJsonSafe(sysRes)) as Record<string, unknown> | null;
+        const comps = (sysBody?.components || {}) as Record<string, unknown>;
+        health.db_bound = comps.database === 'up';
+        if (!health.runtime_mode && typeof sysBody?.mode === 'string') {
+          health.runtime_mode = sysBody.mode;
+        }
+      }
+    }
+    return { ok: true, data: health };
   } catch (err) {
     return {
       ok: false,
@@ -162,6 +176,23 @@ export async function fetchBackendHealth(): Promise<{
         message: err instanceof Error ? err.message : 'FastAPI backend not reachable',
       },
     };
+  }
+}
+
+export async function terminateDemoSession(session: DemoSession): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/api/v1/demo/sessions/${session.scope_id}/terminate`, {
+      method: 'POST',
+      headers: authHeaders(session, true),
+      cache: 'no-store',
+    });
+  } catch {
+    // Best-effort server termination on sign-out
+  }
+  try {
+    await fetch('/api/local-session', { method: 'DELETE', cache: 'no-store' });
+  } catch {
+    // Ignore cookie cleanup errors
   }
 }
 
@@ -378,7 +409,7 @@ export async function approveCaseDecision(
         result: payload.result,
         reason: payload.reason,
         environment: 'LOCAL',
-        simulated: payload.simulated ?? true,
+        simulated: payload.simulated ?? false,
       }),
     });
     const body = await parseJsonSafe(res);
@@ -410,7 +441,7 @@ export async function approvePolicy(
         result: payload.result,
         reason: payload.reason,
         environment: 'LOCAL',
-        simulated: payload.simulated ?? true,
+        simulated: payload.simulated ?? false,
       }),
     });
     const body = await parseJsonSafe(res);
@@ -465,15 +496,72 @@ export async function fetchSystemQuota(session: DemoSession): Promise<{
 
 export async function fetchNetworkGraph(
   session: DemoSession,
+  seedEntityId?: string | null,
 ): Promise<{ ok: boolean; data?: NetworkGraphResponse; error?: ApiErrorShape }> {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/network/graph?limit=24`, {
+    const qs = seedEntityId ? `?limit=48&seed_entity_id=${encodeURIComponent(seedEntityId)}` : '?limit=24';
+    const res = await fetch(`${API_BASE}/api/v1/network/graph${qs}`, {
       cache: 'no-store',
       headers: authHeaders(session),
     });
     const body = await parseJsonSafe(res);
     if (!res.ok) return { ok: false, error: toErr(res, body, 'GRAPH_UNAVAILABLE') };
     return { ok: true, data: body as NetworkGraphResponse };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function saveCaseNote(
+  session: DemoSession,
+  caseId: string,
+  payload: { note?: string; assignee?: string },
+): Promise<{ ok: boolean; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases/${caseId}/notes`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify(payload),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'CASE_NOTE_ERROR') };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function linkEntityToCase(
+  session: DemoSession,
+  caseId: string,
+  payload: { entity_id: string; label: string; link_type?: string },
+): Promise<{ ok: boolean; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases/${caseId}/links`, {
+      method: 'POST',
+      headers: authHeaders(session),
+      body: JSON.stringify(payload),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'CASE_LINK_ERROR') };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
+  }
+}
+
+export async function fetchCaseDossier(
+  session: DemoSession,
+  caseId: string,
+): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: ApiErrorShape }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cases/${caseId}/dossier`, {
+      cache: 'no-store',
+      headers: authHeaders(session),
+    });
+    const body = await parseJsonSafe(res);
+    if (!res.ok) return { ok: false, error: toErr(res, body, 'DOSSIER_ERROR') };
+    return { ok: true, data: body as Record<string, unknown> };
   } catch (err) {
     return { ok: false, error: { status: 0, code: 'BACKEND_UNREACHABLE', message: String(err) } };
   }

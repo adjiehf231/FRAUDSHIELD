@@ -37,7 +37,7 @@ export interface EngineeringAdminProps {
 
 export function EngineeringAdminViews(p: EngineeringAdminProps) {
   const { T } = p;
-  const [selectedExpIdx, setSelectedExpIdx] = useState(0);
+  const [selectedExpIdx, setSelectedExpIdx] = useState<number | null>(null);
   const [selectedThrIdx, setSelectedThrIdx] = useState(4);
   const [trainRows, setTrainRows] = useState(150000);
   const [classWeight, setClassWeight] = useState(true);
@@ -72,7 +72,13 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
 
   if (p.section === 'ml-lab') {
     const rows = p.mlExps;
-    const activeExp = rows[selectedExpIdx] || rows[0] || null;
+    const defaultExpIdx = Math.max(
+      0,
+      rows.findIndex((r) => String(r.status) === 'PASSED_G4' || String(r.candidate_name || '').includes('XGBoost')),
+    );
+    const effExpIdx = selectedExpIdx !== null && selectedExpIdx < rows.length ? selectedExpIdx : defaultExpIdx;
+    const activeExp = rows[effExpIdx] || rows[0] || null;
+    const activeExpName = String(activeExp?.candidate_name || activeExp?.id || '—');
     const activeMetrics = (activeExp?.metrics || {}) as Record<string, unknown>;
     const calBins = Array.isArray(activeMetrics.calibration_bins)
       ? (activeMetrics.calibration_bins as Array<{ bin_mid: number; pred: number; obs: number; count: number }>)
@@ -86,7 +92,8 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
     const thrMatrix = Array.isArray(activeMetrics.threshold_matrix)
       ? (activeMetrics.threshold_matrix as Array<{ threshold: number; tp: number; fp: number; tn: number; fn: number; precision: number; recall: number; f1: number; net_savings: number }>)
       : [];
-    const activeThr = thrMatrix[selectedThrIdx] || thrMatrix[0] || null;
+    const effThrIdx = Math.min(selectedThrIdx, Math.max(0, thrMatrix.length - 1));
+    const activeThr = thrMatrix[effThrIdx] || thrMatrix[0] || null;
     const featImp = Array.isArray(activeMetrics.feature_importance)
       ? (activeMetrics.feature_importance as Array<{ feature: string; weight: number }>)
       : [];
@@ -121,7 +128,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
                   {rows.map((r, i) => {
                     const m = (r.metrics || {}) as Record<string, unknown>;
                     return (
-                      <tr key={String(r.id || i)}>
+                      <tr key={String(r.id || i)} className={effExpIdx === i ? 'is-selected' : undefined}>
                         <td className="mono">{String(r.candidate_name || r.id)}</td>
                         <td className="mono">{String(m.source || '—')}</td>
                         <td className="mono">{String(m.dataset || 'DS-B')}</td>
@@ -131,7 +138,7 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
                         <td className="num mono">{m.ece != null ? Number(m.ece).toFixed(4) : '—'}</td>
                         <td className="num mono">{m.recall_at_2pct != null ? `${(Number(m.recall_at_2pct) * 100).toFixed(1)}%` : '—'}</td>
                         <td className="num">
-                          <button type="button" className={`fs-btn sm${selectedExpIdx === i ? ' primary' : ''}`} onClick={() => setSelectedExpIdx(i)}>
+                          <button type="button" className={`fs-btn sm${effExpIdx === i ? ' primary' : ''}`} onClick={() => setSelectedExpIdx(i)}>
                             {T('Inspect', 'Periksa')}
                           </button>
                         </td>
@@ -157,15 +164,43 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
         </div>
 
         <div className="fs-bento">
-          <Panel title={T('Threshold & Confusion Matrix Explorer', 'Eksplorasi Ambang & Matriks Kebingungan')} subtitle="TP / FP / TN / FN & Financial Impact" span={7}>
+          <Panel
+            title={T('Threshold & Confusion Matrix Explorer', 'Eksplorasi Ambang & Matriks Kebingungan')}
+            subtitle={`${T('Model', 'Model')}: ${activeExpName} · ${T('Active Threshold', 'Ambang Aktif')}: T=${activeThr ? activeThr.threshold : '—'}`}
+            span={7}
+          >
             {thrMatrix.length > 0 && activeThr ? (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {thrMatrix.map((t, idx) => (
-                    <button key={t.threshold} type="button" className={`fs-btn sm${selectedThrIdx === idx ? ' primary' : ''}`} onClick={() => setSelectedThrIdx(idx)}>
+                    <button
+                      key={t.threshold}
+                      type="button"
+                      className={`fs-btn sm${effThrIdx === idx ? ' primary' : ''}`}
+                      onClick={() => setSelectedThrIdx(idx)}
+                      aria-pressed={effThrIdx === idx}
+                    >
                       T={t.threshold}
                     </button>
                   ))}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+                  <div className="fs-inner-surface" style={{ padding: '8px 10px' }}>
+                    <div className="eyebrow">TP</div>
+                    <strong className="mono" style={{ color: 'var(--green)' }}>{activeThr.tp}</strong>
+                  </div>
+                  <div className="fs-inner-surface" style={{ padding: '8px 10px' }}>
+                    <div className="eyebrow">FP</div>
+                    <strong className="mono" style={{ color: 'var(--amber)' }}>{activeThr.fp}</strong>
+                  </div>
+                  <div className="fs-inner-surface" style={{ padding: '8px 10px' }}>
+                    <div className="eyebrow">FN</div>
+                    <strong className="mono" style={{ color: 'var(--red)' }}>{activeThr.fn}</strong>
+                  </div>
+                  <div className="fs-inner-surface" style={{ padding: '8px 10px' }}>
+                    <div className="eyebrow">TN</div>
+                    <strong className="mono">{activeThr.tn}</strong>
+                  </div>
                 </div>
                 <div className="fs-tablewrap">
                   <table className="fs-table">
@@ -422,15 +457,12 @@ export function EngineeringAdminViews(p: EngineeringAdminProps) {
           </Panel>
           <Panel title={T('Governance & Rollback Guard', 'Tata Kelola & Penjaga Rollback')} subtitle={T('Dual-control promotion & parity verification', 'Promosi kontrol ganda & verifikasi paritas')} span={7}>
             <div className="fs-inner-surface muted" style={{ fontSize: 12 }}>
-              {T('Active model pointers require dual-control approval and serving parity verification before promotion.', 'Pointer model aktif memerlukan persetujuan dua-aktor dan verifikasi paritas sebelum promosi.')}
+              {T('Active model pointers require dual-control approval (POST /api/v1/local/models/{id}/approve) and serving parity verification before promotion.', 'Pointer model aktif memerlukan persetujuan dua-aktor dan verifikasi paritas sebelum promosi.')}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Candidate promotion requires checker sign-off', 'Promosi kandidat memerlukan persetujuan checker'), 'warn')}>
-                {T('Promote Candidate', 'Promosikan Kandidat')}
-              </button>
-              <button type="button" className="fs-btn sm" onClick={() => p.onToast(T('Rollback pointer verified ready', 'Pointer rollback terverifikasi siap'))}>
-                {T('Verify Rollback', 'Verifikasi Rollback')}
-              </button>
+            <div className="fs-inner-surface fs-kv mono" style={{ fontSize: 12 }}>
+              <div className="fs-kv-row"><span className="muted">{T('Active Bundle', 'Bundle Aktif')}</span><span>{p.health?.active_bundle_id || 'paysim-xgb-v1'}</span></div>
+              <div className="fs-kv-row"><span className="muted">{T('Registered Bundles', 'Bundle Terdaftar')}</span><span>{p.registry?.bundles.length ?? 0}</span></div>
+              <div className="fs-kv-row"><span className="muted">{T('Active Pointers', 'Pointer Aktif')}</span><span>{p.registry?.active_pointers.length ?? 0}</span></div>
             </div>
           </Panel>
         </div>

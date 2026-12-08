@@ -115,6 +115,8 @@ interface TerminalShellProps {
   onSectionChange: (s: WorkbenchSection) => void;
   lang: LangCode;
   onLangChange: (l: LangCode) => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
   role: PreviewRole;
   onRoleChange: (r: PreviewRole) => void;
   viewState: ViewStateMode;
@@ -128,6 +130,8 @@ export function TerminalShell({
   onSectionChange,
   lang,
   onLangChange,
+  theme,
+  onToggleTheme,
   role,
   onRoleChange,
   viewState,
@@ -137,15 +141,10 @@ export function TerminalShell({
 }: TerminalShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [motion, setMotion] = useState<'auto' | 'full' | 'reduce'>('auto');
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const T = (en: string, id: string) => (lang === 'id' ? id : en);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = motion;
@@ -184,7 +183,7 @@ export function TerminalShell({
       group: T('Command', 'Perintah'),
       label: T(`Switch theme (${theme === 'dark' ? 'Light' : 'Dark'})`, `Ganti tema (${theme === 'dark' ? 'Terang' : 'Gelap'})`),
       hint: 'THEME',
-      onSelect: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+      onSelect: onToggleTheme,
     },
     {
       id: 'cmd-lang',
@@ -303,9 +302,10 @@ export function TerminalShell({
             <button
               type="button"
               className="fs-btn sm"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              onClick={onToggleTheme}
+              aria-label={T('Toggle color theme', 'Ganti tema warna')}
             >
-              {theme === 'dark' ? T('Light', 'Terang') : T('Dark', 'Gelap')}
+              {theme === 'dark' ? `☀ ${T('Light', 'Terang')}` : `☾ ${T('Dark', 'Gelap')}`}
             </button>
           </div>
         </header>

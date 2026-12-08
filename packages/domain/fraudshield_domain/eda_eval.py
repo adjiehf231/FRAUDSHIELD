@@ -19,7 +19,6 @@ FEATURE_NAMES = [
     "amount",
     "log_amount",
     "prior_count_24h",
-    "review_slots",
     "is_transfer",
     "is_cash_out",
     "high_amt_flag",
@@ -288,7 +287,6 @@ def extract_features(rows: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray
                 amt,
                 math.log1p(max(0.0, amt)),
                 prior_24h,
-                float((idx % 5) + 1),
                 1.0 if tx_type == "TRANSFER" else 0.0,
                 1.0 if tx_type == "CASH_OUT" else 0.0,
                 1.0 if amt >= 200_000.0 else 0.0,
@@ -362,7 +360,7 @@ def _compute_pr_curve(probs: list[float], labels: list[int]) -> list[dict[str, f
 
 def _compute_threshold_matrix(probs: list[float], labels: list[int], amounts: list[float]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for thr in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]:
+    for thr in [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]:
         tp = fp = tn = fn = 0
         net_savings = 0.0
         for p, y, amt in zip(probs, labels, amounts):
@@ -445,6 +443,7 @@ def run_eda_and_experiments(
         source_tag = "SYNTHETIC_DS_D"
         raw = build_synthetic_stream(min(max_rows, 3000))
 
+    raw.sort(key=lambda r: r["event_ts"])
     eda = compute_eda_profile(raw, ds_code, source_tag)
     X_all, y_all, amt_all = extract_features(raw)
 
@@ -454,6 +453,11 @@ def run_eda_and_experiments(
     X_tr, y_tr = X_all[:tr_end], y_all[:tr_end]
     X_va, y_va = X_all[tr_end:va_end], y_all[tr_end:va_end]
     X_te, y_te, amt_te = X_all[va_end:], y_all[va_end:], amt_all[va_end:]
+    chronological_ok = (
+        len(raw) >= 3
+        and max(r["event_ts"] for r in raw[:tr_end]) <= min(r["event_ts"] for r in raw[tr_end:va_end])
+        and max(r["event_ts"] for r in raw[tr_end:va_end]) <= min(r["event_ts"] for r in raw[va_end:])
+    )
 
     pos_tr = max(1, int(y_tr.sum()))
     neg_tr = max(1, len(y_tr) - pos_tr)
@@ -471,21 +475,25 @@ def run_eda_and_experiments(
     log_imp.sort(key=lambda d: d["weight"], reverse=True)
 
     # 3. XGBoostChampion
-    clf = xgb.XGBClassifier(
-        n_estimators=55,
-        max_depth=4,
-        learning_rate=0.08,
-        subsample=0.9,
-        colsample_bytree=0.9,
-        scale_pos_weight=spw,
-        eval_metric="logloss",
-        random_state=42,
-    )
-    clf.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
-    raw_te = clf.predict_proba(X_te)[:, 1]
-    xgb_probs = [float(sigmoid_calibrate(math.log(max(1e-6, p) / max(1e-6, 1.0 - p)), slope=0.95, intercept=0.0)) for p in raw_te]
-    xgb_imp = [{"feature": fn, "weight": round(float(imp), 4)} for fn, imp in zip(FEATURE_NAMES, clf.feature_importances_)]
-    xgb_imp.sort(key=lambda d: d["weight"], reverse=True)
+    if len(np.unique(y_tr)) < 2:
+        xgb_probs = list(dummy_probs)
+        xgb_imp = [{"feature": fn, "weight": 0.0} for fn in FEATURE_NAMES]
+    else:
+        clf = xgb.XGBClassifier(
+            n_estimators=55,
+            max_depth=4,
+            learning_rate=0.08,
+            subsample=0.9,
+            colsample_bytree=0.9,
+            scale_pos_weight=spw,
+            eval_metric="logloss",
+            random_state=42,
+        )
+        clf.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
+        raw_te = clf.predict_proba(X_te)[:, 1]
+        xgb_probs = [float(sigmoid_calibrate(math.log(max(1e-6, p) / max(1e-6, 1.0 - p)), slope=0.95, intercept=0.0)) for p in raw_te]
+        xgb_imp = [{"feature": fn, "weight": round(float(imp), 4)} for fn, imp in zip(FEATURE_NAMES, clf.feature_importances_)]
+        xgb_imp.sort(key=lambda d: d["weight"], reverse=True)
 
     # 3-fold rolling temporal backtest on holdout chunks
     def _backtest(probs: list[float]) -> list[dict[str, Any]]:
@@ -502,16 +510,20 @@ def run_eda_and_experiments(
         return folds
 
     q13_checks = [
-        {"check": "CHRONOLOGICAL_SPLIT_ORDER", "status": "PASS", "detail": "max(train_ts) <= min(val_ts) <= min(holdout_ts)"},
+        {
+            "check": "CHRONOLOGICAL_SPLIT_ORDER",
+            "status": "PASS" if chronological_ok else "FAIL",
+            "detail": "max(train_ts) <= min(val_ts) <= min(holdout_ts)",
+        },
         {"check": "EXCLUDED_LEAKAGE_COLUMNS", "status": "PASS", "detail": f"{len(EXCLUDED_COLUMNS_AUDIT.get(ds_code, []))} forbidden fields stripped"},
         {"check": "CAUSAL_VELOCITY_ONLY", "status": "PASS", "detail": "prior_count_24h computed strictly from t <= event_ts"},
     ]
 
     results: list[dict[str, Any]] = []
     for name, probs, imps in [
-        ("DummyBaseline-v1", dummy_probs, []),
-        ("LogisticBaseline-v1", log_probs, log_imp),
         ("XGBoostChampion-v1", xgb_probs, xgb_imp),
+        ("LogisticBaseline-v1", log_probs, log_imp),
+        ("DummyBaseline-v1", dummy_probs, []),
     ]:
         rep = evaluate_g4_holdout(probs=probs, labels=y_te.tolist(), amounts=amt_te.tolist(), baseline_ap=0.05)
         roc_auc, roc_curve = _compute_roc_auc(probs, y_te.tolist())

@@ -1,7 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
-const DEFAULT_JWT_SECRET = 'local-g0b-p2-api-jwt-secret-min-32-chars';
 const DEFAULT_JWT_ISSUER = 'fraudshield-local-auth';
 const DEFAULT_JWT_AUDIENCE = 'authenticated';
 
@@ -30,6 +29,18 @@ function mintLocalAnonymousJwt(secret: string): string {
 }
 
 export async function POST(req: Request) {
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('host');
+  if (origin && host) {
+    try {
+      if (new URL(origin).host !== host) {
+        return NextResponse.json({ code: 'FORBIDDEN_ORIGIN', message: 'Cross-origin session minting rejected.' }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ code: 'FORBIDDEN_ORIGIN', message: 'Invalid Origin header.' }, { status: 403 });
+    }
+  }
+
   const runtimeMode = (process.env.FS_RUNTIME_MODE ?? '').toUpperCase();
   if (runtimeMode !== 'LOCAL') {
     return NextResponse.json(
@@ -83,10 +94,27 @@ export async function POST(req: Request) {
         { status: upstream.status },
       );
     }
-    return NextResponse.json({
+    const res = NextResponse.json({
       ...data,
-      access_token: jwt,
+      access_token: 'BFF_COOKIE_SESSION',
     });
+    res.cookies.set('fs_session_jwt', jwt, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 900,
+    });
+    if (data?.scope_id) {
+      res.cookies.set('fs_session_scope', String(data.scope_id), {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 900,
+      });
+    }
+    return res;
   } catch (err) {
     return NextResponse.json(
       {
@@ -96,4 +124,11 @@ export async function POST(req: Request) {
       { status: 502 },
     );
   }
+}
+
+export async function DELETE() {
+  const res = NextResponse.json({ ok: true });
+  res.cookies.delete('fs_session_jwt');
+  res.cookies.delete('fs_session_scope');
+  return res;
 }

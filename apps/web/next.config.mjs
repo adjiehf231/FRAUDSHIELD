@@ -1,12 +1,14 @@
 /** @type {import('next').NextConfig} */
-const apiOrigin = process.env.FS_API_ORIGIN || 'http://127.0.0.1:8000';
-
 const nextConfig = {
-  async rewrites() {
+  async headers() {
     return [
       {
-        source: '/api/backend/:path*',
-        destination: `${apiOrigin}/:path*`,
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
       },
     ];
   },

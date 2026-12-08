@@ -16,6 +16,10 @@ export interface CaseItem {
   disposition: string;
   state: string;
   revision: number;
+  sla_age_minutes?: number;
+  notes?: Array<{ note: string; created_at?: string | null }>;
+  assignee?: string | null;
+  linked_entities?: Array<{ note: string; artifact_ref?: string | null }>;
 }
 import { DistributionBars, TrendChart } from '../ui/Charts';
 import { FilterBar } from '../ui/FilterBar';
@@ -63,6 +67,8 @@ export interface CoreWorkspaceProps {
   setCaseReason: (v: string) => void;
   onCreateCase: (e: FormEvent) => void;
   onCaseDecision: (act: 'APPROVED' | 'RETURNED') => void;
+  onSaveCaseNote?: (caseId: string, payload: { note?: string; assignee?: string }) => void;
+  onExportDossier?: (caseId: string) => void;
   selectedDecisionId: string;
   onSelectDecisionId: (id: string) => void;
   queueWidth: number;
@@ -460,7 +466,12 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
   if (p.section === 'cases') {
     const stepState = p.activeCase?.state || 'DRAFT';
     const steps = ['DRAFT', 'SUBMITTED', 'CHECKER', 'CLOSED'];
-    const doneIdx = stepState === 'APPROVED' || stepState === 'RETURNED' ? 3 : stepState === 'PENDING_CHECKER' ? 2 : 1;
+    const doneIdx =
+      stepState === 'CLOSED' || stepState === 'APPROVED' || stepState === 'RETURNED'
+        ? 3
+        : stepState === 'PENDING_APPROVAL' || stepState === 'PENDING_CHECKER'
+          ? 2
+          : 1;
     return (
       <div className="fs-triple" style={{ '--q-w': `${p.queueWidth}px`, '--i-w': `${p.inspWidth}px` } as CSSProperties}>
         <Panel title={T('Case queue', 'Antrean kasus')} subtitle={`${p.casesList.length} ${T('session cases', 'kasus sesi')}`}>
@@ -517,8 +528,12 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
                 className="fs-btn sm"
                 onClick={() => {
                   if (p.caseReason.trim()) {
-                    setCaseNotes((prev) => [...prev, p.caseReason.trim()]);
-                    p.onToast(T('Evidence note pinned', 'Catatan bukti disematkan'));
+                    if (p.activeCase && p.onSaveCaseNote) {
+                      p.onSaveCaseNote(p.activeCase.case_id, { note: p.caseReason.trim() });
+                    } else {
+                      setCaseNotes((prev) => [...prev, p.caseReason.trim()]);
+                      p.onToast(T('Evidence note pinned', 'Catatan bukti disematkan'));
+                    }
                   } else {
                     p.onToast(T('Enter an evidence note first.', 'Masukkan catatan bukti terlebih dahulu.'), 'warn');
                   }
@@ -529,7 +544,13 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             </div>
           </form>
           <div className="fs-inner-surface" style={{ display: 'grid', gap: 6 }}>
-            <span className="eyebrow">{T('Evidence Notes', 'Catatan Bukti')}</span>
+            <span className="eyebrow">{T('Evidence Notes & Linked Entities', 'Catatan Bukti & Entitas Tertaut')}</span>
+            {(p.activeCase?.notes || []).map((n, i) => (
+              <div key={`db-n-${i}`} className="muted" style={{ fontSize: 12 }}>• {n.note}</div>
+            ))}
+            {(p.activeCase?.linked_entities || []).map((le, i) => (
+              <div key={`db-l-${i}`} className="mono" style={{ fontSize: 11, color: 'var(--link)' }}>↳ {le.note}</div>
+            ))}
             {caseNotes.map((n, i) => (
               <div key={i} className="muted" style={{ fontSize: 12 }}>• {n}</div>
             ))}
@@ -545,11 +566,24 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {['F · Analyst-1', 'R · Checker-1'].map((a) => (
-              <button key={a} type="button" className={`fs-btn sm${caseAssignee === a ? ' primary' : ''}`} onClick={() => setCaseAssignee(a)}>
-                {a}
-              </button>
-            ))}
+            {['F · Analyst-1', 'R · Checker-1'].map((a) => {
+              const activeAsgn = p.activeCase?.assignee || caseAssignee;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  className={`fs-btn sm${activeAsgn === a ? ' primary' : ''}`}
+                  onClick={() => {
+                    setCaseAssignee(a);
+                    if (p.activeCase && p.onSaveCaseNote) {
+                      p.onSaveCaseNote(p.activeCase.case_id, { assignee: a });
+                    }
+                  }}
+                >
+                  {a}
+                </button>
+              );
+            })}
           </div>
           {p.activeCase ? (
             <div style={{ display: 'grid', gap: 10 }}>
@@ -558,7 +592,13 @@ export function CoreWorkspaceViews(p: CoreWorkspaceProps) {
                 <div className="fs-kv-row"><span>Disposition</span><span>{p.activeCase.disposition}</span></div>
                 <div className="fs-kv-row"><span>State</span><span>{p.activeCase.state}</span></div>
                 <div className="fs-kv-row"><span>Revision</span><span>v{p.activeCase.revision}</span></div>
+                <div className="fs-kv-row"><span>SLA Age</span><span>{p.activeCase.sla_age_minutes ?? 0}m</span></div>
               </div>
+              {p.onExportDossier ? (
+                <button type="button" className="fs-btn sm" onClick={() => p.onExportDossier!(p.activeCase!.case_id)}>
+                  {T('Export SAR/STR Dossier (JSON)', 'Ekspor Dossier SAR/STR (JSON)')}
+                </button>
+              ) : null}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="fs-btn primary" onClick={() => p.onCaseDecision('APPROVED')}>{T('Approve', 'Setujui')}</button>
                 <button type="button" className="fs-btn" onClick={() => p.onCaseDecision('RETURNED')}>{T('Return', 'Kembalikan')}</button>

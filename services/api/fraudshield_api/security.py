@@ -100,7 +100,7 @@ class AuthJWTVerifier:
         audience: str = DEFAULT_JWT_AUDIENCE,
     ) -> None:
         env_secret = os.environ.get("FS_API_JWT_SECRET")
-        runtime_mode = os.environ.get("FS_RUNTIME_MODE", "LOCAL").upper()
+        runtime_mode = os.environ.get("FS_RUNTIME_MODE", "").strip().upper()
         if runtime_mode != "LOCAL" and not (secret or env_secret):
             raise RuntimeError("FS_API_JWT_SECRET must be explicitly configured when FS_RUNTIME_MODE != LOCAL")
         self._secret = (secret or env_secret or DEFAULT_JWT_SECRET).encode("utf-8")

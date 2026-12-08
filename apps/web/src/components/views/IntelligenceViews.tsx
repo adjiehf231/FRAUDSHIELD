@@ -39,6 +39,8 @@ export interface IntelligenceViewsProps {
   txItems: TransactionRecord[];
   graphData: NetworkGraphResponse | null;
   onRefresh: () => void;
+  onFocusGraphEntity?: (entityId: string) => void;
+  onAttachEntityToCase?: (entityId: string, label: string, linkType: string) => void;
   amount: string;
   setAmount: (v: string) => void;
   priorCount: string;
@@ -72,6 +74,14 @@ export interface IntelligenceViewsProps {
   setStrThreshold: (v: string) => void;
   strK: string;
   setStrK: (v: string) => void;
+  strLgf: string;
+  setStrLgf: (v: string) => void;
+  strCost: string;
+  setStrCost: (v: string) => void;
+  strPrev: string;
+  setStrPrev: (v: string) => void;
+  strMode: 'online' | 'hindsight';
+  setStrMode: (v: 'online' | 'hindsight') => void;
   strSim: StrategySimResponse | null;
   onRunStrategy: (e: FormEvent) => void;
   cohorts: CohortsResponse | null;
@@ -82,10 +92,6 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
   const { T } = p;
   const [netTab, setNetTab] = useState<'graph' | 'list'>('graph');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [strLgf, setStrLgf] = useState('0.80');
-  const [strCost, setStrCost] = useState('25000');
-  const [strPrev, setStrPrev] = useState('0.90');
-  const [strMode, setStrMode] = useState('online');
   const [strHorizon, setStrHorizon] = useState('30d');
   const [anSearch, setAnSearch] = useState('');
   const [anBand, setAnBand] = useState('ALL');
@@ -140,17 +146,31 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
             <div className="fs-kv-row"><span className="muted">Selected</span><span>{selNode ? selNode.id.slice(0, 12) : '—'}</span></div>
             <div className="fs-kv-row"><span className="muted">Type</span><span>{selNode?.entity_type || '—'}</span></div>
           </div>
-          <button
-            type="button"
-            className="fs-btn primary sm"
-            disabled={!selNode}
-            onClick={() => {
-              p.onToast(T(`Attached entity ${selNode?.id.slice(0, 8)} to case draft`, `Entitas ${selNode?.id.slice(0, 8)} dilampirkan ke draf kasus`));
-              p.onSectionChange('cases');
-            }}
-          >
-            {T('Attach to case draft', 'Lampirkan ke draf kasus')}
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="fs-btn sm"
+              disabled={!selNode || !p.onFocusGraphEntity}
+              onClick={() => selNode && p.onFocusGraphEntity?.(selNode.id)}
+            >
+              {T('Explore 2-Hop Ego-Graph', 'Telusuri Ego-Graph 2-Hop')}
+            </button>
+            <button
+              type="button"
+              className="fs-btn primary sm"
+              disabled={!selNode}
+              onClick={() => {
+                if (selNode && p.onAttachEntityToCase) {
+                  p.onAttachEntityToCase(selNode.id, selNode.label, selNode.entity_type);
+                } else {
+                  p.onToast(T(`Attached entity ${selNode?.id.slice(0, 8)} to case draft`, `Entitas ${selNode?.id.slice(0, 8)} dilampirkan ke draf kasus`));
+                  p.onSectionChange('cases');
+                }
+              }}
+            >
+              {T('Attach to case draft', 'Lampirkan ke kasus')}
+            </button>
+          </div>
         </Panel>
       </div>
     );
@@ -368,21 +388,21 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
               </label>
               <label style={{ display: 'grid', gap: 3 }}>
                 <span className="eyebrow">LGF</span>
-                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={strLgf} onChange={(e) => setStrLgf(e.target.value)} />
+                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={p.strLgf} onChange={(e) => p.setStrLgf(e.target.value)} />
               </label>
               <label style={{ display: 'grid', gap: 3 }}>
                 <span className="eyebrow">{T('Review Cost', 'Biaya Tinjauan')}</span>
-                <input className="fs-input" type="number" step="1000" value={strCost} onChange={(e) => setStrCost(e.target.value)} />
+                <input className="fs-input" type="number" step="1000" value={p.strCost} onChange={(e) => p.setStrCost(e.target.value)} />
               </label>
               <label style={{ display: 'grid', gap: 3 }}>
                 <span className="eyebrow">{T('Prevention Rate', 'Laju Pencegahan')}</span>
-                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={strPrev} onChange={(e) => setStrPrev(e.target.value)} />
+                <input className="fs-input" type="number" step="0.05" min={0} max={1} value={p.strPrev} onChange={(e) => p.setStrPrev(e.target.value)} />
               </label>
               <label style={{ display: 'grid', gap: 3 }}>
                 <span className="eyebrow">{T('Mode / Horizon', 'Mode / Horizon')}</span>
-                <select className="fs-select" value={strMode} onChange={(e) => setStrMode(e.target.value)}>
+                <select className="fs-select" value={p.strMode} onChange={(e) => p.setStrMode(e.target.value === 'hindsight' ? 'hindsight' : 'online')}>
                   <option value="online">online ({strHorizon})</option>
-                  <option value="offline">offline ({strHorizon})</option>
+                  <option value="hindsight">hindsight ({strHorizon})</option>
                 </select>
               </label>
             </div>
@@ -396,7 +416,7 @@ export function IntelligenceViews(p: IntelligenceViewsProps) {
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="fs-btn primary" style={{ flex: 1 }}>{T('Run Scenario', 'Jalankan Skenario')}</button>
-              <button type="button" className="fs-btn sm" onClick={() => { p.setStrThreshold('55'); p.setStrK('10'); setStrLgf('0.80'); setStrCost('25000'); setStrPrev('0.90'); }}>
+              <button type="button" className="fs-btn sm" onClick={() => { p.setStrThreshold('55'); p.setStrK('10'); p.setStrLgf('0.80'); p.setStrCost('25000'); p.setStrPrev('0.90'); p.setStrMode('online'); }}>
                 {T('Reset', 'Reset')}
               </button>
             </div>

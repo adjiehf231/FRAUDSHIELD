@@ -103,7 +103,7 @@ class DatabaseManager:
         use_null_pool: bool | None = None,
     ) -> None:
         env_dsn = os.environ.get("FS_API_DSN")
-        runtime_mode = os.environ.get("FS_RUNTIME_MODE", "LOCAL").upper()
+        runtime_mode = os.environ.get("FS_RUNTIME_MODE", "").strip().upper()
         if runtime_mode != "LOCAL" and not (dsn or env_dsn):
             raise RuntimeError("FS_API_DSN must be explicitly configured when FS_RUNTIME_MODE != LOCAL")
         resolved_dsn = dsn or env_dsn or DEFAULT_API_DSN

@@ -20,7 +20,7 @@ from fraudshield_serving.app import ScoreRequest, health as serving_health, scor
 def create_vercel_app(*, dsn: str | None = None, serving_only: bool | None = None) -> FastAPI:
     """Build combined thin-DB FastAPI app for Vercel preview, failing closed when DB config is absent outside LOCAL."""
     resolved_dsn = dsn or os.environ.get("FS_API_DSN") or os.environ.get("DATABASE_URL")
-    runtime_mode = os.environ.get("FS_RUNTIME_MODE", "LOCAL").upper()
+    runtime_mode = os.environ.get("FS_RUNTIME_MODE", "").strip().upper()
     allow_serving_only = (
         serving_only
         if serving_only is not None

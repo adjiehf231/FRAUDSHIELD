@@ -1,34 +1,25 @@
 'use client';
 
-import { useState } from 'react';
 import type { LangCode } from '../ui/TerminalShell';
 
 export function LoginGate({
   lang,
   onLangChange,
+  theme,
+  onToggleTheme,
   onStartDemo,
-  onBypassToReadOnly,
   busy,
   errorText,
 }: {
   lang: LangCode;
   onLangChange: (l: LangCode) => void;
-  onStartDemo: (scopeProfile: string) => void;
-  onBypassToReadOnly: () => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+  onStartDemo: (scopeProfile?: string) => void;
   busy: boolean;
   errorText: string | null;
 }) {
-  const [entryState, setEntryState] = useState<'normal' | 'auth_error' | 'admission_cap' | 'expired'>('normal');
-  const [scope, setScope] = useState('g0b-default-v1');
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-
   const T = (en: string, id: string) => (lang === 'id' ? id : en);
-
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-  }
 
   return (
     <main id="main" className="fs-login" tabIndex={-1}>
@@ -84,8 +75,13 @@ export function LoginGate({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="eyebrow">{T('ACCESS TERMINAL', 'TERMINAL AKSES')}</span>
             <div style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="fs-btn sm" onClick={toggleTheme}>
-                {theme === 'dark' ? T('Light', 'Terang') : T('Dark', 'Gelap')}
+              <button
+                type="button"
+                className="fs-btn sm"
+                onClick={onToggleTheme}
+                aria-label={T('Toggle color theme', 'Ganti tema warna')}
+              >
+                {theme === 'dark' ? `☀ ${T('Light', 'Terang')}` : `☾ ${T('Dark', 'Gelap')}`}
               </button>
               <button type="button" className="fs-btn sm" onClick={() => onLangChange(lang === 'en' ? 'id' : 'en')}>
                 {lang.toUpperCase()}
@@ -97,58 +93,17 @@ export function LoginGate({
             {T('Enter the workstation', 'Masuk ke workstation')}
           </h2>
 
-          {entryState === 'expired' ? (
-            <div className="fs-banner warn">410 SESSION_EXPIRED: {T('Session expired. Start a new workspace session.', 'Sesi kedaluwarsa. Mulai sesi workspace baru.')}</div>
-          ) : entryState === 'auth_error' ? (
-            <div className="fs-banner bad">401 AUTH_REQUIRED: {T('Invalid or missing authorization token.', 'Token otorisasi tidak valid atau kosong.')}</div>
-          ) : entryState === 'admission_cap' ? (
-            <div className="fs-banner warn">429 ACTIVE_SESSION_EXISTS: {T('Concurrent session limit reached.', 'Batas sesi konkuren tercapai.')}</div>
-          ) : null}
-
           {errorText ? <div className="fs-banner bad">{errorText}</div> : null}
-
-          <label htmlFor="login-state" style={{ display: 'grid', gap: 4 }}>
-            <span className="eyebrow">{T('Access Condition Preview', 'Pratinjau Kondisi Akses')}</span>
-            <select
-              id="login-state"
-              className="fs-select"
-              value={entryState}
-              onChange={(e) => setEntryState(e.target.value as 'normal' | 'auth_error' | 'admission_cap' | 'expired')}
-            >
-              <option value="normal">{T('Normal', 'Normal')}</option>
-              <option value="auth_error">{T('Unauthorized (401)', 'Tidak Diizinkan (401)')}</option>
-              <option value="admission_cap">{T('Session Limit (429)', 'Batas Sesi (429)')}</option>
-              <option value="expired">{T('Expired (410)', 'Kedaluwarsa (410)')}</option>
-            </select>
-          </label>
-
-          <label htmlFor="login-scope" style={{ display: 'grid', gap: 4 }}>
-            <span className="eyebrow">{T('Workspace Profile', 'Profil Workspace')}</span>
-            <select id="login-scope" className="fs-select" value={scope} onChange={(e) => setScope(e.target.value)}>
-              <option value="g0b-default-v1">{T('Standard Risk Desk (Profile A)', 'Meja Risiko Standar (Profil A)')}</option>
-              <option value="g0b-shadow-v1">{T('Challenger Evaluation (Profile B)', 'Evaluasi Penantang (Profil B)')}</option>
-            </select>
-          </label>
 
           <button
             type="button"
             className="fs-btn primary"
+            style={{ minHeight: 42, width: '100%' }}
             disabled={busy}
-            onClick={() => onStartDemo(scope)}
+            onClick={() => onStartDemo('g0b-default-v1')}
           >
-            {busy ? '…' : T('Enter Workstation', 'Masuk ke Workstation')} →
+            {busy ? '…' : T('Login to Workstation', 'Masuk ke Workstation')} →
           </button>
-
-          <button type="button" className="fs-btn sm" onClick={onBypassToReadOnly}>
-            {T('Preview workspace (read-only)', 'Pratinjau workspace (baca-saja)')}
-          </button>
-
-          <div className="fs-inner-surface muted" style={{ fontSize: 12 }}>
-            {T(
-              'Isolated analyst workspace. All transaction reviews, alerts, and policy approvals operate in a sandboxed local environment.',
-              'Workspace analis terisolasi. Seluruh tinjauan transaksi, peringatan, dan persetujuan kebijakan berjalan di lingkungan lokal terisolasi.',
-            )}
-          </div>
         </div>
       </section>
     </main>

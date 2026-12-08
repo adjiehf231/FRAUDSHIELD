@@ -12,7 +12,11 @@ $pgRunning = docker ps --filter "name=fraudshield-p2-postgres" --format "{{.Name
 if (-not $pgRunning) {
     Write-Host "[FraudShield] Starting fraudshield-p2-postgres..." -ForegroundColor Yellow
     docker start fraudshield-p2-postgres | Out-Null
-    Start-Sleep -Seconds 3
+}
+for ($i = 0; $i -lt 15; $i++) {
+    docker exec fraudshield-p2-postgres pg_isready -U fs_api_role -d fraudshield_p2 *> $null
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
 }
 
 $env:FS_RUNTIME_MODE = "LOCAL"
